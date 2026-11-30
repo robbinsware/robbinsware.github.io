@@ -2,185 +2,185 @@
 <html lang="en">
 
 <head>
-
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
+<meta name="color-scheme" content="light dark">
 <title>PilotDocket</title>
 
 <style>
-
 /* =========================================================
-   RESET
+   THEME
    ========================================================= */
 
-* {
-    box-sizing: border-box;
+:root {
+    --bg: #f4f5f8;
+    --surface: #ffffff;
+    --surface-2: #eceef3;
+    --text: #151823;
+    --muted: #5d6475;
+    --border: #dfe2ea;
+    --shadow: 0 1px 2px rgba(20, 24, 40, .06), 0 4px 16px rgba(20, 24, 40, .06);
+
+    --flight: #7c4dcc;
+    --flight-soft: #efe8fb;
+    --layover: #d9712b;
+    --layover-soft: #fcefe3;
+    --life: #3d6f8f;
+    --life-soft: #e6f0f6;
+
+    --flap-top: #2c303b;
+    --flap-bottom: #1d2029;
+    --flap-text: #f1f3f8;
+
+    --radius: 14px;
 }
 
-html {
-    scroll-behavior: smooth;
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #0d1017;
+        --surface: #161a24;
+        --surface-2: #1d2230;
+        --text: #eceef4;
+        --muted: #9aa2b5;
+        --border: #262c3c;
+        --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 20px rgba(0, 0, 0, .35);
+
+        --flight: #a98bf0;
+        --flight-soft: #241d3a;
+        --layover: #f0a066;
+        --layover-soft: #35241a;
+        --life: #7fb2d1;
+        --life-soft: #1a2832;
+
+        --flap-top: #262b38;
+        --flap-bottom: #171a23;
+    }
 }
 
-html,
+
+/* =========================================================
+   BASE
+   ========================================================= */
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
 body {
     margin: 0;
-    padding: 0;
-    width: 100%;
-    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                 "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
 }
 
-body {
-    font-family: Arial, Helvetica, sans-serif;
-    color: #111;
-    background: #fff;
+a { color: inherit; text-decoration: none; }
+
+:focus-visible {
+    outline: 3px solid var(--flight);
+    outline-offset: 2px;
+    border-radius: 8px;
 }
 
 
 /* =========================================================
-   DESKTOP APP
+   HEADER
    ========================================================= */
 
-.app {
-    width: 100%;
-    height: 100vh;
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
 
     display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
 
-    overflow: hidden;
+    padding: 12px 24px;
+
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
 }
 
-
-/* =========================================================
-   SIDEBAR
-   ========================================================= */
-
-.sidebar {
-    width: 168px;
-    min-width: 168px;
-
-    height: 100vh;
-
-    background:
-        linear-gradient(
-            180deg,
-            #b4b4b4 0%,
-            #aaa 100%
-        );
-
-    padding: 12px 10px;
-
-    position: relative;
-    z-index: 50;
-
-    box-shadow:
-        3px 0 12px rgba(0,0,0,.12);
-
-    overflow: hidden;
-
-    /* Distinct darker vertical line on the right edge of the sidebar */
-    border-right: 3px solid #666;
+.brand {
+    font-weight: 800;
+    font-size: 19px;
+    letter-spacing: -.02em;
 }
 
+.brand span { color: var(--flight); }
 
-/* =========================================================
-   LOGO
-   ========================================================= */
-
-.logo {
-    text-align: center;
-
-    font-size: 14px;
-    font-weight: 700;
-
-    text-decoration: underline;
-
-    margin-bottom: 7px;
+.brand small {
+    display: block;
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
 }
 
-
-/* =========================================================
-   TOP BUTTONS
-   ========================================================= */
-
-.nav-buttons {
+.jump {
     display: flex;
-
-    justify-content: center;
-
-    gap: 4px;
-
-    margin-bottom: 22px;
+    gap: 6px;
+    padding: 4px;
+    background: var(--surface-2);
+    border-radius: 999px;
 }
 
-.nav-button {
-    appearance: none;
-
-    border: 1px solid rgba(0,0,0,.65);
-
-    border-radius: 5px;
-
-    padding: 5px 8px;
-
-    font-size: 12px;
-    line-height: 1;
-
-    color: #111;
-
-    cursor: pointer;
-
-    box-shadow:
-        0 1px 2px rgba(0,0,0,.12);
-
-    transition:
-        transform .12s ease,
-        filter .12s ease,
-        box-shadow .12s ease;
+.jump a {
+    padding: 7px 16px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    transition: background .15s ease, color .15s ease;
 }
 
-.nav-button:hover {
-    filter: brightness(1.06);
+.jump a:hover { color: var(--text); }
 
-    box-shadow:
-        0 2px 4px rgba(0,0,0,.18);
-}
-
-.nav-button:active {
-    transform: translateY(1px);
-}
-
-
-/* Flight */
-
-.nav-button.fly {
-    background: #b47bdc;
-}
-
-
-/* Layover */
-
-.nav-button.layover {
-    background: #f1b083;
-}
-
-
-/* Life */
-
-.nav-button.life {
-    background: #f2f2f2;
-}
+.jump a[data-tone="flight"]:hover   { background: var(--flight-soft);   color: var(--flight); }
+.jump a[data-tone="layover"]:hover  { background: var(--layover-soft);  color: var(--layover); }
+.jump a[data-tone="life"]:hover     { background: var(--life-soft);     color: var(--life); }
 
 
 /* =========================================================
-   SIDEBAR TITLE
+   PAGE LAYOUT
    ========================================================= */
 
-.main-title {
-    text-align: center;
+.page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px;
 
-    font-size: 14px;
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 24px;
+    align-items: start;
+}
 
-    margin-bottom: 25px;
+.rail {
+    position: sticky;
+    top: 84px;
+    display: grid;
+    gap: 16px;
+}
+
+.main {
+    display: grid;
+    gap: 20px;
+}
+
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
 }
 
 
@@ -188,133 +188,73 @@ body {
    CLOCKS
    ========================================================= */
 
-.clock-wrapper {
-    text-align: center;
+.clocks {
+    padding: 18px;
+    display: grid;
+    gap: 16px;
+}
 
-    margin-bottom: 12px;
+.clock-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+
+    margin-bottom: 8px;
+
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.clock-label em {
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: .02em;
+    text-transform: none;
 }
 
 .clock {
-    width: 130px;
-    height: 38px;
-
-    margin: 0 auto;
-
-    padding: 4px 5px;
-
     display: flex;
-
     align-items: center;
-    justify-content: center;
-
-    background: transparent;
-
-    border-radius: 0;
-
-    box-shadow: none;
+    gap: 3px;
 }
-
-
-/* =========================================================
-   INDIVIDUAL SPLIT FLAP DIGIT
-   ========================================================= */
 
 .digit {
     position: relative;
 
-    width: 21px;
-    height: 29px;
+    flex: 1;
+    max-width: 38px;
+    height: 52px;
 
-    margin: 0 1px;
+    display: grid;
+    place-items: center;
 
-    display: flex;
+    border-radius: 6px;
+    background: linear-gradient(
+        to bottom,
+        var(--flap-top) 0%,
+        var(--flap-top) 49%,
+        #000 49%,
+        #000 51%,
+        var(--flap-bottom) 51%,
+        var(--flap-bottom) 100%
+    );
 
-    align-items: center;
-    justify-content: center;
-
-    color: #ddd;
-
-    background:
-        linear-gradient(
-            to bottom,
-            #3a3a3a 0%,
-            #2a2a2a 46%,
-            #111 47%,
-            #111 53%,
-            #292929 54%,
-            #383838 100%
-        );
-
-    border-radius: 2px;
-
-    font-family:
-        "Courier New",
-        monospace;
-
-    font-size: 21px;
-    font-weight: bold;
-
-    line-height: 29px;
-
-    text-shadow:
-        0 1px 0 #000;
-
-    box-shadow:
-        inset 0 0 0 1px rgba(255,255,255,.08),
-        0 1px 1px rgba(0,0,0,.45);
-
-    overflow: hidden;
+    color: var(--flap-text);
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 30px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
 }
-
-
-/* Subtle flap texture */
-
-.digit::before {
-    content: "";
-
-    position: absolute;
-
-    left: 0;
-    right: 0;
-    top: 2px;
-
-    height: 1px;
-
-    background: rgba(255,255,255,.15);
-}
-
-.digit::after {
-    content: "";
-
-    position: absolute;
-
-    left: 0;
-    right: 0;
-    bottom: 2px;
-
-    height: 1px;
-
-    background: rgba(255,255,255,.10);
-}
-
-
-/* Colon */
 
 .colon {
-    font-family: "Courier New", monospace;
-
-    font-size: 20px;
-    font-weight: bold;
-
-    color: #333;
-
-    margin: 0 1px;
-}
-
-.clock-label {
-    margin-top: 3px;
-
-    font-size: 14px;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--muted);
+    padding: 0 1px;
 }
 
 
@@ -322,36 +262,23 @@ body {
    RADAR
    ========================================================= */
 
-.radar-title {
-    text-align: center;
+.radar-card { padding: 14px; }
 
-    font-size: 9px;
-    letter-spacing: .5px;
-
-    color: #444;
-
-    margin-top: 17px;
-    margin-bottom: 5px;
+.radar-card h2 {
+    margin: 0 0 10px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
 }
 
 .radar {
-    width: 146px;
-    height: 165px;
-
-    margin: 0 auto;
-
-    overflow: hidden;
-
-    border-radius: 3px;
-
-    background: #202020;
-
-    box-shadow:
-        inset 0 0 0 1px rgba(255,255,255,.2),
-        0 2px 5px rgba(0,0,0,.2);
-
-    position: relative;
     display: block;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #1b1e26;
+    aspect-ratio: 1 / 1;
 }
 
 .radar img {
@@ -359,177 +286,102 @@ body {
     height: 100%;
     object-fit: cover;
     display: block;
-    transition: filter 0.2s ease;
+    transition: transform .3s ease;
 }
 
-.radar:hover img {
-    filter: brightness(1.08);
-}
+.radar:hover img { transform: scale(1.03); }
 
 
 /* =========================================================
-   SCROLLING CONTENT
+   QUICK LINKS (RAIL)
    ========================================================= */
 
-.content {
-    flex: 1;
+.quick { padding: 8px; }
 
-    height: 100vh;
-
-    overflow-y: auto;
-    overflow-x: hidden;
-
-    background: #fff;
-
-    scroll-behavior: smooth;
-}
+.quick .row { padding: 10px 12px; font-size: 14px; }
 
 
 /* =========================================================
-   GENERAL SECTIONS
+   SECTIONS
    ========================================================= */
 
-.link-section {
-    position: relative;
-
-    min-height: 230px;
-
-    padding: 25px 28px 55px;
-
-    scroll-margin-top: 0;
+.section {
+    scroll-margin-top: 84px;
+    overflow: hidden;
+    border-top: 4px solid var(--tone);
 }
 
-.section-links {
-    position: relative;
-    z-index: 5;
+.section[data-tone="flight"]  { --tone: var(--flight);  --tone-soft: var(--flight-soft); }
+.section[data-tone="layover"] { --tone: var(--layover); --tone-soft: var(--layover-soft); }
+.section[data-tone="life"]    { --tone: var(--life);    --tone-soft: var(--life-soft); }
 
+.section-head {
     display: flex;
+    align-items: center;
+    gap: 12px;
 
-    flex-direction: column;
-
-    gap: 4px;
+    padding: 18px 20px 6px;
 }
 
-.link {
-    width: fit-content;
-    max-width: 100%;
-
-    color: #111;
-
-    font-size: 14px;
-    line-height: 17px;
-
-    padding: 1px 0;
-
-    transition:
-        transform .12s ease,
-        opacity .12s ease;
+.section-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--tone);
 }
 
-.link:hover {
-    text-decoration: underline;
-
-    transform: translateX(2px);
+.section-head h2 {
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: -.01em;
 }
 
-
-/* =========================================================
-   FLIGHT / PURPLE
-   ========================================================= */
-
-.purple {
-    background:
-        radial-gradient(circle at 50% 20%, rgba(255,255,255,0.25) 0%, rgba(0,0,0,0.1) 100%),
-        linear-gradient(
-            180deg,
-            #c48ee6 0%,
-            #9c5ac8 100%
-        );
-
-    min-height: 225px;
-    clip-path: none;
-    margin-bottom: 0;
-
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25);
-    z-index: 30;
+.section-head p {
+    margin: 0 0 0 auto;
+    font-size: 13px;
+    color: var(--muted);
 }
 
+.links {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 8px;
 
-/* =========================================================
-   LAYOVER / ORANGE
-   ========================================================= */
-
-.orange {
-    background:
-        radial-gradient(circle at 50% 20%, rgba(255,255,255,0.3) 0%, rgba(0,0,0,0.12) 100%),
-        linear-gradient(
-            180deg,
-            #f7c49f 0%,
-            #e28d53 100%
-        );
-
-    min-height: 225px;
-
-    padding-top: 25px;
-    clip-path: none;
-    margin-bottom: 0;
-
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25);
-    z-index: 20;
+    padding: 12px 14px 16px;
 }
 
+.row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
 
-/* =========================================================
-   LIFE / WHITE
-   ========================================================= */
+    min-height: 48px;
+    padding: 12px 14px;
 
-.white {
-    background:
-        radial-gradient(circle at 50% 10%, rgba(0,0,0,0.03) 0%, rgba(0,0,0,0.08) 100%),
-        linear-gradient(
-            180deg,
-            #ffffff 0%,
-            #e4e4e4 100%
-        );
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 15px;
 
-    min-height: 260px;
-
-    padding-top: 25px;
-    clip-path: none;
-
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25);
-    z-index: 10;
+    transition: background .15s ease, transform .15s ease;
 }
 
-
-/* =========================================================
-   10PX THICK HORIZONTAL BOUNDARY BARS (CLEAN & STRAIGHT)
-   ========================================================= */
-
-.purple::after,
-.orange::after {
-    content: "";
-
-    position: absolute;
-
-    left: 0;
-    right: 0;
-
-    bottom: 0;
-
-    height: 10px;
-
-    z-index: 20;
-
-    pointer-events: none;
+.links .row {
+    background: var(--tone-soft);
 }
 
-.purple::after {
-    background: #6c3290;
+.row::after {
+    content: "\2192";
+    color: var(--muted);
+    transition: transform .15s ease, color .15s ease;
 }
 
-.orange::after {
-    background: #a3541c;
+.row:hover { background: var(--surface-2); }
+.links .row:hover { background: color-mix(in srgb, var(--tone) 18%, var(--surface)); }
+
+.row:hover::after {
+    transform: translateX(3px);
+    color: var(--text);
 }
 
 
@@ -537,404 +389,114 @@ body {
    MOBILE
    ========================================================= */
 
-@media (max-width: 600px) {
+@media (max-width: 800px) {
 
-    html,
-    body {
-        height: auto;
-        min-height: 100%;
+    .topbar { padding: 10px 14px; }
+
+    .jump a { padding: 7px 12px; }
+
+    .page {
+        grid-template-columns: 1fr;
+        padding: 14px;
+        gap: 14px;
     }
 
-    body {
-        overflow-x: hidden;
-    }
+    .rail { position: static; }
 
+    /* The animated radar is heavy on mobile data, so it stays hidden */
+    .radar-card { display: none; }
 
-    /* -----------------------------------------------------
-       Everything becomes one vertical document
-       ----------------------------------------------------- */
+    .section-head p { display: none; }
 
-    .app {
-        display: block;
-
-        width: 100%;
-        height: auto;
-
-        overflow: visible;
-    }
-
-
-    /* -----------------------------------------------------
-       Grey area becomes first item in scroll stack
-       ----------------------------------------------------- */
-
-    .sidebar {
-        width: 100%;
-        min-width: 0;
-
-        height: auto;
-        min-height: 236px;
-
-        padding: 12px 10px 14px;
-
-        overflow: visible;
-
-        box-shadow:
-            0 2px 8px rgba(0,0,0,.14);
-
-        border-right: none;
-        border-bottom: 3px solid #666;
-    }
-
-
-    /* -----------------------------------------------------
-       Content follows grey section
-       ----------------------------------------------------- */
-
-    .content {
-        width: 100%;
-
-        height: auto;
-
-        overflow: visible;
-    }
-
-
-    /* -----------------------------------------------------
-       Hide radar on phone
-       ----------------------------------------------------- */
-
-    .radar,
-    .radar-title {
-        display: none;
-    }
-
-
-    /* -----------------------------------------------------
-       Flight / Purple
-       ----------------------------------------------------- */
-
-    .purple {
-        min-height: 195px;
-
-        padding-top: 25px;
-        padding-left: 29px;
-
-        clip-path: none;
-        margin-bottom: 0;
-    }
-
-
-    /* -----------------------------------------------------
-       Layover / Orange
-       ----------------------------------------------------- */
-
-    .orange {
-        min-height: 185px;
-
-        padding-top: 25px;
-        padding-left: 29px;
-
-        clip-path: none;
-        margin-bottom: 0;
-    }
-
-
-    /* -----------------------------------------------------
-       Life / White
-       ----------------------------------------------------- */
-
-    .white {
-        min-height: 230px;
-
-        padding-top: 25px;
-        padding-left: 29px;
-
-        clip-path: none;
-    }
-
-
-    .link {
-        font-size: 14px;
-        line-height: 17px;
-    }
-
+    .links { grid-template-columns: 1fr; }
 }
 
-
-/* =========================================================
-   EXTRA SMALL PHONES
-   ========================================================= */
-
-@media (max-width: 350px) {
-
-    .sidebar {
-        min-height: 230px;
-    }
-
-    .main-title {
-        margin-bottom: 18px;
-    }
-
-    .clock-wrapper {
-        margin-bottom: 8px;
-    }
-
-    .purple {
-        min-height: 190px;
-    }
-
-    .orange {
-        min-height: 180px;
-    }
+@media (max-width: 380px) {
+    .brand small { display: none; }
+    .digit { height: 46px; font-size: 26px; }
 }
 
-
-/* =========================================================
-   DESKTOP SCROLLBAR
-   ========================================================= */
-
-.content::-webkit-scrollbar {
-    width: 9px;
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition: none !important; }
 }
-
-.content::-webkit-scrollbar-track {
-    background: #eee;
-}
-
-.content::-webkit-scrollbar-thumb {
-    background: #aaa;
-
-    border-radius: 10px;
-}
-
-.content::-webkit-scrollbar-thumb:hover {
-    background: #888;
-}
-
-
-/* =========================================================
-   MOBILE SCROLLBAR
-   ========================================================= */
-
-@media (max-width: 600px) {
-
-    body::-webkit-scrollbar {
-        width: 7px;
-    }
-
-    body::-webkit-scrollbar-track {
-        background: #eee;
-    }
-
-    body::-webkit-scrollbar-thumb {
-        background: #999;
-
-        border-radius: 10px;
-    }
-
-}
-
 </style>
-
 </head>
 
 
 <body>
 
+<header class="topbar">
+    <div class="brand">
+        <small>PFC Main | Landing</small>
+        Pilot<span>Docket</span>.com
+    </div>
 
-<div class="app">
-
-
-    <aside class="sidebar" id="top">
-
-
-        <div class="logo">
-            PilotDocket.Com
-        </div>
-
-
-        <div class="nav-buttons">
-
-            <button
-                class="nav-button fly"
-                onclick="goToSection('purple')">
-
-                Flight
-
-            </button>
+    <nav class="jump" aria-label="Jump to section">
+        <a href="#flight" data-tone="flight">Flight</a>
+        <a href="#layover" data-tone="layover">Layover</a>
+        <a href="#life" data-tone="life">Life</a>
+    </nav>
+</header>
 
 
-            <button
-                class="nav-button layover"
-                onclick="goToSection('orange')">
+<div class="page">
 
-                Layover
+    <aside class="rail">
 
-            </button>
-
-
-            <button
-                class="nav-button life"
-                onclick="goToSection('white')">
-
-                Life
-
-            </button>
-
-        </div>
-
-
-        <div class="main-title">
-            PFC Main | Landing
-</div>
-<div> 
-      <a class="link" href="flitedeckx://">Jeppesen FliteDeck Pro</a>
-
-        </div>
-
-
-
-
-        <div class="clock-wrapper">
-
-            <div id="memphisClock" class="clock">
-
-                <span class="digit">0</span>
-                <span class="digit">0</span>
-
-                <span class="colon">:</span>
-
-                <span class="digit">0</span>
-                <span class="digit">0</span>
-
-                <span class="colon">:</span>
-
-                <span class="digit">0</span>
-                <span class="digit">0</span>
-
+        <section class="card clocks" aria-label="Clocks">
+            <div>
+                <div class="clock-label">Memphis <em id="memphisZone"></em></div>
+                <div class="clock" id="memphisClock" role="timer" aria-label="Memphis time"></div>
             </div>
-
-            <div class="clock-label">
-                Time Memphis
+            <div>
+                <div class="clock-label">Zulu <em>UTC</em></div>
+                <div class="clock" id="zuluClock" role="timer" aria-label="Zulu time"></div>
             </div>
+        </section>
 
-        </div>
+        <section class="card quick" aria-label="Quick links">
+            <div id="quickLinks"></div>
+        </section>
 
-
-        <div class="clock-wrapper">
-
-            <div id="zuluClock" class="clock">
-
-                <span class="digit">0</span>
-                <span class="digit">0</span>
-
-                <span class="colon">:</span>
-
-                <span class="digit">0</span>
-                <span class="digit">0</span>
-
-                <span class="colon">:</span>
-
-                <span class="digit">0</span>
-                <span class="digit">0</span>
-
-            </div>
-
-            <div class="clock-label">
-                Time Zulu
-            </div>
-
-        </div>
-
-
-        <div class="radar-title">
-            U.S. WEATHER RADAR
-        </div>
-
-        <a class="radar" href="https://radar.weather.gov/" target="_blank" rel="noopener noreferrer" title="Open NWS Radar">
-            <img id="radarSnapshot" src="https://radar.weather.gov/ridge/standard/CONUS-opaque_loop.gif" alt="NWS Radar Snapshot">
-        </a>
-
+        <section class="card radar-card" aria-label="Weather radar">
+            <h2>U.S. Weather Radar</h2>
+            <a class="radar" href="https://radar.weather.gov/" target="_blank" rel="noopener noreferrer" title="Open NWS Radar">
+                <img id="radarSnapshot" src="https://radar.weather.gov/ridge/standard/CONUS-opaque_loop.gif" alt="NWS national radar loop">
+            </a>
+        </section>
 
     </aside>
 
 
-    <main class="content">
+    <main class="main">
 
-
-        <section
-            id="purple"
-            class="link-section purple">
-
-            <div class="section-links" id="flightLinks">
-
-                <a class="link" href="https://pilot.fedex.com/vips-bin/vipscgi?webckn" target="_blank" rel="noopener noreferrer">
-                    Trip Check-In
-                </a>
-
-                <a class="link" href="https://pilot.fedex.com/fotc/fpc/airportbrief/airportBrief.jsf" target="_blank" rel="noopener noreferrer">
-                    Airport Briefs
-                </a>
-
-                <a class="link" href="https://pilot.fedex.com/fpsweb/appReleaseByCrew.jsp" target="_blank" rel="noopener noreferrer">
-                    Flight Releases
-                </a>
-
-                <a class="link" href="https://gatesheet.aod.fedex.com/gatesheet/" target="_blank" rel="noopener noreferrer">
-                    GateSheet
-                </a>
-
-                <a class="link" href="https://pilot.fedex.com/freebird/#/flights/book" target="_blank" rel="noopener noreferrer">
-                    Jumpseat
-                </a>
-
+        <section class="card section" id="flight" data-tone="flight">
+            <div class="section-head">
+                <span class="section-dot"></span>
+                <h2>Flight</h2>
+                <p>Trips, briefs and releases</p>
             </div>
-
+            <div class="links" id="flightLinks"></div>
         </section>
 
-
-        <section
-            id="orange"
-            class="link-section orange">
-
-            <div class="section-links" id="layoverLinks">
-
-                <a class="link" href="https://www.yelp.com/" target="_blank" rel="noopener noreferrer">
-                    Yelp
-                </a>
-
-                <a class="link" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">
-                    Google Maps
-                </a>
-
-                <a class="link" href="https://www.wikipedia.org/" target="_blank" rel="noopener noreferrer">
-                    Wikipedia
-                </a>
-
+        <section class="card section" id="layover" data-tone="layover">
+            <div class="section-head">
+                <span class="section-dot"></span>
+                <h2>Layover</h2>
+                <p>Food, maps and things to do</p>
             </div>
-
+            <div class="links" id="layoverLinks"></div>
         </section>
 
-
-        <section
-            id="white"
-            class="link-section white">
-
-            <div class="section-links" id="lifeLinks">
-
-                <a class="link" href="https://pilot.fedex.com/vips-bin/vipscgi?webmenu?bids" target="_blank" rel="noopener noreferrer">
-                    Monthly Bid
-                </a>
-
-                <a class="link" href="https://pilot.fedex.com/fox/pilot/home.jsf" target="_blank" rel="noopener noreferrer">
-                    Expense Reports
-                </a>
-
+        <section class="card section" id="life" data-tone="life">
+            <div class="section-head">
+                <span class="section-dot"></span>
+                <h2>Life</h2>
+                <p>Bids and expenses</p>
             </div>
-
+            <div class="links" id="lifeLinks"></div>
         </section>
-
 
     </main>
 
@@ -942,401 +504,166 @@ body {
 
 
 <script>
-
 /* =========================================================
-   SECTION NAVIGATION
-   ========================================================= */
-
-function goToSection(sectionId) {
-
-    const section =
-        document.getElementById(sectionId);
-
-    if (!section) {
-        return;
-    }
-
-
-    /*
-       On desktop, the right-hand content pane scrolls.
-
-       On mobile, the entire document scrolls.
-    */
-
-    const isMobile =
-        window.matchMedia("(max-width: 600px)").matches;
-
-
-    if (isMobile) {
-
-        section.scrollIntoView({
-            behavior: "smooth",
-            block: "start"
-        });
-
-    } else {
-
-        document.querySelector(".content").scrollTo({
-
-            top: section.offsetTop,
-
-            behavior: "smooth"
-
-        });
-
-    }
-
-}
-
-
-/* =========================================================
-   AIRPORT CLOCKS
-   ========================================================= */
-
-
-/*
-   Memphis:
-
-   America/Chicago
-
-   This automatically handles CST/CDT.
-
-
-   Zulu:
-
-   UTC
-*/
-
-
-function getMemphisTime() {
-
-    const parts =
-        new Intl.DateTimeFormat(
-            "en-US",
-            {
-                timeZone: "America/Chicago",
-
-                hour: "2-digit",
-                minute: "2-digit",
-                second: "2-digit",
-
-                hour12: false
-            }
-        ).formatToParts(new Date());
-
-
-    const hour =
-        parts.find(
-            p => p.type === "hour"
-        ).value;
-
-
-    const minute =
-        parts.find(
-            p => p.type === "minute"
-        ).value;
-
-
-    const second =
-        parts.find(
-            p => p.type === "second"
-        ).value;
-
-
-    return `${hour}:${minute}:${second}`;
-}
-
-
-function getZuluTime() {
-
-    const now =
-        new Date();
-
-
-    const hour =
-        String(
-            now.getUTCHours()
-        ).padStart(2, "0");
-
-
-    const minute =
-        String(
-            now.getUTCMinutes()
-        ).padStart(2, "0");
-
-
-    const second =
-        String(
-            now.getUTCSeconds()
-        ).padStart(2, "0");
-
-
-    return `${hour}:${minute}:${second}`;
-}
-
-
-/* =========================================================
-   DRAW CLOCK
-   ========================================================= */
-
-function updateClock(
-    elementId,
-    timeString
-) {
-
-    const clock =
-        document.getElementById(elementId);
-
-
-    const digits =
-        clock.querySelectorAll(".digit");
-
-
-    const numbers =
-        timeString.replace(
-            /:/g,
-            ""
-        );
-
-
-    digits.forEach(
-        (digit, index) => {
-
-            digit.textContent =
-                numbers[index] || "0";
-
-        }
-    );
-
-}
-
-
-/* =========================================================
-   UPDATE BOTH CLOCKS
-   ========================================================= */
-
-function updateClocks() {
-
-    updateClock(
-        "memphisClock",
-        getMemphisTime()
-    );
-
-
-    updateClock(
-        "zuluClock",
-        getZuluTime()
-    );
-
-}
-
-
-/*
-   Start immediately.
-*/
-
-updateClocks();
-
-
-/*
-   Keep clocks synchronized.
-
-   Updating every 500ms means the display won't
-   notably lag when crossing a second.
-*/
-
-setInterval(
-    updateClocks,
-    500
-);
-
-
-/* =========================================================
-   REFRESH RADAR SNAPSHOT
-   ========================================================= */
-
-function refreshRadar() {
-    const radarImg = document.getElementById("radarSnapshot");
-    if (radarImg) {
-        const baseUrl = "https://radar.weather.gov/ridge/standard/CONUS-opaque_loop.gif";
-        radarImg.src = baseUrl + "?t=" + new Date().getTime();
-    }
-}
-
-// Refresh the radar image every 5 minutes (300,000 ms) to keep it current
-setInterval(refreshRadar, 300000);
-
-
-/* =========================================================
-   LINK DATA & RENDERER (Including Grey Area / Sidebar Links)
+   LINKS (the single source of truth: edit links here only)
    ========================================================= */
 
 const LINKS = {
 
-    grey: [
-
-        {
-            name: "Crew Calendar",
-            url: "https://pilot.fedex.com/crewnav/crew-hub/crew-calendar"
-        },
-
-
-        {
-            name: "CrewNav Dashboard",
-            url: "https://pilot.fedex.com/crewnav/home"
-        },
-
-
-
+    quick: [
+        { name: "Jeppesen FliteDeck Pro", url: "flitedeckx://", external: false },
+        { name: "Crew Calendar",          url: "https://pilot.fedex.com/crewnav/crew-hub/crew-calendar" },
+        { name: "CrewNav Dashboard",      url: "https://pilot.fedex.com/crewnav/home" }
     ],
 
-    fly: [
-
-        {
-            name: "Next Activity",
-            url: "https://pilot.fedex.com/vips-bin/vipscgi?webnxt?"
-        },
-
-        {
-            name: "Trip Check-In",
-            url: "https://pilot.fedex.com/vips-bin/vipscgi?webckn"
-        },
-
-
-        {
-            name: "CrewNav Sleep Room",
-            url: "https://pilot.fedex.com/crewnav/sleep-room/home/checkin"
-        },
-
-
-        {
-            name: "Airport Briefs",
-            url: "https://pilot.fedex.com/fotc/fpc/airportbrief/airportBrief.jsf"
-        },
-
-        {
-            name: "Flight Releases",
-            url: "https://pilot.fedex.com/fpsweb/appReleaseByCrew.jsp"
-        },
-
-        {
-            name: "GateSheet",
-            url: "https://gatesheet.aod.fedex.com/gatesheet/"
-        },
-
-        {
-            name: "Jumpseat",
-            url: "https://pilot.fedex.com/freebird/#/flights/book"
-        }
-
+    flight: [
+        { name: "Next Activity",       url: "https://pilot.fedex.com/vips-bin/vipscgi?webnxt?" },
+        { name: "Trip Check-In",       url: "https://pilot.fedex.com/vips-bin/vipscgi?webckn" },
+        { name: "CrewNav Sleep Room",  url: "https://pilot.fedex.com/crewnav/sleep-room/home/checkin" },
+        { name: "Airport Briefs",      url: "https://pilot.fedex.com/fotc/fpc/airportbrief/airportBrief.jsf" },
+        { name: "Flight Releases",     url: "https://pilot.fedex.com/fpsweb/appReleaseByCrew.jsp" },
+        { name: "GateSheet",           url: "https://gatesheet.aod.fedex.com/gatesheet/" },
+        { name: "Jumpseat",            url: "https://pilot.fedex.com/freebird/#/flights/book" }
     ],
-
 
     layover: [
-
-        {
-            name: "Yelp",
-            url: "https://www.yelp.com/"
-        },
-
-        {
-            name: "Google Maps",
-            url: "https://www.google.com/maps"
-        },
-
-        {
-            name: "Wikipedia",
-            url: "https://www.wikipedia.org/"
-        }
-
+        { name: "Yelp",        url: "https://www.yelp.com/" },
+        { name: "Google Maps", url: "https://www.google.com/maps" },
+        { name: "Wikipedia",   url: "https://www.wikipedia.org/" }
     ],
 
-
     life: [
-
-        {
-            name: "Monthly Bid",
-            url: "https://pilot.fedex.com/vips-bin/vipscgi?webmenu?bids"
-        },
-
-        {
-            name: "Monthly Bid",
-            url: "https://pilot.fedex.com/vips-bin/vipscgi?webflts?3749607?Z"
-        },
-
-
-
-        {
-            name: "Expense Reports",
-            url: "https://pilot.fedex.com/fox/pilot/home.jsf"
-        }
-
+        { name: "Monthly Bid",     url: "https://pilot.fedex.com/vips-bin/vipscgi?webmenu?bids" },
+        { name: "Expense Reports", url: "https://pilot.fedex.com/fox/pilot/home.jsf" }
     ]
-
 };
 
-function renderLinks() {
-    const sidebar = document.querySelector(".sidebar");
-    
-    // Inject Grey Area links right above the radar section or below the clocks
-    let greyLinksContainer = document.getElementById("greyLinks");
-    if (!greyLinksContainer) {
-        greyLinksContainer = document.createElement("div");
-        greyLinksContainer.id = "greyLinks";
-        greyLinksContainer.className = "section-links";
-        greyLinksContainer.style.marginBottom = "15px";
-        
-        // Insert before radar title
-        const radarTitle = sidebar.querySelector(".radar-title");
-        if (radarTitle) {
-            sidebar.insertBefore(greyLinksContainer, radarTitle);
-        } else {
-            sidebar.appendChild(greyLinksContainer);
+
+/* =========================================================
+   RENDER LINKS
+   ========================================================= */
+
+function renderLinks(containerId, items) {
+
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    items.forEach(item => {
+
+        const a = document.createElement("a");
+
+        a.className = "row";
+        a.href = item.url;
+        a.textContent = item.name;
+
+        // App-scheme links (flitedeckx://) should not open a new tab
+        if (item.external !== false) {
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
         }
-    }
 
-    if (greyLinksContainer && LINKS.grey) {
-        greyLinksContainer.innerHTML = LINKS.grey.map(item => `
-            <a class="link" href="${item.url}" target="_blank" rel="noopener noreferrer" style="font-size: 12px; line-height: 15px;">
-                ${item.name}
-            </a>
-        `).join("");
-    }
-
-    const flightContainer = document.getElementById("flightLinks");
-    const layoverContainer = document.getElementById("layoverLinks");
-    const lifeContainer = document.getElementById("lifeLinks");
-
-    if (flightContainer && LINKS.fly) {
-        flightContainer.innerHTML = LINKS.fly.map(item => `
-            <a class="link" href="${item.url}" target="_blank" rel="noopener noreferrer">
-                ${item.name}
-            </a>
-        `).join("");
-    }
-
-    if (layoverContainer && LINKS.layover) {
-        layoverContainer.innerHTML = LINKS.layover.map(item => `
-            <a class="link" href="${item.url}" target="_blank" rel="noopener noreferrer">
-                ${item.name}
-            </a>
-        `).join("");
-    }
-
-    if (lifeContainer && LINKS.life) {
-        lifeContainer.innerHTML = LINKS.life.map(item => `
-            <a class="link" href="${item.url}" target="_blank" rel="noopener noreferrer">
-                ${item.name}
-            </a>
-        `).join("");
-    }
+        container.appendChild(a);
+    });
 }
 
-// Render dynamic links on load
-renderLinks();
+renderLinks("quickLinks",    LINKS.quick);
+renderLinks("flightLinks",   LINKS.flight);
+renderLinks("layoverLinks",  LINKS.layover);
+renderLinks("lifeLinks",     LINKS.life);
 
+
+/* =========================================================
+   CLOCKS
+   ========================================================= */
+
+const MEMPHIS_FORMAT = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Chicago",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23"           // avoids "24:00:00" at midnight
+});
+
+const MEMPHIS_ZONE_FORMAT = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Chicago",
+    timeZoneName: "short"
+});
+
+function pad(n) {
+    return String(n).padStart(2, "0");
+}
+
+function memphisTime(now) {
+    return MEMPHIS_FORMAT.format(now).replace(/[^0-9]/g, "").slice(0, 6);
+}
+
+function zuluTime(now) {
+    return pad(now.getUTCHours()) + pad(now.getUTCMinutes()) + pad(now.getUTCSeconds());
+}
+
+/* Build HH:MM:SS tiles once, then only change the text */
+function buildClock(id) {
+
+    const clock = document.getElementById(id);
+
+    "HH:MM:SS".split("").forEach(ch => {
+
+        const el = document.createElement("span");
+
+        if (ch === ":") {
+            el.className = "colon";
+            el.textContent = ":";
+        } else {
+            el.className = "digit";
+            el.textContent = "0";
+        }
+
+        clock.appendChild(el);
+    });
+
+    return clock.querySelectorAll(".digit");
+}
+
+const memphisDigits = buildClock("memphisClock");
+const zuluDigits    = buildClock("zuluClock");
+
+function paint(digits, value) {
+    digits.forEach((d, i) => {
+        if (d.textContent !== value[i]) d.textContent = value[i];
+    });
+}
+
+function tick() {
+
+    const now = new Date();
+
+    paint(memphisDigits, memphisTime(now));
+    paint(zuluDigits, zuluTime(now));
+
+    const zone = MEMPHIS_ZONE_FORMAT.formatToParts(now)
+        .find(p => p.type === "timeZoneName");
+
+    document.getElementById("memphisZone").textContent = zone ? zone.value : "";
+}
+
+tick();
+setInterval(tick, 500);
+
+
+/* =========================================================
+   RADAR (refresh every 5 minutes)
+   ========================================================= */
+
+setInterval(() => {
+
+    const img = document.getElementById("radarSnapshot");
+
+    if (img) {
+        img.src = "https://radar.weather.gov/ridge/standard/CONUS-opaque_loop.gif?t=" + Date.now();
+    }
+
+}, 300000);
 </script>
 
 </body>
-
 </html>
