@@ -13,82 +13,54 @@
    ========================================================= */
 
 :root {
-    --sky-top: #dfe8f5;
-    --sky-bottom: #f6f7fa;
-    --surface: #ffffff;
-    --surface-2: #e9ecf2;
-    --text: #151823;
-    --muted: #586073;
-    --border: #d5dae5;
+    --stage-top: #d9e3f2;
+    --stage-bottom: #f1f3f8;
 
-    --shadow-sheet: 0 10px 18px -6px rgba(20, 24, 40, .35),
-                    0 2px 4px rgba(20, 24, 40, .15);
-    --shadow-card: 0 1px 2px rgba(20, 24, 40, .08), 0 6px 18px rgba(20, 24, 40, .08);
+    /* Grey navigation sidebar */
+    --side-1: #bdbfc4;
+    --side-2: #a7a9af;
+    --side-edge: #666971;
+    --side-ink: #15171c;
+    --side-line: rgba(0, 0, 0, .16);
 
     /* Paper sheets */
     --flight-1: #cfa3ee;
     --flight-2: #8f52c4;
-    --flight-edge: #5f2a8a;
-
     --layover-1: #f9cfa8;
     --layover-2: #de8548;
-    --layover-edge: #9a4a14;
-
     --life-1: #ffffff;
-    --life-2: #d9dde6;
-    --life-edge: #8e97aa;
+    --life-2: #d6dae3;
 
     --sheet-ink: #1a1326;
-    --row-bg: rgba(255, 255, 255, .86);
+    --icon-ink: #4d2575;
+    --row-bg: rgba(255, 255, 255, .88);
     --row-hover: #ffffff;
-    --tear: rgba(255, 255, 255, .6);
-
-    --flap-top: #2c303b;
-    --flap-bottom: #1d2029;
-    --flap-text: #f1f3f8;
-
-    --accent: #7c4dcc;
-    --runway: #8b93a8;
-
-    --radius: 16px;
+    --tear: rgba(255, 255, 255, .65);
 }
 
 @media (prefers-color-scheme: dark) {
     :root {
-        --sky-top: #0a0e1a;
-        --sky-bottom: #141a2b;
-        --surface: #171c2a;
-        --surface-2: #202738;
-        --text: #eceef4;
-        --muted: #9aa2b5;
-        --border: #283049;
+        --stage-top: #090d18;
+        --stage-bottom: #131929;
 
-        --shadow-sheet: 0 12px 20px -6px rgba(0, 0, 0, .7),
-                        0 2px 4px rgba(0, 0, 0, .5);
-        --shadow-card: 0 1px 2px rgba(0, 0, 0, .5), 0 6px 20px rgba(0, 0, 0, .4);
+        --side-1: #4b4f5b;
+        --side-2: #393d48;
+        --side-edge: #1b1e26;
+        --side-ink: #eceef4;
+        --side-line: rgba(255, 255, 255, .16);
 
         --flight-1: #6c42a8;
-        --flight-2: #3d2368;
-        --flight-edge: #24123f;
-
+        --flight-2: #3b2266;
         --layover-1: #b0642c;
-        --layover-2: #6e3512;
-        --layover-edge: #3f1c06;
-
+        --layover-2: #6a3211;
         --life-1: #4a5468;
-        --life-2: #2c3446;
-        --life-edge: #181e2c;
+        --life-2: #2a3244;
 
         --sheet-ink: #f1edf8;
-        --row-bg: rgba(12, 10, 20, .45);
-        --row-hover: rgba(12, 10, 20, .7);
+        --icon-ink: #2a1747;
+        --row-bg: rgba(10, 8, 18, .45);
+        --row-hover: rgba(10, 8, 18, .72);
         --tear: rgba(255, 255, 255, .25);
-
-        --accent: #a98bf0;
-        --runway: #5b6580;
-
-        --flap-top: #262b38;
-        --flap-bottom: #171a23;
     }
 }
 
@@ -103,248 +75,370 @@ html { scroll-behavior: smooth; }
 
 body {
     margin: 0;
-    min-height: 100vh;
-    overflow-x: hidden;
-
-    background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 420px) no-repeat,
-                var(--sky-bottom);
-    color: var(--text);
-
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-                 "Helvetica Neue", Arial, sans-serif;
+    font-family: Arial, Helvetica, sans-serif;
     font-size: 16px;
     line-height: 1.4;
+    color: var(--side-ink);
     -webkit-font-smoothing: antialiased;
 }
 
-a { color: inherit; text-decoration: none; }
+button, a { font-family: inherit; }
 
-:focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 2px;
-    border-radius: 8px;
-}
+a { color: inherit; text-decoration: none; }
 
 svg { display: block; }
 
+:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px #5b34a0;
+    border-radius: 8px;
+}
+
 
 /* =========================================================
-   HEADER (with a runway centerline along the bottom)
+   APP: SIDEBAR + SCROLLING STAGE
    ========================================================= */
 
-.topbar {
-    position: sticky;
-    top: 0;
-    z-index: 50;
+.app {
+    display: flex;
+    height: 100vh;
+}
+
+.sidebar {
+    width: 244px;
+    min-width: 244px;
+    height: 100vh;
+    overflow-y: auto;
+
+    padding: 16px 14px 20px;
 
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
+    flex-direction: column;
+    gap: 18px;
 
-    padding: 12px 24px 16px;
+    position: relative;
+    z-index: 20;
 
-    background: color-mix(in srgb, var(--sky-top) 80%, transparent);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: linear-gradient(180deg, var(--side-1) 0%, var(--side-2) 100%);
+    border-right: 3px solid var(--side-edge);
+    box-shadow: 3px 0 14px rgba(0, 0, 0, .18);
 }
 
-.topbar::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 4px;
+.content {
+    flex: 1;
+    height: 100vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    position: relative;
 
-    background:
-        repeating-linear-gradient(90deg,
-            var(--runway) 0 22px,
-            transparent 22px 40px);
-    opacity: .55;
+    background: linear-gradient(180deg, var(--stage-top) 0%, var(--stage-bottom) 520px) no-repeat,
+                var(--stage-bottom);
 }
+
+
+/* =========================================================
+   SIDEBAR: BRAND
+   ========================================================= */
 
 .brand {
     display: flex;
     align-items: center;
-    gap: 12px;
-
-    font-weight: 800;
-    font-size: 19px;
-    letter-spacing: -.02em;
+    gap: 10px;
 }
 
-.brand .logo {
+.logo {
     width: 40px;
     height: 40px;
+    flex: none;
+
     display: grid;
     place-items: center;
 
-    border-radius: 12px;
-    background: linear-gradient(135deg, var(--flight-1), var(--flight-2));
+    border-radius: 11px;
+    background: linear-gradient(135deg, #cfa3ee, #8f52c4);
     color: #fff;
-    box-shadow: 0 2px 6px rgba(60, 30, 100, .4);
+    box-shadow: 0 2px 6px rgba(40, 20, 70, .45);
 }
 
-.brand .logo svg { width: 24px; height: 24px; transform: rotate(-45deg); }
+.logo svg { width: 24px; height: 24px; transform: rotate(-45deg); }
 
-.brand b { color: var(--accent); font-weight: 800; }
+.brand-text {
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: -.01em;
+    line-height: 1.15;
+}
 
-.brand small {
+.brand-text b { color: #5b34a0; }
+
+@media (prefers-color-scheme: dark) {
+    .brand-text b { color: #cdb6ff; }
+}
+
+.brand-text small {
     display: block;
-    font-weight: 700;
     font-size: 10px;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-    color: var(--muted);
-}
-
-.jump {
-    display: flex;
-    gap: 4px;
-    padding: 4px;
-    background: var(--surface-2);
-    border-radius: 999px;
-}
-
-.jump a {
-    padding: 7px 16px;
-    border-radius: 999px;
-    font-size: 14px;
     font-weight: 700;
-    color: var(--muted);
-    transition: background .15s ease, color .15s ease;
-}
-
-.jump a:hover { color: #fff; }
-.jump a[data-tone="flight"]:hover  { background: var(--flight-2); }
-.jump a[data-tone="layover"]:hover { background: var(--layover-2); }
-.jump a[data-tone="life"]:hover    { background: var(--life-edge); }
-
-
-/* =========================================================
-   PAGE LAYOUT
-   ========================================================= */
-
-.page {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 28px 24px 60px;
-
-    display: grid;
-    grid-template-columns: 300px 1fr;
-    gap: 28px;
-    align-items: start;
-}
-
-.rail {
-    position: sticky;
-    top: 92px;
-    display: grid;
-    gap: 16px;
-}
-
-.card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-card);
-}
-
-
-/* =========================================================
-   INSTRUMENT PANEL: CLOCKS
-   ========================================================= */
-
-.clocks {
-    padding: 18px;
-    display: grid;
-    gap: 16px;
-}
-
-.clock-label {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-
-    margin-bottom: 8px;
-
-    font-size: 12px;
-    font-weight: 800;
     letter-spacing: .1em;
     text-transform: uppercase;
-    color: var(--muted);
+    opacity: .7;
 }
 
-.clock-label em {
-    font-style: normal;
-    font-weight: 700;
-    letter-spacing: .04em;
+
+/* =========================================================
+   SIDEBAR: SECTION NAV
+   ========================================================= */
+
+.nav {
+    display: grid;
+    gap: 8px;
 }
 
-.clock {
+.nav-btn {
     display: flex;
     align-items: center;
-    gap: 3px;
+    gap: 10px;
+
+    padding: 10px 12px;
+
+    border: 1px solid rgba(0, 0, 0, .6);
+    border-radius: 9px;
+
+    color: #111;
+    font-size: 15px;
+    font-weight: 700;
+
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .18);
+    transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
 }
 
-.digit {
-    flex: 1;
-    max-width: 38px;
-    height: 52px;
+.nav-btn svg { width: 18px; height: 18px; flex: none; }
 
-    display: grid;
-    place-items: center;
+.nav-btn.fly     { background: #b47bdc; }
+.nav-btn.layover { background: #f1b083; }
+.nav-btn.life    { background: #f2f2f2; }
 
-    border-radius: 6px;
-    background: linear-gradient(
-        to bottom,
-        var(--flap-top) 0%,
-        var(--flap-top) 49%,
-        #000 49%,
-        #000 51%,
-        var(--flap-bottom) 51%,
-        var(--flap-bottom) 100%
-    );
+.nav-btn:hover { filter: brightness(1.07); transform: translateX(2px); }
 
-    color: var(--flap-text);
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    font-size: 30px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-}
-
-.colon {
-    font-family: ui-monospace, Menlo, Consolas, monospace;
-    font-size: 24px;
-    font-weight: 700;
-    color: var(--muted);
+.nav-btn.active {
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, .85), 0 3px 8px rgba(0, 0, 0, .3);
+    transform: translateX(4px);
 }
 
 
 /* =========================================================
-   RADAR IN A CABIN WINDOW
+   SIDEBAR: AIRPORT FLIP BOARD CLOCKS
    ========================================================= */
 
-.radar-card { padding: 14px; }
+.board {
+    padding: 12px 12px 14px;
+    display: grid;
+    gap: 14px;
 
-.radar-card h2 {
-    margin: 0 0 10px;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: .1em;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #17181c, #0b0c0e);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06),
+                0 3px 8px rgba(0, 0, 0, .35);
+}
+
+.board-label {
+    display: flex;
+    justify-content: space-between;
+
+    margin-bottom: 7px;
+
+    color: #f5c542;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .14em;
     text-transform: uppercase;
-    color: var(--muted);
+}
+
+.time {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.pair { display: flex; gap: 2px; }
+
+.sep {
+    display: grid;
+    gap: 9px;
+    padding: 0 1px;
+}
+
+.sep b {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #f5c542;
+}
+
+/* One split-flap character */
+
+.flip {
+    position: relative;
+    width: 24px;
+    height: 40px;
+    perspective: 240px;
+}
+
+.half,
+.leaf {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 50%;
+    overflow: hidden;
+
+    color: #f4f4f4;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.half.top,
+.leaf.top {
+    top: 0;
+    border-radius: 4px 4px 0 0;
+    background: linear-gradient(180deg, #3b3d45 0%, #25272d 100%);
+    transform-origin: 50% 100%;
+    border-bottom: 1px solid #000;
+}
+
+.half.bottom,
+.leaf.bottom {
+    top: 50%;
+    border-radius: 0 0 4px 4px;
+    background: linear-gradient(180deg, #1c1e23 0%, #2d3037 100%);
+    transform-origin: 50% 0;
+    border-top: 1px solid #000;
+}
+
+.half i,
+.leaf i {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 200%;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-style: normal;
+    font-weight: 700;
+    font-size: 27px;
+    line-height: 1;
+}
+
+.top i { top: 0; }
+.bottom i { bottom: 0; }
+
+/* hinge pins on each side of the flap */
+.flip::before,
+.flip::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 3px;
+    height: 6px;
+    margin-top: -3px;
+    z-index: 5;
+    background: #050505;
+}
+
+.flip::before { left: 0; border-radius: 0 2px 2px 0; }
+.flip::after  { right: 0; border-radius: 2px 0 0 2px; }
+
+/* The two moving leaves are hidden until a digit changes */
+
+.leaf { visibility: hidden; }
+
+.flip.go .leaf { visibility: visible; }
+
+.flip.go .leaf.top {
+    z-index: 3;
+    animation: foldDown .3s ease-in both;
+}
+
+.flip.go .leaf.bottom {
+    z-index: 4;
+    animation: unfold .3s ease-out .3s both;
+}
+
+@keyframes foldDown {
+    from { transform: rotateX(0deg); }
+    to   { transform: rotateX(-90deg); }
+}
+
+@keyframes unfold {
+    from { transform: rotateX(90deg); }
+    to   { transform: rotateX(0deg); }
+}
+
+
+/* =========================================================
+   SIDEBAR: QUICK LINKS
+   ========================================================= */
+
+.side-label {
+    margin-bottom: 2px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    opacity: .7;
+}
+
+.side-links a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 9px 2px;
+
+    border-bottom: 1px solid var(--side-line);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.side-links a::after {
+    content: "\2192";
+    opacity: .55;
+    transition: transform .15s ease, opacity .15s ease;
+}
+
+.side-links a:hover { text-decoration: underline; }
+.side-links a:hover::after { transform: translateX(3px); opacity: 1; }
+
+
+/* =========================================================
+   SIDEBAR: RADAR IN A CABIN WINDOW
+   ========================================================= */
+
+.radar-title {
+    margin-bottom: 8px;
+    text-align: center;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    opacity: .7;
 }
 
 .window {
     display: block;
-    padding: 9px;
+    width: 150px;
+    margin: 0 auto;
+    padding: 8px;
 
     border-radius: 46% / 36%;
-    background: linear-gradient(145deg, #eef0f4, #b9bfcb);
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12),
-                0 2px 6px rgba(0, 0, 0, .25);
+    background: linear-gradient(145deg, #f2f3f6, #b4bac6);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15),
+                0 3px 8px rgba(0, 0, 0, .3);
 }
 
 .window .pane {
@@ -367,109 +461,91 @@ svg { display: block; }
     transition: transform .3s ease;
 }
 
-.window:hover img { transform: scale(1.04); }
+.window:hover img { transform: scale(1.05); }
 
 
 /* =========================================================
-   QUICK LINKS (RAIL)
+   PAPER STACK
+   Each sheet is sticky, so the next sheet slides up and
+   covers it. Scrolling back up slides it off again.
    ========================================================= */
 
-.quick { padding: 8px; }
+.stack {
+    --pin: 24px;      /* where the first sheet pins */
+    --step: 72px;     /* how much of each covered sheet peeks out */
 
-.quick .row {
-    min-height: 44px;
-    font-size: 14px;
-}
-
-.quick .row:hover { background: var(--surface-2); }
-
-
-/* =========================================================
-   LINK ROWS
-   ========================================================= */
-
-.row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-
-    min-height: 48px;
-    padding: 12px 14px;
-
-    border-radius: 10px;
-    font-weight: 700;
-    font-size: 15px;
-
-    transition: background .15s ease, transform .15s ease;
-}
-
-.row::after {
-    content: "\2192";
-    opacity: .6;
-    transition: transform .15s ease, opacity .15s ease;
-}
-
-.row:hover::after {
-    transform: translateX(3px);
-    opacity: 1;
-}
-
-
-/* =========================================================
-   PAPER SHEETS (overlapping, with gradients)
-   ========================================================= */
-
-.sheets {
-    display: flex;
-    flex-direction: column;
+    max-width: 920px;
+    margin: 0 auto;
+    padding: var(--pin) 28px 0;
 }
 
 .sheet {
-    --g1: var(--flight-1);
-    --g2: var(--flight-2);
-    --edge: var(--flight-edge);
+    --i: 0;
+    --rot: 0deg;
+    --depth: 0;       /* set by script: how far this sheet is buried */
 
-    position: relative;
-    scroll-margin-top: 92px;
+    position: sticky;
+    top: calc(var(--pin) + var(--i) * var(--step));
 
-    padding: 0 0 18px;
+    min-height: 72vh;
 
-    border-radius: 6px 6px 3px 3px;
+    border-radius: 8px 8px 3px 3px;
     background:
-        radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, .35) 0%, rgba(255, 255, 255, 0) 60%),
+        radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .36) 0%, rgba(255, 255, 255, 0) 62%),
         linear-gradient(180deg, var(--g1) 0%, var(--g2) 100%);
     color: var(--sheet-ink);
 
-    box-shadow: var(--shadow-sheet);
+    box-shadow: 0 -10px 24px -10px rgba(10, 12, 24, .45),
+                0 12px 20px -8px rgba(10, 12, 24, .35);
 
-    /* the darker band at the bottom edge of every sheet */
-    border-bottom: 10px solid var(--edge);
+    transform-origin: 50% 0;
+    transform: rotate(var(--rot)) scale(calc(1 - var(--depth) * .035));
+
+    animation: slideIn .85s cubic-bezier(.2, .8, .2, 1) backwards;
+    animation-delay: calc(var(--i) * 150ms + 80ms);
 }
 
-/* Each sheet is tucked under the one above it, and sits slightly askew */
-.sheet[data-tone="flight"]  { z-index: 3; transform: rotate(-.35deg); }
-
-.sheet[data-tone="layover"] {
-    --g1: var(--layover-1);
-    --g2: var(--layover-2);
-    --edge: var(--layover-edge);
-
-    z-index: 2;
-    margin-top: -22px;
-    padding-top: 22px;
-    transform: rotate(.3deg);
+/* The last sheet fills the rest of the screen when everything is stacked */
+.sheet:last-child {
+    min-height: calc(100vh - var(--pin) - 2 * var(--step));
+    min-height: calc(100dvh - var(--pin) - 2 * var(--step));
 }
 
-.sheet[data-tone="life"] {
-    --g1: var(--life-1);
-    --g2: var(--life-2);
-    --edge: var(--life-edge);
+.sheet[data-tone="flight"]  { --g1: var(--flight-1);  --g2: var(--flight-2);  --rot: -.35deg; }
+.sheet[data-tone="layover"] { --g1: var(--layover-1); --g2: var(--layover-2); --rot: .3deg; }
+.sheet[data-tone="life"]    { --g1: var(--life-1);    --g2: var(--life-2);    --rot: -.2deg; }
 
-    z-index: 1;
-    margin-top: -22px;
-    padding-top: 22px;
-    transform: rotate(-.2deg);
+/* Dim a sheet as other sheets pile onto it */
+.sheet::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: #000;
+    opacity: calc(var(--depth) * .13);
+    pointer-events: none;
+}
+
+/* Large faint section name, like a printed letterhead */
+.sheet::before {
+    content: attr(data-mark);
+    position: absolute;
+    right: 20px;
+    bottom: 6px;
+
+    font-size: clamp(60px, 11vw, 120px);
+    font-weight: 700;
+    letter-spacing: -.04em;
+    line-height: 1;
+    opacity: .09;
+    pointer-events: none;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateX(90px) rotate(4deg);
+    }
 }
 
 .sheet-head {
@@ -477,7 +553,7 @@ svg { display: block; }
     align-items: center;
     gap: 12px;
 
-    margin: 0 18px;
+    margin: 0 20px;
     padding: 18px 0 14px;
 
     /* boarding-pass tear line */
@@ -487,19 +563,21 @@ svg { display: block; }
 .sheet-icon {
     width: 36px;
     height: 36px;
+    flex: none;
+
     display: grid;
     place-items: center;
 
     border-radius: 50%;
-    background: rgba(255, 255, 255, .85);
-    color: var(--edge);
+    background: rgba(255, 255, 255, .88);
+    color: var(--icon-ink);
 }
 
 .sheet-icon svg { width: 20px; height: 20px; }
 
 .sheet-head h2 {
     margin: 0;
-    font-size: 21px;
+    font-size: 22px;
     letter-spacing: -.01em;
 }
 
@@ -511,69 +589,132 @@ svg { display: block; }
     border-radius: 6px;
     opacity: .75;
 
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     font-size: 12px;
     font-weight: 700;
-    letter-spacing: .12em;
+    letter-spacing: .14em;
 }
 
 .links {
+    position: relative;
+    z-index: 1;
+
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
     gap: 8px;
 
-    padding: 16px 18px 4px;
+    padding: 16px 20px 24px;
 }
 
-.links .row {
+.row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+
+    min-height: 48px;
+    padding: 12px 14px;
+
+    border-radius: 10px;
     background: var(--row-bg);
     color: var(--sheet-ink);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .14);
+
+    font-weight: 700;
+    font-size: 15px;
+
+    transition: background .15s ease, transform .15s ease, box-shadow .15s ease;
 }
 
-.links .row:hover {
-    background: var(--row-hover);
-    transform: translateY(-1px);
+.row::after {
+    content: "\2192";
+    opacity: .6;
+    transition: transform .15s ease, opacity .15s ease;
 }
+
+.row:hover {
+    background: var(--row-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, .2);
+}
+
+.row:hover::after { transform: translateX(3px); opacity: 1; }
 
 
 /* =========================================================
-   MOBILE
+   MOBILE: sidebar becomes the first block, page scrolls
    ========================================================= */
 
 @media (max-width: 800px) {
 
-    .topbar { padding: 10px 14px 14px; }
+    .app { display: block; height: auto; }
 
-    .brand .logo { width: 34px; height: 34px; }
-    .brand .logo svg { width: 20px; height: 20px; }
+    .sidebar {
+        width: 100%;
+        min-width: 0;
+        height: auto;
+        overflow: visible;
 
-    .brand { font-size: 17px; gap: 9px; }
-    .brand small { font-size: 9px; letter-spacing: .08em; }
+        padding: 14px 14px 18px;
+        gap: 14px;
 
-    .jump a { padding: 6px 9px; font-size: 13px; }
-
-    .page {
-        grid-template-columns: 1fr;
-        padding: 16px 14px 40px;
-        gap: 18px;
+        border-right: none;
+        border-bottom: 3px solid var(--side-edge);
+        box-shadow: 0 3px 12px rgba(0, 0, 0, .18);
     }
 
-    .rail { position: static; }
+    .content {
+        height: auto;
+        overflow: visible;
+    }
+
+    .nav {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+    }
+
+    .nav-btn {
+        justify-content: center;
+        padding: 10px 6px;
+        font-size: 14px;
+    }
+
+    .nav-btn svg { display: none; }
+    .nav-btn.active { transform: none; }
+
+    .flip { width: 38px; height: 58px; }
+    .half i, .leaf i { font-size: 40px; }
+    .time { gap: 10px; }
+    .pair { gap: 3px; }
+    .sep { gap: 12px; }
+    .sep b { width: 5px; height: 5px; }
 
     /* The animated radar is heavy on mobile data, so it stays hidden */
-    .radar-card { display: none; }
+    .radar-block { display: none; }
 
-    .links { grid-template-columns: 1fr; }
+    .stack {
+        --pin: 12px;
+        --step: 56px;
+        padding: var(--pin) 12px 0;
+    }
+
+    .sheet { min-height: 62vh; }
+
+    .sheet-head { margin: 0 16px; padding: 11px 0 9px; }
+    .sheet-icon { width: 32px; height: 32px; }
+    .sheet-head h2 { font-size: 20px; }
+
+    .links { grid-template-columns: 1fr; padding: 14px 16px 22px; }
 }
 
 @media (max-width: 380px) {
-    .brand small { display: none; }
-    .digit { height: 46px; font-size: 26px; }
+    .flip { width: 34px; height: 52px; }
+    .half i, .leaf i { font-size: 36px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
+    .sheet { animation: none; }
+    .flip.go .leaf { visibility: hidden; animation: none; }
     * { transition: none !important; }
 }
 </style>
@@ -582,48 +723,53 @@ svg { display: block; }
 
 <body>
 
-<header class="topbar">
+<div class="app">
 
-    <div class="brand">
-        <span class="logo" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
-        </span>
-        <span>
-            <small>PFC Main | Landing</small>
-            Pilot<b>Docket</b>.com
-        </span>
-    </div>
+    <aside class="sidebar">
 
-    <nav class="jump" aria-label="Jump to section">
-        <a href="#flight" data-tone="flight">Flight</a>
-        <a href="#layover" data-tone="layover">Layover</a>
-        <a href="#life" data-tone="life">Life</a>
-    </nav>
+        <div class="brand">
+            <span class="logo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+            </span>
+            <span class="brand-text">
+                <small>PFC Main | Landing</small>
+                Pilot<b>Docket</b>.com
+            </span>
+        </div>
 
-</header>
+        <nav class="nav" aria-label="Sections">
+            <a class="nav-btn fly" href="#flight" data-i="0">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+                Flight
+            </a>
+            <a class="nav-btn layover" href="#layover" data-i="1">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 2a1 1 0 0 0-1 1v2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2v1h2v-1h10v1h2v-1a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3V3a1 1 0 0 0-1-1H9zm1 2h4v1h-4V4zM7 9h2v8H7V9zm8 0h2v8h-2V9z"/></svg>
+                Layover
+            </a>
+            <a class="nav-btn life" href="#life" data-i="2">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3L12 3z"/></svg>
+                Life
+            </a>
+        </nav>
 
-
-<div class="page">
-
-    <aside class="rail">
-
-        <section class="card clocks" aria-label="Clocks">
+        <section class="board" aria-label="Clocks">
             <div>
-                <div class="clock-label">Memphis <em id="memphisZone"></em></div>
-                <div class="clock" id="memphisClock" role="timer" aria-label="Memphis time"></div>
+                <div class="board-label"><span>Memphis</span><span id="memphisZone"></span></div>
+                <div class="time" id="memphisClock" role="timer" aria-label="Memphis time"></div>
             </div>
             <div>
-                <div class="clock-label">Zulu <em>UTC</em></div>
-                <div class="clock" id="zuluClock" role="timer" aria-label="Zulu time"></div>
+                <div class="board-label"><span>Zulu</span><span>UTC</span></div>
+                <div class="time" id="zuluClock" role="timer" aria-label="Zulu time"></div>
             </div>
         </section>
 
-        <section class="card quick" aria-label="Quick links">
-            <div id="quickLinks"></div>
+        <section>
+            <div class="side-label">Crew</div>
+            <div class="side-links" id="quickLinks"></div>
         </section>
 
-        <section class="card radar-card" aria-label="Weather radar">
-            <h2>U.S. Weather Radar</h2>
+        <section class="radar-block" aria-label="Weather radar">
+            <div class="radar-title">U.S. Weather Radar</div>
             <a class="window" href="https://radar.weather.gov/" target="_blank" rel="noopener noreferrer" title="Open NWS Radar">
                 <span class="pane">
                     <img id="radarSnapshot" src="https://radar.weather.gov/ridge/standard/CONUS-opaque_loop.gif" alt="NWS national radar loop">
@@ -634,40 +780,44 @@ svg { display: block; }
     </aside>
 
 
-    <main class="sheets">
+    <main class="content" id="content">
 
-        <section class="sheet" id="flight" data-tone="flight">
-            <div class="sheet-head">
-                <span class="sheet-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
-                </span>
-                <h2>Flight</h2>
-                <span class="tag">FLT</span>
-            </div>
-            <div class="links" id="flightLinks"></div>
-        </section>
+        <div class="stack" id="stack">
 
-        <section class="sheet" id="layover" data-tone="layover">
-            <div class="sheet-head">
-                <span class="sheet-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 2a1 1 0 0 0-1 1v2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2v1h2v-1h10v1h2v-1a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3V3a1 1 0 0 0-1-1H9zm1 2h4v1h-4V4zM7 9h2v8H7V9zm8 0h2v8h-2V9z"/></svg>
-                </span>
-                <h2>Layover</h2>
-                <span class="tag">LAY</span>
-            </div>
-            <div class="links" id="layoverLinks"></div>
-        </section>
+            <section class="sheet" id="flight" data-tone="flight" data-mark="FLIGHT" style="--i:0">
+                <div class="sheet-head">
+                    <span class="sheet-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+                    </span>
+                    <h2>Flight</h2>
+                    <span class="tag">FLT</span>
+                </div>
+                <div class="links" id="flightLinks"></div>
+            </section>
 
-        <section class="sheet" id="life" data-tone="life">
-            <div class="sheet-head">
-                <span class="sheet-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3L12 3z"/></svg>
-                </span>
-                <h2>Life</h2>
-                <span class="tag">HOME</span>
-            </div>
-            <div class="links" id="lifeLinks"></div>
-        </section>
+            <section class="sheet" id="layover" data-tone="layover" data-mark="LAYOVER" style="--i:1">
+                <div class="sheet-head">
+                    <span class="sheet-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 2a1 1 0 0 0-1 1v2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2v1h2v-1h10v1h2v-1a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3V3a1 1 0 0 0-1-1H9zm1 2h4v1h-4V4zM7 9h2v8H7V9zm8 0h2v8h-2V9z"/></svg>
+                    </span>
+                    <h2>Layover</h2>
+                    <span class="tag">LAY</span>
+                </div>
+                <div class="links" id="layoverLinks"></div>
+            </section>
+
+            <section class="sheet" id="life" data-tone="life" data-mark="LIFE" style="--i:2">
+                <div class="sheet-head">
+                    <span class="sheet-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3L12 3z"/></svg>
+                    </span>
+                    <h2>Life</h2>
+                    <span class="tag">HOME</span>
+                </div>
+                <div class="links" id="lifeLinks"></div>
+            </section>
+
+        </div>
 
     </main>
 
@@ -714,7 +864,7 @@ const LINKS = {
    RENDER LINKS
    ========================================================= */
 
-function renderLinks(containerId, items) {
+function renderLinks(containerId, items, className) {
 
     const container = document.getElementById(containerId);
     if (!container) return;
@@ -723,7 +873,7 @@ function renderLinks(containerId, items) {
 
         const a = document.createElement("a");
 
-        a.className = "row";
+        if (className) a.className = className;
         a.href = item.url;
         a.textContent = item.name;
 
@@ -738,14 +888,113 @@ function renderLinks(containerId, items) {
 }
 
 renderLinks("quickLinks",    LINKS.quick);
-renderLinks("flightLinks",   LINKS.flight);
-renderLinks("layoverLinks",  LINKS.layover);
-renderLinks("lifeLinks",     LINKS.life);
+renderLinks("flightLinks",   LINKS.flight,   "row");
+renderLinks("layoverLinks",  LINKS.layover,  "row");
+renderLinks("lifeLinks",     LINKS.life,     "row");
 
 
 /* =========================================================
-   CLOCKS
+   AIRPORT FLIP BOARD CLOCKS
    ========================================================= */
+
+const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const FLIP_MS = 620;   // fold down (300ms) + unfold (300ms) + a little slack
+
+/* Build one split-flap digit */
+function makeDigit() {
+
+    const el = document.createElement("span");
+    el.className = "flip";
+    el.innerHTML =
+        '<span class="half top"><i>0</i></span>' +
+        '<span class="half bottom"><i>0</i></span>' +
+        '<span class="leaf top"><i>0</i></span>' +
+        '<span class="leaf bottom"><i>0</i></span>';
+
+    return {
+        el,
+        value: "0",
+        timer: null,
+        top:        el.querySelector(".half.top i"),
+        bottom:     el.querySelector(".half.bottom i"),
+        leafTop:    el.querySelector(".leaf.top i"),
+        leafBottom: el.querySelector(".leaf.bottom i")
+    };
+}
+
+/* Flip a digit to a new value (does nothing if unchanged) */
+function setDigit(d, value) {
+
+    if (d.value === value) return;
+
+    const old = d.value;
+    d.value = value;
+
+    d.top.textContent        = value;   // revealed as the old top folds down
+    d.leafTop.textContent    = old;     // old top, folds down
+    d.leafBottom.textContent = value;   // new bottom, unfolds into place
+
+    clearTimeout(d.timer);
+
+    if (REDUCED_MOTION) {
+        d.bottom.textContent = value;
+        return;
+    }
+
+    d.bottom.textContent = old;         // stays old until the new leaf lands
+
+    // restart the animation
+    d.el.classList.remove("go");
+    void d.el.offsetWidth;
+    d.el.classList.add("go");
+
+    d.timer = setTimeout(() => {
+        d.bottom.textContent = value;
+        d.el.classList.remove("go");
+    }, FLIP_MS);
+}
+
+/* Show a digit instantly, without flipping */
+function showDigit(d, value) {
+    d.value = value;
+    d.top.textContent = d.bottom.textContent =
+        d.leafTop.textContent = d.leafBottom.textContent = value;
+}
+
+/* Build HH : MM : SS out of six digits */
+function buildClock(id) {
+
+    const root   = document.getElementById(id);
+    const digits = [];
+
+    for (let group = 0; group < 3; group++) {
+
+        const pair = document.createElement("span");
+        pair.className = "pair";
+
+        for (let n = 0; n < 2; n++) {
+            const d = makeDigit();
+            digits.push(d);
+            pair.appendChild(d.el);
+        }
+
+        root.appendChild(pair);
+
+        if (group < 2) {
+            const sep = document.createElement("span");
+            sep.className = "sep";
+            sep.innerHTML = "<b></b><b></b>";
+            root.appendChild(sep);
+        }
+    }
+
+    return digits;
+}
+
+const memphisDigits = buildClock("memphisClock");
+const zuluDigits    = buildClock("zuluClock");
+
 
 const MEMPHIS_FORMAT = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Chicago",
@@ -772,44 +1021,16 @@ function zuluTime(now) {
     return pad(now.getUTCHours()) + pad(now.getUTCMinutes()) + pad(now.getUTCSeconds());
 }
 
-/* Build HH:MM:SS tiles once, then only change the text */
-function buildClock(id) {
-
-    const clock = document.getElementById(id);
-
-    "HH:MM:SS".split("").forEach(ch => {
-
-        const el = document.createElement("span");
-
-        if (ch === ":") {
-            el.className = "colon";
-            el.textContent = ":";
-        } else {
-            el.className = "digit";
-            el.textContent = "0";
-        }
-
-        clock.appendChild(el);
-    });
-
-    return clock.querySelectorAll(".digit");
+function paintClock(digits, text, instant) {
+    digits.forEach((d, i) => instant ? showDigit(d, text[i]) : setDigit(d, text[i]));
 }
 
-const memphisDigits = buildClock("memphisClock");
-const zuluDigits    = buildClock("zuluClock");
-
-function paint(digits, value) {
-    digits.forEach((d, i) => {
-        if (d.textContent !== value[i]) d.textContent = value[i];
-    });
-}
-
-function tick() {
+function tick(instant) {
 
     const now = new Date();
 
-    paint(memphisDigits, memphisTime(now));
-    paint(zuluDigits, zuluTime(now));
+    paintClock(memphisDigits, memphisTime(now), instant);
+    paintClock(zuluDigits,    zuluTime(now),    instant);
 
     const zone = MEMPHIS_ZONE_FORMAT.formatToParts(now)
         .find(p => p.type === "timeZoneName");
@@ -817,8 +1038,107 @@ function tick() {
     document.getElementById("memphisZone").textContent = zone ? zone.value : "";
 }
 
-tick();
-setInterval(tick, 500);
+tick(true);                        // first paint: no flipping
+setInterval(() => tick(false), 250);
+
+
+/* =========================================================
+   PAPER STACK: sheets slide over and off each other
+   ========================================================= */
+
+const content   = document.getElementById("content");
+const stack     = document.getElementById("stack");
+const sheets    = Array.from(stack.querySelectorAll(".sheet"));
+const navButtons = Array.from(document.querySelectorAll(".nav-btn"));
+
+const isMobile = () => window.matchMedia("(max-width: 800px)").matches;
+
+/* How far each sheet has slid up over the one before it (0 to 1) */
+function updateStack() {
+
+    const viewH  = window.innerHeight;
+    const cover  = [0];                     // sheet 0 is never covering anything
+
+    for (let k = 1; k < sheets.length; k++) {
+
+        const pin  = parseFloat(getComputedStyle(sheets[k]).top) || 0;
+        const dist = Math.max(0, sheets[k].getBoundingClientRect().top - pin);
+
+        cover[k] = 1 - Math.min(1, dist / (viewH * .85));
+    }
+
+    sheets.forEach((sheet, i) => {
+
+        let depth = 0;
+
+        for (let k = i + 1; k < sheets.length; k++) depth += cover[k];
+
+        sheet.style.setProperty("--depth", depth.toFixed(3));
+    });
+
+    // Highlight the sidebar button of the sheet that is on top
+    let active = 0;
+
+    for (let k = 1; k < sheets.length; k++) {
+        if (cover[k] > .5) active = k;
+    }
+
+    navButtons.forEach((btn, i) => btn.classList.toggle("active", i === active));
+}
+
+let ticking = false;
+
+function onScroll() {
+
+    if (ticking) return;
+    ticking = true;
+
+    requestAnimationFrame(() => {
+        ticking = false;
+        updateStack();
+    });
+}
+
+content.addEventListener("scroll", onScroll, { passive: true });
+window.addEventListener("scroll", onScroll, { passive: true });
+window.addEventListener("resize", onScroll);
+
+updateStack();
+
+
+/* Sidebar buttons scroll so that sheet pins on top of the stack */
+function goToSheet(index) {
+
+    const target = sheets[index];
+    if (!target) return;
+
+    const pin = parseFloat(getComputedStyle(target).top) || 0;
+    const pad = parseFloat(getComputedStyle(stack).paddingTop) || 0;
+
+    let above = 0;
+    for (let j = 0; j < index; j++) above += sheets[j].offsetHeight;
+
+    const behavior = REDUCED_MOTION ? "auto" : "smooth";
+
+    if (isMobile()) {
+
+        const stackTop = stack.getBoundingClientRect().top + window.scrollY;
+
+        window.scrollTo({ top: stackTop + pad + above - pin, behavior });
+
+    } else {
+
+        content.scrollTo({ top: stack.offsetTop + pad + above - pin, behavior });
+    }
+}
+
+navButtons.forEach((btn, i) => {
+
+    btn.addEventListener("click", event => {
+        event.preventDefault();
+        goToSheet(i);
+    });
+});
 
 
 /* =========================================================
