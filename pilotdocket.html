@@ -2,534 +2,538 @@
 <html lang="en">
 
 <head>
-
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
+<meta name="color-scheme" content="light dark">
 <title>PilotDocket</title>
 
 <style>
-
 /* =========================================================
-   RESET
+   THEME
    ========================================================= */
 
-* {
-    box-sizing: border-box;
+:root {
+    --sky-top: #dfe8f5;
+    --sky-bottom: #f6f7fa;
+    --surface: #ffffff;
+    --surface-2: #e9ecf2;
+    --text: #151823;
+    --muted: #586073;
+    --border: #d5dae5;
+
+    --shadow-sheet: 0 10px 18px -6px rgba(20, 24, 40, .35),
+                    0 2px 4px rgba(20, 24, 40, .15);
+    --shadow-card: 0 1px 2px rgba(20, 24, 40, .08), 0 6px 18px rgba(20, 24, 40, .08);
+
+    /* Paper sheets */
+    --flight-1: #cfa3ee;
+    --flight-2: #8f52c4;
+    --flight-edge: #5f2a8a;
+
+    --layover-1: #f9cfa8;
+    --layover-2: #de8548;
+    --layover-edge: #9a4a14;
+
+    --life-1: #ffffff;
+    --life-2: #d9dde6;
+    --life-edge: #8e97aa;
+
+    --sheet-ink: #1a1326;
+    --row-bg: rgba(255, 255, 255, .86);
+    --row-hover: #ffffff;
+    --tear: rgba(255, 255, 255, .6);
+
+    --flap-top: #2c303b;
+    --flap-bottom: #1d2029;
+    --flap-text: #f1f3f8;
+
+    --accent: #7c4dcc;
+    --runway: #8b93a8;
+
+    --radius: 16px;
 }
 
-html {
-    scroll-behavior: smooth;
+@media (prefers-color-scheme: dark) {
+    :root {
+        --sky-top: #0a0e1a;
+        --sky-bottom: #141a2b;
+        --surface: #171c2a;
+        --surface-2: #202738;
+        --text: #eceef4;
+        --muted: #9aa2b5;
+        --border: #283049;
+
+        --shadow-sheet: 0 12px 20px -6px rgba(0, 0, 0, .7),
+                        0 2px 4px rgba(0, 0, 0, .5);
+        --shadow-card: 0 1px 2px rgba(0, 0, 0, .5), 0 6px 20px rgba(0, 0, 0, .4);
+
+        --flight-1: #6c42a8;
+        --flight-2: #3d2368;
+        --flight-edge: #24123f;
+
+        --layover-1: #b0642c;
+        --layover-2: #6e3512;
+        --layover-edge: #3f1c06;
+
+        --life-1: #4a5468;
+        --life-2: #2c3446;
+        --life-edge: #181e2c;
+
+        --sheet-ink: #f1edf8;
+        --row-bg: rgba(12, 10, 20, .45);
+        --row-hover: rgba(12, 10, 20, .7);
+        --tear: rgba(255, 255, 255, .25);
+
+        --accent: #a98bf0;
+        --runway: #5b6580;
+
+        --flap-top: #262b38;
+        --flap-bottom: #171a23;
+    }
 }
 
-html,
+
+/* =========================================================
+   BASE
+   ========================================================= */
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
 body {
     margin: 0;
-    padding: 0;
-    width: 100%;
-    height: 100%;
+    min-height: 100vh;
+    overflow-x: hidden;
+
+    background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 420px) no-repeat,
+                var(--sky-bottom);
+    color: var(--text);
+
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                 "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
 }
 
-body {
-    font-family: Arial, Helvetica, sans-serif;
-    color: #111;
-    background: #fff;
+a { color: inherit; text-decoration: none; }
+
+:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 8px;
 }
+
+svg { display: block; }
 
 
 /* =========================================================
-   DESKTOP APP
+   HEADER (with a runway centerline along the bottom)
    ========================================================= */
 
-.app {
-    width: 100%;
-    height: 100vh;
-
-    display: flex;
-
-    overflow: hidden;
-}
-
-
-/* =========================================================
-   SIDEBAR
-   ========================================================= */
-
-.sidebar {
-    width: 168px;
-    min-width: 168px;
-
-    height: 100vh;
-
-    background:
-        linear-gradient(
-            180deg,
-            #b4b4b4 0%,
-            #aaa 100%
-        );
-
-    padding: 12px 10px;
-
-    position: relative;
+.topbar {
+    position: sticky;
+    top: 0;
     z-index: 50;
 
-    box-shadow:
-        3px 0 12px rgba(0,0,0,.12);
-
-    overflow: hidden;
-
-    /* Distinct darker vertical line on the right edge of the sidebar */
-    border-right: 3px solid #666;
-}
-
-
-/* =========================================================
-   LOGO
-   ========================================================= */
-
-.logo {
-    text-align: center;
-
-    font-size: 14px;
-    font-weight: 700;
-
-    text-decoration: underline;
-
-    margin-bottom: 7px;
-}
-
-
-/* =========================================================
-   TOP BUTTONS
-   ========================================================= */
-
-.nav-buttons {
     display: flex;
-
-    justify-content: center;
-
-    gap: 4px;
-
-    margin-bottom: 22px;
-}
-
-.nav-button {
-    appearance: none;
-
-    border: 1px solid rgba(0,0,0,.65);
-
-    border-radius: 5px;
-
-    padding: 5px 8px;
-
-    font-size: 12px;
-    line-height: 1;
-
-    color: #111;
-
-    cursor: pointer;
-
-    box-shadow:
-        0 1px 2px rgba(0,0,0,.12);
-
-    transition:
-        transform .12s ease,
-        filter .12s ease,
-        box-shadow .12s ease;
-}
-
-.nav-button:hover {
-    filter: brightness(1.06);
-
-    box-shadow:
-        0 2px 4px rgba(0,0,0,.18);
-}
-
-.nav-button:active {
-    transform: translateY(1px);
-}
-
-
-/* Flight */
-
-.nav-button.fly {
-    background: #b47bdc;
-}
-
-
-/* Layover */
-
-.nav-button.layover {
-    background: #f1b083;
-}
-
-
-/* Life */
-
-.nav-button.life {
-    background: #f2f2f2;
-}
-
-
-/* =========================================================
-   SIDEBAR TITLE
-   ========================================================= */
-
-.main-title {
-    text-align: center;
-
-    font-size: 14px;
-
-    margin-bottom: 25px;
-}
-
-
-/* =========================================================
-   CLOCKS
-   ========================================================= */
-
-.clock-wrapper {
-    text-align: center;
-
-    margin-bottom: 12px;
-}
-
-.clock {
-    width: 130px;
-    height: 38px;
-
-    margin: 0 auto;
-
-    padding: 4px 5px;
-
-    display: flex;
-
     align-items: center;
-    justify-content: center;
+    justify-content: space-between;
+    gap: 16px;
 
-    background: transparent;
+    padding: 12px 24px 16px;
 
-    border-radius: 0;
-
-    box-shadow: none;
+    background: color-mix(in srgb, var(--sky-top) 80%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
 }
 
-
-/* =========================================================
-   INDIVIDUAL SPLIT FLAP DIGIT
-   ========================================================= */
-
-.digit {
-    position: relative;
-
-    width: 21px;
-    height: 29px;
-
-    margin: 0 1px;
-
-    display: flex;
-
-    align-items: center;
-    justify-content: center;
-
-    color: #ddd;
+.topbar::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4px;
 
     background:
-        linear-gradient(
-            to bottom,
-            #3a3a3a 0%,
-            #2a2a2a 46%,
-            #111 47%,
-            #111 53%,
-            #292929 54%,
-            #383838 100%
-        );
+        repeating-linear-gradient(90deg,
+            var(--runway) 0 22px,
+            transparent 22px 40px);
+    opacity: .55;
+}
 
-    border-radius: 2px;
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
 
-    font-family:
-        "Courier New",
-        monospace;
+    font-weight: 800;
+    font-size: 19px;
+    letter-spacing: -.02em;
+}
 
-    font-size: 21px;
-    font-weight: bold;
+.brand .logo {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
 
-    line-height: 29px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--flight-1), var(--flight-2));
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(60, 30, 100, .4);
+}
 
-    text-shadow:
-        0 1px 0 #000;
+.brand .logo svg { width: 24px; height: 24px; transform: rotate(-45deg); }
 
-    box-shadow:
-        inset 0 0 0 1px rgba(255,255,255,.08),
-        0 1px 1px rgba(0,0,0,.45);
+.brand b { color: var(--accent); font-weight: 800; }
 
-    overflow: hidden;
+.brand small {
+    display: block;
+    font-weight: 700;
+    font-size: 10px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.jump {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    background: var(--surface-2);
+    border-radius: 999px;
+}
+
+.jump a {
+    padding: 7px 16px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--muted);
+    transition: background .15s ease, color .15s ease;
+}
+
+.jump a:hover { color: #fff; }
+.jump a[data-tone="flight"]:hover  { background: var(--flight-2); }
+.jump a[data-tone="layover"]:hover { background: var(--layover-2); }
+.jump a[data-tone="life"]:hover    { background: var(--life-edge); }
+
+
+/* =========================================================
+   PAGE LAYOUT
+   ========================================================= */
+
+.page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 28px 24px 60px;
+
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 28px;
+    align-items: start;
+}
+
+.rail {
+    position: sticky;
+    top: 92px;
+    display: grid;
+    gap: 16px;
+}
+
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
 }
 
 
-/* Subtle flap texture */
+/* =========================================================
+   INSTRUMENT PANEL: CLOCKS
+   ========================================================= */
 
-.digit::before {
-    content: "";
-
-    position: absolute;
-
-    left: 0;
-    right: 0;
-    top: 2px;
-
-    height: 1px;
-
-    background: rgba(255,255,255,.15);
-}
-
-.digit::after {
-    content: "";
-
-    position: absolute;
-
-    left: 0;
-    right: 0;
-    bottom: 2px;
-
-    height: 1px;
-
-    background: rgba(255,255,255,.10);
-}
-
-
-/* Colon */
-
-.colon {
-    font-family: "Courier New", monospace;
-
-    font-size: 20px;
-    font-weight: bold;
-
-    color: #333;
-
-    margin: 0 1px;
+.clocks {
+    padding: 18px;
+    display: grid;
+    gap: 16px;
 }
 
 .clock-label {
-    margin-top: 3px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
 
-    font-size: 14px;
+    margin-bottom: 8px;
+
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.clock-label em {
+    font-style: normal;
+    font-weight: 700;
+    letter-spacing: .04em;
+}
+
+.clock {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.digit {
+    flex: 1;
+    max-width: 38px;
+    height: 52px;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 6px;
+    background: linear-gradient(
+        to bottom,
+        var(--flap-top) 0%,
+        var(--flap-top) 49%,
+        #000 49%,
+        #000 51%,
+        var(--flap-bottom) 51%,
+        var(--flap-bottom) 100%
+    );
+
+    color: var(--flap-text);
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 30px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.colon {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--muted);
 }
 
 
 /* =========================================================
-   RADAR
+   RADAR IN A CABIN WINDOW
    ========================================================= */
 
-.radar-title {
-    text-align: center;
+.radar-card { padding: 14px; }
 
-    font-size: 9px;
-    letter-spacing: .5px;
-
-    color: #444;
-
-    margin-top: 17px;
-    margin-bottom: 5px;
+.radar-card h2 {
+    margin: 0 0 10px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
 }
 
-.radar {
-    width: 146px;
-    height: 165px;
+.window {
+    display: block;
+    padding: 9px;
 
-    margin: 0 auto;
+    border-radius: 46% / 36%;
+    background: linear-gradient(145deg, #eef0f4, #b9bfcb);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12),
+                0 2px 6px rgba(0, 0, 0, .25);
+}
 
+.window .pane {
+    display: block;
     overflow: hidden;
 
-    border-radius: 3px;
+    aspect-ratio: 5 / 6;
+    border-radius: 44% / 34%;
 
-    background: #202020;
-
-    box-shadow:
-        inset 0 0 0 1px rgba(255,255,255,.2),
-        0 2px 5px rgba(0,0,0,.2);
-
-    position: relative;
-    display: block;
+    background: #1b1e26;
+    box-shadow: inset 0 0 0 3px rgba(0, 0, 0, .35),
+                inset 0 6px 14px rgba(0, 0, 0, .5);
 }
 
-.radar img {
+.window img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
-    transition: filter 0.2s ease;
+    transition: transform .3s ease;
 }
 
-.radar:hover img {
-    filter: brightness(1.08);
-}
+.window:hover img { transform: scale(1.04); }
 
 
 /* =========================================================
-   SCROLLING CONTENT
+   QUICK LINKS (RAIL)
    ========================================================= */
 
-.content {
-    flex: 1;
+.quick { padding: 8px; }
 
-    height: 100vh;
-
-    overflow-y: auto;
-    overflow-x: hidden;
-
-    background: #fff;
-
-    scroll-behavior: smooth;
-}
-
-
-/* =========================================================
-   GENERAL SECTIONS
-   ========================================================= */
-
-.link-section {
-    position: relative;
-
-    min-height: 230px;
-
-    padding: 25px 28px 55px;
-
-    scroll-margin-top: 0;
-}
-
-.section-links {
-    position: relative;
-    z-index: 5;
-
-    display: flex;
-
-    flex-direction: column;
-
-    gap: 4px;
-}
-
-.link {
-    width: fit-content;
-    max-width: 100%;
-
-    color: #111;
-
+.quick .row {
+    min-height: 44px;
     font-size: 14px;
-    line-height: 17px;
-
-    padding: 1px 0;
-
-    transition:
-        transform .12s ease,
-        opacity .12s ease;
 }
 
-.link:hover {
-    text-decoration: underline;
+.quick .row:hover { background: var(--surface-2); }
 
-    transform: translateX(2px);
+
+/* =========================================================
+   LINK ROWS
+   ========================================================= */
+
+.row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+
+    min-height: 48px;
+    padding: 12px 14px;
+
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 15px;
+
+    transition: background .15s ease, transform .15s ease;
+}
+
+.row::after {
+    content: "\2192";
+    opacity: .6;
+    transition: transform .15s ease, opacity .15s ease;
+}
+
+.row:hover::after {
+    transform: translateX(3px);
+    opacity: 1;
 }
 
 
 /* =========================================================
-   FLIGHT / PURPLE
+   PAPER SHEETS (overlapping, with gradients)
    ========================================================= */
 
-.purple {
+.sheets {
+    display: flex;
+    flex-direction: column;
+}
+
+.sheet {
+    --g1: var(--flight-1);
+    --g2: var(--flight-2);
+    --edge: var(--flight-edge);
+
+    position: relative;
+    scroll-margin-top: 92px;
+
+    padding: 0 0 18px;
+
+    border-radius: 6px 6px 3px 3px;
     background:
-        radial-gradient(circle at 50% 20%, rgba(255,255,255,0.25) 0%, rgba(0,0,0,0.1) 100%),
-        linear-gradient(
-            180deg,
-            #c48ee6 0%,
-            #9c5ac8 100%
-        );
+        radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, .35) 0%, rgba(255, 255, 255, 0) 60%),
+        linear-gradient(180deg, var(--g1) 0%, var(--g2) 100%);
+    color: var(--sheet-ink);
 
-    min-height: 225px;
-    clip-path: none;
-    margin-bottom: 0;
+    box-shadow: var(--shadow-sheet);
 
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25);
-    z-index: 30;
+    /* the darker band at the bottom edge of every sheet */
+    border-bottom: 10px solid var(--edge);
 }
 
+/* Each sheet is tucked under the one above it, and sits slightly askew */
+.sheet[data-tone="flight"]  { z-index: 3; transform: rotate(-.35deg); }
 
-/* =========================================================
-   LAYOVER / ORANGE
-   ========================================================= */
+.sheet[data-tone="layover"] {
+    --g1: var(--layover-1);
+    --g2: var(--layover-2);
+    --edge: var(--layover-edge);
 
-.orange {
-    background:
-        radial-gradient(circle at 50% 20%, rgba(255,255,255,0.3) 0%, rgba(0,0,0,0.12) 100%),
-        linear-gradient(
-            180deg,
-            #f7c49f 0%,
-            #e28d53 100%
-        );
-
-    min-height: 225px;
-
-    padding-top: 25px;
-    clip-path: none;
-    margin-bottom: 0;
-
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25);
-    z-index: 20;
+    z-index: 2;
+    margin-top: -22px;
+    padding-top: 22px;
+    transform: rotate(.3deg);
 }
 
+.sheet[data-tone="life"] {
+    --g1: var(--life-1);
+    --g2: var(--life-2);
+    --edge: var(--life-edge);
 
-/* =========================================================
-   LIFE / WHITE
-   ========================================================= */
-
-.white {
-    background:
-        radial-gradient(circle at 50% 10%, rgba(0,0,0,0.03) 0%, rgba(0,0,0,0.08) 100%),
-        linear-gradient(
-            180deg,
-            #ffffff 0%,
-            #e4e4e4 100%
-        );
-
-    min-height: 260px;
-
-    padding-top: 25px;
-    clip-path: none;
-
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25);
-    z-index: 10;
+    z-index: 1;
+    margin-top: -22px;
+    padding-top: 22px;
+    transform: rotate(-.2deg);
 }
 
+.sheet-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
 
-/* =========================================================
-   10PX THICK HORIZONTAL BOUNDARY BARS (CLEAN & STRAIGHT)
-   ========================================================= */
+    margin: 0 18px;
+    padding: 18px 0 14px;
 
-.purple::after,
-.orange::after {
-    content: "";
-
-    position: absolute;
-
-    left: 0;
-    right: 0;
-
-    bottom: 0;
-
-    height: 10px;
-
-    z-index: 20;
-
-    pointer-events: none;
+    /* boarding-pass tear line */
+    border-bottom: 2px dashed var(--tear);
 }
 
-.purple::after {
-    background: #6c3290;
+.sheet-icon {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .85);
+    color: var(--edge);
 }
 
-.orange::after {
-    background: #a3541c;
+.sheet-icon svg { width: 20px; height: 20px; }
+
+.sheet-head h2 {
+    margin: 0;
+    font-size: 21px;
+    letter-spacing: -.01em;
+}
+
+.sheet-head .tag {
+    margin-left: auto;
+    padding: 3px 9px;
+
+    border: 1.5px solid currentColor;
+    border-radius: 6px;
+    opacity: .75;
+
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .12em;
+}
+
+.links {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 8px;
+
+    padding: 16px 18px 4px;
+}
+
+.links .row {
+    background: var(--row-bg);
+    color: var(--sheet-ink);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+}
+
+.links .row:hover {
+    background: var(--row-hover);
+    transform: translateY(-1px);
 }
 
 
@@ -537,404 +541,133 @@ body {
    MOBILE
    ========================================================= */
 
-@media (max-width: 600px) {
+@media (max-width: 800px) {
 
-    html,
-    body {
-        height: auto;
-        min-height: 100%;
+    .topbar { padding: 10px 14px 14px; }
+
+    .brand .logo { width: 34px; height: 34px; }
+    .brand .logo svg { width: 20px; height: 20px; }
+
+    .brand { font-size: 17px; gap: 9px; }
+    .brand small { font-size: 9px; letter-spacing: .08em; }
+
+    .jump a { padding: 6px 9px; font-size: 13px; }
+
+    .page {
+        grid-template-columns: 1fr;
+        padding: 16px 14px 40px;
+        gap: 18px;
     }
 
-    body {
-        overflow-x: hidden;
-    }
+    .rail { position: static; }
 
+    /* The animated radar is heavy on mobile data, so it stays hidden */
+    .radar-card { display: none; }
 
-    /* -----------------------------------------------------
-       Everything becomes one vertical document
-       ----------------------------------------------------- */
-
-    .app {
-        display: block;
-
-        width: 100%;
-        height: auto;
-
-        overflow: visible;
-    }
-
-
-    /* -----------------------------------------------------
-       Grey area becomes first item in scroll stack
-       ----------------------------------------------------- */
-
-    .sidebar {
-        width: 100%;
-        min-width: 0;
-
-        height: auto;
-        min-height: 236px;
-
-        padding: 12px 10px 14px;
-
-        overflow: visible;
-
-        box-shadow:
-            0 2px 8px rgba(0,0,0,.14);
-
-        border-right: none;
-        border-bottom: 3px solid #666;
-    }
-
-
-    /* -----------------------------------------------------
-       Content follows grey section
-       ----------------------------------------------------- */
-
-    .content {
-        width: 100%;
-
-        height: auto;
-
-        overflow: visible;
-    }
-
-
-    /* -----------------------------------------------------
-       Hide radar on phone
-       ----------------------------------------------------- */
-
-    .radar,
-    .radar-title {
-        display: none;
-    }
-
-
-    /* -----------------------------------------------------
-       Flight / Purple
-       ----------------------------------------------------- */
-
-    .purple {
-        min-height: 195px;
-
-        padding-top: 25px;
-        padding-left: 29px;
-
-        clip-path: none;
-        margin-bottom: 0;
-    }
-
-
-    /* -----------------------------------------------------
-       Layover / Orange
-       ----------------------------------------------------- */
-
-    .orange {
-        min-height: 185px;
-
-        padding-top: 25px;
-        padding-left: 29px;
-
-        clip-path: none;
-        margin-bottom: 0;
-    }
-
-
-    /* -----------------------------------------------------
-       Life / White
-       ----------------------------------------------------- */
-
-    .white {
-        min-height: 230px;
-
-        padding-top: 25px;
-        padding-left: 29px;
-
-        clip-path: none;
-    }
-
-
-    .link {
-        font-size: 14px;
-        line-height: 17px;
-    }
-
+    .links { grid-template-columns: 1fr; }
 }
 
-
-/* =========================================================
-   EXTRA SMALL PHONES
-   ========================================================= */
-
-@media (max-width: 350px) {
-
-    .sidebar {
-        min-height: 230px;
-    }
-
-    .main-title {
-        margin-bottom: 18px;
-    }
-
-    .clock-wrapper {
-        margin-bottom: 8px;
-    }
-
-    .purple {
-        min-height: 190px;
-    }
-
-    .orange {
-        min-height: 180px;
-    }
+@media (max-width: 380px) {
+    .brand small { display: none; }
+    .digit { height: 46px; font-size: 26px; }
 }
 
-
-/* =========================================================
-   DESKTOP SCROLLBAR
-   ========================================================= */
-
-.content::-webkit-scrollbar {
-    width: 9px;
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition: none !important; }
 }
-
-.content::-webkit-scrollbar-track {
-    background: #eee;
-}
-
-.content::-webkit-scrollbar-thumb {
-    background: #aaa;
-
-    border-radius: 10px;
-}
-
-.content::-webkit-scrollbar-thumb:hover {
-    background: #888;
-}
-
-
-/* =========================================================
-   MOBILE SCROLLBAR
-   ========================================================= */
-
-@media (max-width: 600px) {
-
-    body::-webkit-scrollbar {
-        width: 7px;
-    }
-
-    body::-webkit-scrollbar-track {
-        background: #eee;
-    }
-
-    body::-webkit-scrollbar-thumb {
-        background: #999;
-
-        border-radius: 10px;
-    }
-
-}
-
 </style>
-
 </head>
 
 
 <body>
 
+<header class="topbar">
 
-<div class="app">
+    <div class="brand">
+        <span class="logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+        </span>
+        <span>
+            <small>PFC Main | Landing</small>
+            Pilot<b>Docket</b>.com
+        </span>
+    </div>
 
+    <nav class="jump" aria-label="Jump to section">
+        <a href="#flight" data-tone="flight">Flight</a>
+        <a href="#layover" data-tone="layover">Layover</a>
+        <a href="#life" data-tone="life">Life</a>
+    </nav>
 
-    <aside class="sidebar" id="top">
-
-
-        <div class="logo">
-            PilotDocket.Com
-        </div>
-
-
-        <div class="nav-buttons">
-
-            <button
-                class="nav-button fly"
-                onclick="goToSection('purple')">
-
-                Flight
-
-            </button>
+</header>
 
 
-            <button
-                class="nav-button layover"
-                onclick="goToSection('orange')">
+<div class="page">
 
-                Layover
+    <aside class="rail">
 
-            </button>
-
-
-            <button
-                class="nav-button life"
-                onclick="goToSection('white')">
-
-                Life
-
-            </button>
-
-        </div>
-
-
-        <div class="main-title">
-            PFC Main | Landing
-</div>
-<div> 
-      <a class="link" href="flitedeckx://">Jeppesen FliteDeck Pro</a>
-
-        </div>
-
-
-
-
-        <div class="clock-wrapper">
-
-            <div id="memphisClock" class="clock">
-
-                <span class="digit">0</span>
-                <span class="digit">0</span>
-
-                <span class="colon">:</span>
-
-                <span class="digit">0</span>
-                <span class="digit">0</span>
-
-                <span class="colon">:</span>
-
-                <span class="digit">0</span>
-                <span class="digit">0</span>
-
+        <section class="card clocks" aria-label="Clocks">
+            <div>
+                <div class="clock-label">Memphis <em id="memphisZone"></em></div>
+                <div class="clock" id="memphisClock" role="timer" aria-label="Memphis time"></div>
             </div>
-
-            <div class="clock-label">
-                Time Memphis
+            <div>
+                <div class="clock-label">Zulu <em>UTC</em></div>
+                <div class="clock" id="zuluClock" role="timer" aria-label="Zulu time"></div>
             </div>
+        </section>
 
-        </div>
+        <section class="card quick" aria-label="Quick links">
+            <div id="quickLinks"></div>
+        </section>
 
-
-        <div class="clock-wrapper">
-
-            <div id="zuluClock" class="clock">
-
-                <span class="digit">0</span>
-                <span class="digit">0</span>
-
-                <span class="colon">:</span>
-
-                <span class="digit">0</span>
-                <span class="digit">0</span>
-
-                <span class="colon">:</span>
-
-                <span class="digit">0</span>
-                <span class="digit">0</span>
-
-            </div>
-
-            <div class="clock-label">
-                Time Zulu
-            </div>
-
-        </div>
-
-
-        <div class="radar-title">
-            U.S. WEATHER RADAR
-        </div>
-
-        <a class="radar" href="https://radar.weather.gov/" target="_blank" rel="noopener noreferrer" title="Open NWS Radar">
-            <img id="radarSnapshot" src="https://radar.weather.gov/ridge/standard/CONUS-opaque_loop.gif" alt="NWS Radar Snapshot">
-        </a>
-
+        <section class="card radar-card" aria-label="Weather radar">
+            <h2>U.S. Weather Radar</h2>
+            <a class="window" href="https://radar.weather.gov/" target="_blank" rel="noopener noreferrer" title="Open NWS Radar">
+                <span class="pane">
+                    <img id="radarSnapshot" src="https://radar.weather.gov/ridge/standard/CONUS-opaque_loop.gif" alt="NWS national radar loop">
+                </span>
+            </a>
+        </section>
 
     </aside>
 
 
-    <main class="content">
+    <main class="sheets">
 
-
-        <section
-            id="purple"
-            class="link-section purple">
-
-            <div class="section-links" id="flightLinks">
-
-                <a class="link" href="https://pilot.fedex.com/vips-bin/vipscgi?webckn" target="_blank" rel="noopener noreferrer">
-                    Trip Check-In
-                </a>
-
-                <a class="link" href="https://pilot.fedex.com/fotc/fpc/airportbrief/airportBrief.jsf" target="_blank" rel="noopener noreferrer">
-                    Airport Briefs
-                </a>
-
-                <a class="link" href="https://pilot.fedex.com/fpsweb/appReleaseByCrew.jsp" target="_blank" rel="noopener noreferrer">
-                    Flight Releases
-                </a>
-
-                <a class="link" href="https://gatesheet.aod.fedex.com/gatesheet/" target="_blank" rel="noopener noreferrer">
-                    GateSheet
-                </a>
-
-                <a class="link" href="https://pilot.fedex.com/freebird/#/flights/book" target="_blank" rel="noopener noreferrer">
-                    Jumpseat
-                </a>
-
+        <section class="sheet" id="flight" data-tone="flight">
+            <div class="sheet-head">
+                <span class="sheet-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+                </span>
+                <h2>Flight</h2>
+                <span class="tag">FLT</span>
             </div>
-
+            <div class="links" id="flightLinks"></div>
         </section>
 
-
-        <section
-            id="orange"
-            class="link-section orange">
-
-            <div class="section-links" id="layoverLinks">
-
-                <a class="link" href="https://www.yelp.com/" target="_blank" rel="noopener noreferrer">
-                    Yelp
-                </a>
-
-                <a class="link" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">
-                    Google Maps
-                </a>
-
-                <a class="link" href="https://www.wikipedia.org/" target="_blank" rel="noopener noreferrer">
-                    Wikipedia
-                </a>
-
+        <section class="sheet" id="layover" data-tone="layover">
+            <div class="sheet-head">
+                <span class="sheet-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 2a1 1 0 0 0-1 1v2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2v1h2v-1h10v1h2v-1a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3V3a1 1 0 0 0-1-1H9zm1 2h4v1h-4V4zM7 9h2v8H7V9zm8 0h2v8h-2V9z"/></svg>
+                </span>
+                <h2>Layover</h2>
+                <span class="tag">LAY</span>
             </div>
-
+            <div class="links" id="layoverLinks"></div>
         </section>
 
-
-        <section
-            id="white"
-            class="link-section white">
-
-            <div class="section-links" id="lifeLinks">
-
-                <a class="link" href="https://pilot.fedex.com/vips-bin/vipscgi?webmenu?bids" target="_blank" rel="noopener noreferrer">
-                    Monthly Bid
-                </a>
-
-                <a class="link" href="https://pilot.fedex.com/fox/pilot/home.jsf" target="_blank" rel="noopener noreferrer">
-                    Expense Reports
-                </a>
-
+        <section class="sheet" id="life" data-tone="life">
+            <div class="sheet-head">
+                <span class="sheet-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3L12 3z"/></svg>
+                </span>
+                <h2>Life</h2>
+                <span class="tag">HOME</span>
             </div>
-
+            <div class="links" id="lifeLinks"></div>
         </section>
-
 
     </main>
 
@@ -942,401 +675,166 @@ body {
 
 
 <script>
-
 /* =========================================================
-   SECTION NAVIGATION
-   ========================================================= */
-
-function goToSection(sectionId) {
-
-    const section =
-        document.getElementById(sectionId);
-
-    if (!section) {
-        return;
-    }
-
-
-    /*
-       On desktop, the right-hand content pane scrolls.
-
-       On mobile, the entire document scrolls.
-    */
-
-    const isMobile =
-        window.matchMedia("(max-width: 600px)").matches;
-
-
-    if (isMobile) {
-
-        section.scrollIntoView({
-            behavior: "smooth",
-            block: "start"
-        });
-
-    } else {
-
-        document.querySelector(".content").scrollTo({
-
-            top: section.offsetTop,
-
-            behavior: "smooth"
-
-        });
-
-    }
-
-}
-
-
-/* =========================================================
-   AIRPORT CLOCKS
-   ========================================================= */
-
-
-/*
-   Memphis:
-
-   America/Chicago
-
-   This automatically handles CST/CDT.
-
-
-   Zulu:
-
-   UTC
-*/
-
-
-function getMemphisTime() {
-
-    const parts =
-        new Intl.DateTimeFormat(
-            "en-US",
-            {
-                timeZone: "America/Chicago",
-
-                hour: "2-digit",
-                minute: "2-digit",
-                second: "2-digit",
-
-                hour12: false
-            }
-        ).formatToParts(new Date());
-
-
-    const hour =
-        parts.find(
-            p => p.type === "hour"
-        ).value;
-
-
-    const minute =
-        parts.find(
-            p => p.type === "minute"
-        ).value;
-
-
-    const second =
-        parts.find(
-            p => p.type === "second"
-        ).value;
-
-
-    return `${hour}:${minute}:${second}`;
-}
-
-
-function getZuluTime() {
-
-    const now =
-        new Date();
-
-
-    const hour =
-        String(
-            now.getUTCHours()
-        ).padStart(2, "0");
-
-
-    const minute =
-        String(
-            now.getUTCMinutes()
-        ).padStart(2, "0");
-
-
-    const second =
-        String(
-            now.getUTCSeconds()
-        ).padStart(2, "0");
-
-
-    return `${hour}:${minute}:${second}`;
-}
-
-
-/* =========================================================
-   DRAW CLOCK
-   ========================================================= */
-
-function updateClock(
-    elementId,
-    timeString
-) {
-
-    const clock =
-        document.getElementById(elementId);
-
-
-    const digits =
-        clock.querySelectorAll(".digit");
-
-
-    const numbers =
-        timeString.replace(
-            /:/g,
-            ""
-        );
-
-
-    digits.forEach(
-        (digit, index) => {
-
-            digit.textContent =
-                numbers[index] || "0";
-
-        }
-    );
-
-}
-
-
-/* =========================================================
-   UPDATE BOTH CLOCKS
-   ========================================================= */
-
-function updateClocks() {
-
-    updateClock(
-        "memphisClock",
-        getMemphisTime()
-    );
-
-
-    updateClock(
-        "zuluClock",
-        getZuluTime()
-    );
-
-}
-
-
-/*
-   Start immediately.
-*/
-
-updateClocks();
-
-
-/*
-   Keep clocks synchronized.
-
-   Updating every 500ms means the display won't
-   notably lag when crossing a second.
-*/
-
-setInterval(
-    updateClocks,
-    500
-);
-
-
-/* =========================================================
-   REFRESH RADAR SNAPSHOT
-   ========================================================= */
-
-function refreshRadar() {
-    const radarImg = document.getElementById("radarSnapshot");
-    if (radarImg) {
-        const baseUrl = "https://radar.weather.gov/ridge/standard/CONUS-opaque_loop.gif";
-        radarImg.src = baseUrl + "?t=" + new Date().getTime();
-    }
-}
-
-// Refresh the radar image every 5 minutes (300,000 ms) to keep it current
-setInterval(refreshRadar, 300000);
-
-
-/* =========================================================
-   LINK DATA & RENDERER (Including Grey Area / Sidebar Links)
+   LINKS (the single source of truth: edit links here only)
    ========================================================= */
 
 const LINKS = {
 
-    grey: [
-
-        {
-            name: "Crew Calendar",
-            url: "https://pilot.fedex.com/crewnav/crew-hub/crew-calendar"
-        },
-
-
-        {
-            name: "CrewNav Dashboard",
-            url: "https://pilot.fedex.com/crewnav/home"
-        },
-
-
-
+    quick: [
+        { name: "Jeppesen FliteDeck Pro", url: "flitedeckx://", external: false },
+        { name: "Crew Calendar",          url: "https://pilot.fedex.com/crewnav/crew-hub/crew-calendar" },
+        { name: "CrewNav Dashboard",      url: "https://pilot.fedex.com/crewnav/home" }
     ],
 
-    fly: [
-
-        {
-            name: "Next Activity",
-            url: "https://pilot.fedex.com/vips-bin/vipscgi?webnxt?"
-        },
-
-        {
-            name: "Trip Check-In",
-            url: "https://pilot.fedex.com/vips-bin/vipscgi?webckn"
-        },
-
-
-        {
-            name: "CrewNav Sleep Room",
-            url: "https://pilot.fedex.com/crewnav/sleep-room/home/checkin"
-        },
-
-
-        {
-            name: "Airport Briefs",
-            url: "https://pilot.fedex.com/fotc/fpc/airportbrief/airportBrief.jsf"
-        },
-
-        {
-            name: "Flight Releases",
-            url: "https://pilot.fedex.com/fpsweb/appReleaseByCrew.jsp"
-        },
-
-        {
-            name: "GateSheet",
-            url: "https://gatesheet.aod.fedex.com/gatesheet/"
-        },
-
-        {
-            name: "Jumpseat",
-            url: "https://pilot.fedex.com/freebird/#/flights/book"
-        }
-
+    flight: [
+        { name: "Next Activity",       url: "https://pilot.fedex.com/vips-bin/vipscgi?webnxt?" },
+        { name: "Trip Check-In",       url: "https://pilot.fedex.com/vips-bin/vipscgi?webckn" },
+        { name: "CrewNav Sleep Room",  url: "https://pilot.fedex.com/crewnav/sleep-room/home/checkin" },
+        { name: "Airport Briefs",      url: "https://pilot.fedex.com/fotc/fpc/airportbrief/airportBrief.jsf" },
+        { name: "Flight Releases",     url: "https://pilot.fedex.com/fpsweb/appReleaseByCrew.jsp" },
+        { name: "GateSheet",           url: "https://gatesheet.aod.fedex.com/gatesheet/" },
+        { name: "Jumpseat",            url: "https://pilot.fedex.com/freebird/#/flights/book" }
     ],
-
 
     layover: [
-
-        {
-            name: "Yelp",
-            url: "https://www.yelp.com/"
-        },
-
-        {
-            name: "Google Maps",
-            url: "https://www.google.com/maps"
-        },
-
-        {
-            name: "Wikipedia",
-            url: "https://www.wikipedia.org/"
-        }
-
+        { name: "Yelp",        url: "https://www.yelp.com/" },
+        { name: "Google Maps", url: "https://www.google.com/maps" },
+        { name: "Wikipedia",   url: "https://www.wikipedia.org/" }
     ],
 
-
     life: [
-
-        {
-            name: "Monthly Bid",
-            url: "https://pilot.fedex.com/vips-bin/vipscgi?webmenu?bids"
-        },
-
-        {
-            name: "Monthly Bid",
-            url: "https://pilot.fedex.com/vips-bin/vipscgi?webflts?3749607?Z"
-        },
-
-
-
-        {
-            name: "Expense Reports",
-            url: "https://pilot.fedex.com/fox/pilot/home.jsf"
-        }
-
+        { name: "Monthly Bid",     url: "https://pilot.fedex.com/vips-bin/vipscgi?webmenu?bids" },
+        { name: "Expense Reports", url: "https://pilot.fedex.com/fox/pilot/home.jsf" }
     ]
-
 };
 
-function renderLinks() {
-    const sidebar = document.querySelector(".sidebar");
-    
-    // Inject Grey Area links right above the radar section or below the clocks
-    let greyLinksContainer = document.getElementById("greyLinks");
-    if (!greyLinksContainer) {
-        greyLinksContainer = document.createElement("div");
-        greyLinksContainer.id = "greyLinks";
-        greyLinksContainer.className = "section-links";
-        greyLinksContainer.style.marginBottom = "15px";
-        
-        // Insert before radar title
-        const radarTitle = sidebar.querySelector(".radar-title");
-        if (radarTitle) {
-            sidebar.insertBefore(greyLinksContainer, radarTitle);
-        } else {
-            sidebar.appendChild(greyLinksContainer);
+
+/* =========================================================
+   RENDER LINKS
+   ========================================================= */
+
+function renderLinks(containerId, items) {
+
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    items.forEach(item => {
+
+        const a = document.createElement("a");
+
+        a.className = "row";
+        a.href = item.url;
+        a.textContent = item.name;
+
+        // App-scheme links (flitedeckx://) should not open a new tab
+        if (item.external !== false) {
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
         }
-    }
 
-    if (greyLinksContainer && LINKS.grey) {
-        greyLinksContainer.innerHTML = LINKS.grey.map(item => `
-            <a class="link" href="${item.url}" target="_blank" rel="noopener noreferrer" style="font-size: 12px; line-height: 15px;">
-                ${item.name}
-            </a>
-        `).join("");
-    }
-
-    const flightContainer = document.getElementById("flightLinks");
-    const layoverContainer = document.getElementById("layoverLinks");
-    const lifeContainer = document.getElementById("lifeLinks");
-
-    if (flightContainer && LINKS.fly) {
-        flightContainer.innerHTML = LINKS.fly.map(item => `
-            <a class="link" href="${item.url}" target="_blank" rel="noopener noreferrer">
-                ${item.name}
-            </a>
-        `).join("");
-    }
-
-    if (layoverContainer && LINKS.layover) {
-        layoverContainer.innerHTML = LINKS.layover.map(item => `
-            <a class="link" href="${item.url}" target="_blank" rel="noopener noreferrer">
-                ${item.name}
-            </a>
-        `).join("");
-    }
-
-    if (lifeContainer && LINKS.life) {
-        lifeContainer.innerHTML = LINKS.life.map(item => `
-            <a class="link" href="${item.url}" target="_blank" rel="noopener noreferrer">
-                ${item.name}
-            </a>
-        `).join("");
-    }
+        container.appendChild(a);
+    });
 }
 
-// Render dynamic links on load
-renderLinks();
+renderLinks("quickLinks",    LINKS.quick);
+renderLinks("flightLinks",   LINKS.flight);
+renderLinks("layoverLinks",  LINKS.layover);
+renderLinks("lifeLinks",     LINKS.life);
 
+
+/* =========================================================
+   CLOCKS
+   ========================================================= */
+
+const MEMPHIS_FORMAT = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Chicago",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23"           // avoids "24:00:00" at midnight
+});
+
+const MEMPHIS_ZONE_FORMAT = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Chicago",
+    timeZoneName: "short"
+});
+
+function pad(n) {
+    return String(n).padStart(2, "0");
+}
+
+function memphisTime(now) {
+    return MEMPHIS_FORMAT.format(now).replace(/[^0-9]/g, "").slice(0, 6);
+}
+
+function zuluTime(now) {
+    return pad(now.getUTCHours()) + pad(now.getUTCMinutes()) + pad(now.getUTCSeconds());
+}
+
+/* Build HH:MM:SS tiles once, then only change the text */
+function buildClock(id) {
+
+    const clock = document.getElementById(id);
+
+    "HH:MM:SS".split("").forEach(ch => {
+
+        const el = document.createElement("span");
+
+        if (ch === ":") {
+            el.className = "colon";
+            el.textContent = ":";
+        } else {
+            el.className = "digit";
+            el.textContent = "0";
+        }
+
+        clock.appendChild(el);
+    });
+
+    return clock.querySelectorAll(".digit");
+}
+
+const memphisDigits = buildClock("memphisClock");
+const zuluDigits    = buildClock("zuluClock");
+
+function paint(digits, value) {
+    digits.forEach((d, i) => {
+        if (d.textContent !== value[i]) d.textContent = value[i];
+    });
+}
+
+function tick() {
+
+    const now = new Date();
+
+    paint(memphisDigits, memphisTime(now));
+    paint(zuluDigits, zuluTime(now));
+
+    const zone = MEMPHIS_ZONE_FORMAT.formatToParts(now)
+        .find(p => p.type === "timeZoneName");
+
+    document.getElementById("memphisZone").textContent = zone ? zone.value : "";
+}
+
+tick();
+setInterval(tick, 500);
+
+
+/* =========================================================
+   RADAR (refresh every 5 minutes)
+   ========================================================= */
+
+setInterval(() => {
+
+    const img = document.getElementById("radarSnapshot");
+
+    if (img) {
+        img.src = "https://radar.weather.gov/ridge/standard/CONUS-opaque_loop.gif?t=" + Date.now();
+    }
+
+}, 300000);
 </script>
 
 </body>
-
 </html>
