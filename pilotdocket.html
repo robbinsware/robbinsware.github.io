@@ -617,6 +617,31 @@ svg { display: block; }
     min-height: calc(100dvh - var(--pin) - 2 * var(--step));
 }
 
+/* iPad and up: the sheets start as a pile on the desk — laid on top of
+   one another with about an inch of each showing — instead of a tall
+   scrolling column. From here they can be dragged around freely. */
+@media (min-width: 768px) {
+
+    .stack {
+        --step: 96px;                       /* ~1 inch of each covered sheet shows */
+        height: calc(100vh - 2 * var(--pin));
+        height: calc(100dvh - 2 * var(--pin));
+        min-height: 560px;
+    }
+
+    .sheet {
+        position: absolute;
+        left: 28px;
+        right: 28px;
+        width: auto;
+        min-height: 0;
+        height: calc(100vh  - var(--pin) - 2 * var(--step) - 40px);
+        height: calc(100dvh - var(--pin) - 2 * var(--step) - 40px);
+    }
+
+    .sheet:last-child { min-height: 0; }
+}
+
 .sheet[data-tone="flight"]  { --g1: var(--flight-1);  --g2: var(--flight-2);  --ink-d: var(--flight-dark);  --ink-l: var(--flight-light);  --rot: -.35deg; }
 .sheet[data-tone="layover"] { --g1: var(--layover-1); --g2: var(--layover-2); --ink-d: var(--layover-dark); --ink-l: var(--layover-light); --rot: .3deg; }
 .sheet[data-tone="life"]    { --g1: var(--life-1);    --g2: var(--life-2);    --ink-d: var(--life-dark);    --ink-l: var(--life-light);    --rot: -.2deg; }
