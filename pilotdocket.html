@@ -728,7 +728,7 @@ svg { display: block; }
 @media (min-width: 768px) {
 
     .sheet {
-        touch-action: pan-y;   /* the page still scrolls up and down; sideways is ours */
+        touch-action: none;    /* one finger moves the paper in any direction */
         cursor: grab;
         -webkit-user-select: none;
                 user-select: none;
@@ -1359,7 +1359,7 @@ let zTop = sheets.length;
 sheets.forEach((s, i) => {
     s._z = i + 1;
     s.style.zIndex = i + 1;
-    s._dx = 0; s._tilt = 0; s._depth = 0; s._lift = 1;
+    s._dx = 0; s._dy = 0; s._tilt = 0; s._depth = 0; s._lift = 1;
     s._shade = document.createElement("div");
     s._shade.className = "shade";
     s.appendChild(s._shade);
@@ -1368,7 +1368,7 @@ sheets.forEach((s, i) => {
 /* Write a sheet's position, lean and scale straight to its style.
    (No CSS variables: changing one would restyle every card inside the sheet.) */
 function paint(sheet) {
-    sheet.style.translate = sheet._dx.toFixed(1) + "px 0px";
+    sheet.style.translate = sheet._dx.toFixed(1) + "px " + sheet._dy.toFixed(1) + "px";
     sheet.style.rotate    = sheet._tilt.toFixed(2) + "deg";
     sheet.style.scale     = ((1 - sheet._depth * .035) * sheet._lift).toFixed(4);
 }
@@ -1501,37 +1501,41 @@ navButtons.forEach((btn, i) => {
 
 
 /* =========================================================
-   SLIDE SHEETS AROUND (iPad width and up)
-   Grab a sheet anywhere and it follows your finger exactly. It
-   leans into the motion, lifts slightly, and keeps gliding when
-   you flick it. It stays wherever it stops, like paper on a desk.
+   MOVE SHEETS AROUND THE DESK (iPad width and up)
+   Touch a sheet and it comes to the front at once. Drag it in any
+   direction and it follows your finger, staying where you drop it
+   like loose paper. A flick keeps it gliding. A sheet can be pushed
+   almost off the desk but never fully: about half an inch always
+   stays in reach. Drag the bare desk to scroll.
    ========================================================= */
 
 const canDrag = () => window.matchMedia("(min-width: 768px)").matches;
 
-const PEEK = 72;               // a sheet can never be pushed fully out of view
+const EDGE = 52;               // ~half an inch of a sheet always stays on screen
 
 let drag = null;
+let scrollPan = null;
 let swallowClick = false;
 let fastQueued = false;
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-function setDx(sheet, value) {
-    sheet._dx = value;
-    paint(sheet);
-}
-
-/* The furthest a sheet may slide each way (uses layout, which tilting does not change) */
+/* How far a sheet may travel from where it sits now so at least EDGE px
+   stays inside the stage. Screen-based, not tied to where the drag began. */
 function limits(sheet) {
 
-    const left  = stack.getBoundingClientRect().left + sheet.offsetLeft;
-    const areaL = content.getBoundingClientRect().left;
-    const areaR = areaL + content.clientWidth;
+    const r    = sheet.getBoundingClientRect();
+    const area = content.getBoundingClientRect();
+
+    const baseL = r.left - sheet._dx;       // back out the current offset to get the resting box
+    const baseT = r.top  - sheet._dy;
+    const w = sheet.offsetWidth, h = sheet.offsetHeight;
 
     return {
-        min: areaL + PEEK - (left + sheet.offsetWidth),
-        max: areaR - PEEK - left
+        minX: area.left   + EDGE - (baseL + w),
+        maxX: area.right  - EDGE -  baseL,
+        minY: area.top    + EDGE - (baseT + h),
+        maxY: area.bottom - EDGE -  baseT
     };
 }
 
@@ -1550,14 +1554,11 @@ function stopGlide(sheet) { sheet._glide = 0; }
 function slideHome(sheet) {
     stopGlide(sheet);
     animateSettling();
-    sheet._dx = 0;
-    sheet._tilt = 0;
-    sheet._lift = 1;
+    sheet._dx = 0; sheet._dy = 0; sheet._tilt = 0; sheet._lift = 1;
     paint(sheet);
     updateStack(true);
 }
 
-/* Lay a sheet on top; if it is still below the pin line, scroll it up */
 function bringToTop(sheet) {
 
     raiseSheet(sheet);
@@ -1570,29 +1571,23 @@ function bringToTop(sheet) {
 
 const isOnTop = sheet => sheet._z === zTop;
 
-/* Which sheet is really under this point? The browser's own paint-order answer. */
+/* Which sheet lies under this point? The browser's own paint order answers. */
 function sheetAt(x, y) {
-
     for (const el of document.elementsFromPoint(x, y)) {
         if (el.classList && el.classList.contains("sheet")) return el;
     }
     return null;
 }
 
-/* Redraw the other sheets' shading at most once a frame while moving one */
+/* Redraw the shading of the sheets underneath at most once a frame */
 function queueFast() {
-
     if (fastQueued) return;
     fastQueued = true;
-
-    requestAnimationFrame(() => {
-        fastQueued = false;
-        updateStack(true);
-    });
+    requestAnimationFrame(() => { fastQueued = false; updateStack(true); });
 }
 
-/* Keep moving after a flick, slowing like paper sliding on wood */
-function glide(sheet, v, lim) {
+/* Keep gliding after a flick, slowing like paper on wood */
+function glide(sheet, vx, vy, lim) {
 
     const id = Math.random() + 1;
     sheet._glide = id;
@@ -1601,9 +1596,8 @@ function glide(sheet, v, lim) {
 
     function finish() {
         sheet._glide = 0;
-        sheet._tilt = 0;
-        sheet._lift = 1;
-        animateSettling();                   // ease the last bit of lean and lift away
+        sheet._tilt = 0; sheet._lift = 1;
+        animateSettling();
         paint(sheet);
         updateStack(true);
     }
@@ -1615,24 +1609,28 @@ function glide(sheet, v, lim) {
         const dt = Math.min(34, now - last);
         last = now;
 
-        v *= Math.exp(-dt / 200);
+        const k = Math.exp(-dt / 200);
+        vx *= k; vy *= k;
 
-        let x = sheet._dx + v * dt;
+        let x = sheet._dx + vx * dt;
+        let y = sheet._dy + vy * dt;
 
-        if (x <= lim.min) { x = lim.min; v = 0; }
-        if (x >= lim.max) { x = lim.max; v = 0; }
+        if (x <= lim.minX) { x = lim.minX; vx = 0; }
+        if (x >= lim.maxX) { x = lim.maxX; vx = 0; }
+        if (y <= lim.minY) { y = lim.minY; vy = 0; }
+        if (y >= lim.maxY) { y = lim.maxY; vy = 0; }
 
-        sheet._dx   = x;
-        sheet._tilt = clamp(v * 3, -4, 4);
+        sheet._dx = x; sheet._dy = y;
+        sheet._tilt = clamp(vx * 3, -4, 4);
         sheet._lift += (1 - sheet._lift) * .2;
         paint(sheet);
         queueFast();
 
-        if (Math.abs(v) > .02) requestAnimationFrame(step);
+        if (Math.hypot(vx, vy) > .02) requestAnimationFrame(step);
         else finish();
     }
 
-    if (Math.abs(v) < .05) { finish(); return; }
+    if (Math.hypot(vx, vy) < .05) { finish(); return; }
 
     requestAnimationFrame(step);
 }
@@ -1643,26 +1641,37 @@ content.addEventListener("pointerdown", e => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
 
     const sheet = sheetAt(e.clientX, e.clientY);
-    if (!sheet) return;
+
+    if (!sheet) {                            // bare desk: a drag here scrolls the stage
+        scrollPan = { id: e.pointerId, y: e.clientY, top: content.scrollTop };
+        return;
+    }
 
     const wasGliding = !!sheet._glide;
-    stopGlide(sheet);                        // touching a gliding sheet stops it dead
+    stopGlide(sheet);
+    raiseSheet(sheet);                       // touching a sheet brings it to the front at once
+    sheet.classList.remove("settling");
 
     drag = {
         sheet,
         id: e.pointerId,
-        x0: e.clientX,
-        y0: e.clientY,
-        dx0: sheet._dx,
-        lim: limits(sheet),                  // measured once per grab
-        samples: [{ t: e.timeStamp, x: e.clientX }],
-        v: 0,
+        x0: e.clientX, y0: e.clientY,
+        dx0: sheet._dx, dy0: sheet._dy,
+        lim: limits(sheet),
+        sx: [{ t: e.timeStamp, x: e.clientX }],
+        sy: [{ t: e.timeStamp, y: e.clientY }],
+        vx: 0, vy: 0,
         swallow: wasGliding,
         active: false
     };
 });
 
 window.addEventListener("pointermove", e => {
+
+    if (scrollPan && e.pointerId === scrollPan.id) {
+        content.scrollTop = scrollPan.top - (e.clientY - scrollPan.y);
+        return;
+    }
 
     if (!drag || e.pointerId !== drag.id) return;
 
@@ -1671,34 +1680,29 @@ window.addEventListener("pointermove", e => {
     const dy = e.clientY - drag.y0;
 
     if (!drag.active) {
-
-        // clearly vertical: let the page scroll
-        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
-
-        if (Math.abs(dx) < 4) return;        // a few pixels is enough to know it is a grab
-
+        if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return;   // a few pixels means a real grab
         drag.active = true;
-
-        raiseSheet(sheet);                   // pick the paper up
-
         sheet.classList.remove("settling");
         sheet.classList.add("dragging");
         sheet.setPointerCapture(e.pointerId);
     }
 
-    // follow the finger exactly, 1:1
-    const s = drag.samples;
-    const prev = s[s.length - 1];
+    const now = e.timeStamp;
+    const sx = drag.sx, sy = drag.sy;
+    const px = sx[sx.length - 1], py = sy[sy.length - 1];
 
-    s.push({ t: e.timeStamp, x: e.clientX });
-    while (s.length > 2 && e.timeStamp - s[0].t > 100) s.shift();
+    sx.push({ t: now, x: e.clientX });
+    sy.push({ t: now, y: e.clientY });
+    while (sx.length > 2 && now - sx[0].t > 100) sx.shift();
+    while (sy.length > 2 && now - sy[0].t > 100) sy.shift();
 
-    const dt = Math.max(1, e.timeStamp - prev.t);
-    drag.v = drag.v * .7 + ((e.clientX - prev.x) / dt) * .3;
+    drag.vx = drag.vx * .7 + ((e.clientX - px.x) / Math.max(1, now - px.t)) * .3;
+    drag.vy = drag.vy * .7 + ((e.clientY - py.y) / Math.max(1, now - py.t)) * .3;
 
-    sheet._dx    = clamp(drag.dx0 + dx, drag.lim.min, drag.lim.max);
-    sheet._tilt += (clamp(drag.v * 3, -4, 4) - sheet._tilt) * .25;     // lean into the motion
-    sheet._lift += (1.012 - sheet._lift) * .3;                            // lifted off the desk
+    sheet._dx = clamp(drag.dx0 + dx, drag.lim.minX, drag.lim.maxX);
+    sheet._dy = clamp(drag.dy0 + dy, drag.lim.minY, drag.lim.maxY);
+    sheet._tilt += (clamp(drag.vx * 3, -4, 4) - sheet._tilt) * .25;
+    sheet._lift += (1.012 - sheet._lift) * .3;
     paint(sheet);
 
     queueFast();
@@ -1706,17 +1710,15 @@ window.addEventListener("pointermove", e => {
 
 function endDrag(e) {
 
+    if (scrollPan && e.pointerId === scrollPan.id) { scrollPan = null; return; }
+
     if (!drag || e.pointerId !== drag.id) return;
 
     const d = drag;
     drag = null;
 
     if (!d.active) {
-
-        if (d.swallow) {                     // this touch only stopped a glide: it is not a tap
-            swallowClick = true;
-            setTimeout(() => { swallowClick = false; }, 60);
-        }
+        if (d.swallow) { swallowClick = true; setTimeout(() => { swallowClick = false; }, 60); }
         return;
     }
 
@@ -1725,43 +1727,30 @@ function endDrag(e) {
     swallowClick = true;
     setTimeout(() => { swallowClick = false; }, 60);
 
-    // how fast was it moving when the finger left?
-    const s = d.samples;
-    const first = s[0], last = s[s.length - 1];
-    const age = e.timeStamp - last.t;
-    const v = (age > 80 || last.t === first.t) ? 0 : (last.x - first.x) / (last.t - first.t);
+    const now = e.timeStamp;
+    const cancel = e.type === "pointercancel";
+    const sx = d.sx, sy = d.sy;
+    const fx = sx[0], lx = sx[sx.length - 1];
+    const fy = sy[0], ly = sy[sy.length - 1];
 
-    glide(d.sheet, e.type === "pointercancel" ? 0 : v, d.lim);
+    const vx = (cancel || now - lx.t > 80 || lx.t === fx.t) ? 0 : (lx.x - fx.x) / (lx.t - fx.t);
+    const vy = (cancel || now - ly.t > 80 || ly.t === fy.t) ? 0 : (ly.y - fy.y) / (ly.t - fy.t);
+
+    glide(d.sheet, vx, vy, d.lim);
 }
 
 window.addEventListener("pointerup", endDrag);
 window.addEventListener("pointercancel", endDrag);
 
-/* Never let the browser start dragging a link or image instead of the sheet */
+/* Never let the browser drag a link or image instead of the sheet */
 content.addEventListener("dragstart", e => e.preventDefault());
 
-/* A tap on a sheet that is not on top lays it on top (and does not open a link) */
+/* Swallow the click that ends a drag or a glide-stop, so it doesn't open a link */
 content.addEventListener("click", e => {
-
-    if (swallowClick) {
-        e.preventDefault();
-        e.stopPropagation();
-        return;
-    }
-
-    if (!canDrag()) return;
-
-    const sheet = e.target.closest && e.target.closest(".sheet");
-
-    if (sheet && !isOnTop(sheet)) {
-        e.preventDefault();
-        e.stopPropagation();
-        bringToTop(sheet);
-    }
-
+    if (swallowClick) { e.preventDefault(); e.stopPropagation(); }
 }, true);
 
-/* Dragging is off below iPad width: lay every sheet back in its pile */
+/* Below iPad width: no dragging — lay every sheet back in its pile */
 window.addEventListener("resize", () => {
 
     const on = canDrag();
@@ -1774,10 +1763,11 @@ window.addEventListener("resize", () => {
             s.classList.remove("settling", "dragging");
             s._z = i + 1;
             s.style.zIndex = i + 1;
-            s._dx = 0; s._tilt = 0; s._lift = 1;
-        } else if (s._dx) {
+            s._dx = 0; s._dy = 0; s._tilt = 0; s._lift = 1;
+        } else if (s._dx || s._dy) {
             const l = limits(s);
-            s._dx = clamp(s._dx, l.min, l.max);
+            s._dx = clamp(s._dx, l.minX, l.maxX);
+            s._dy = clamp(s._dy, l.minY, l.maxY);
         }
 
         paint(s);
