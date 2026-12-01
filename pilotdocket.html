@@ -175,7 +175,7 @@ svg { display: block; }
     align-items: center;
     gap: 10px;
 
-    padding: 10px 10px;
+    padding: 7px 9px;
 
     border-radius: 6px;
     background:
@@ -230,8 +230,9 @@ svg { display: block; }
 /* ---- section nav: recessed push-button slots with indicator lamps ---- */
 
 .nav {
-    display: grid;
-    gap: 9px;
+    display: flex;
+    justify-content: center;
+    gap: 14px;
 }
 
 .nav-btn {
@@ -239,9 +240,11 @@ svg { display: block; }
 
     display: flex;
     align-items: center;
-    gap: 11px;
+    justify-content: center;
 
-    padding: 11px 12px;
+    width: 46px;
+    height: 38px;
+    padding: 0;
 
     border: 1px solid #07080a;
     border-radius: 9px;
@@ -265,18 +268,18 @@ svg { display: block; }
 .nav-btn::before {
     content: "";
     flex: none;
-    width: 12px;
-    height: 12px;
+    width: 16px;
+    height: 16px;
     border-radius: 50%;
 
     background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .85) 0 9%, var(--led) 10%,
                 color-mix(in srgb, var(--led) 45%, #000) 100%);
     box-shadow: 0 0 0 2px #060709, 0 0 0 3px rgba(255, 255, 255, .2);
-    opacity: .45;
+    opacity: .8;
     transition: opacity .2s ease, box-shadow .25s ease;
 }
 
-.nav-btn:hover { color: #fff; transform: translateX(2px); }
+.nav-btn:hover { color: #fff; transform: translateY(-1px); }
 .nav-btn:hover::before { opacity: .8; }
 
 .nav-btn.active {
@@ -287,7 +290,7 @@ svg { display: block; }
         inset 0 -2px 4px rgba(0, 0, 0, .4),
         0 0 0 1px color-mix(in srgb, var(--led) 60%, #000),
         0 2px 6px rgba(0, 0, 0, .5);
-    transform: translateX(3px);
+    transform: translateY(1px);
 }
 
 .nav-btn.active::before {
@@ -304,19 +307,19 @@ svg { display: block; }
 .board {
     container-type: inline-size;
 
-    padding: 12px 9px 14px;
+    padding: 10px 8px 11px;
     display: grid;
-    gap: 13px;
+    gap: 9px;
 
-    border: 7px solid transparent;
+    border: 4px solid transparent;
     border-radius: 10px;
 
     background:
         /* four corner screws */
-        radial-gradient(circle at 50% 50%, #5a4520 0 0.7px, #f6e7b4 1px 2.3px, #8a6a26 2.6px, transparent 3px) 0 0 / 7px 7px no-repeat border-box,
-        radial-gradient(circle at 50% 50%, #5a4520 0 0.7px, #f6e7b4 1px 2.3px, #8a6a26 2.6px, transparent 3px) 100% 0 / 7px 7px no-repeat border-box,
-        radial-gradient(circle at 50% 50%, #5a4520 0 0.7px, #f6e7b4 1px 2.3px, #8a6a26 2.6px, transparent 3px) 0 100% / 7px 7px no-repeat border-box,
-        radial-gradient(circle at 50% 50%, #5a4520 0 0.7px, #f6e7b4 1px 2.3px, #8a6a26 2.6px, transparent 3px) 100% 100% / 7px 7px no-repeat border-box,
+        radial-gradient(circle at 50% 50%, #5a4520 0 0.4px, #f6e7b4 .6px 1.3px, #8a6a26 1.5px, transparent 1.8px) 0 0 / 4px 4px no-repeat border-box,
+        radial-gradient(circle at 50% 50%, #5a4520 0 0.4px, #f6e7b4 .6px 1.3px, #8a6a26 1.5px, transparent 1.8px) 100% 0 / 4px 4px no-repeat border-box,
+        radial-gradient(circle at 50% 50%, #5a4520 0 0.4px, #f6e7b4 .6px 1.3px, #8a6a26 1.5px, transparent 1.8px) 0 100% / 4px 4px no-repeat border-box,
+        radial-gradient(circle at 50% 50%, #5a4520 0 0.4px, #f6e7b4 .6px 1.3px, #8a6a26 1.5px, transparent 1.8px) 100% 100% / 4px 4px no-repeat border-box,
         /* the dark board face */
         linear-gradient(180deg, #17181c, #0a0b0d) padding-box,
         /* the brass bezel */
@@ -332,7 +335,7 @@ svg { display: block; }
     justify-content: space-between;
     gap: 4px;
 
-    margin-bottom: 7px;
+    margin-bottom: 4px;
 
     color: #f5c542;
     font-size: clamp(9px, 5.6cqw, 11px);
@@ -523,7 +526,7 @@ svg { display: block; }
     display: block;
     width: min(150px, 100%);
     margin: 0 auto;
-    padding: 8px;
+    padding: 5px;
 
     border-radius: 46% / 36%;
     background: linear-gradient(145deg, #f3e2aa 0%, #b58b39 45%, #9d7324 60%, #ecd697 100%);
@@ -850,10 +853,10 @@ svg { display: block; }
     .brand-text small { font-size: 10px; }
 
     .nav { gap: 11px; }
-    .nav-btn { padding: 14px 16px; gap: 14px; font-size: 18px; }
-    .nav-btn::before { width: 15px; height: 15px; }
+    .nav-btn { width: 56px; height: 46px; }
+    .nav-btn::before { width: 20px; height: 20px; }
 
-    .flip { --cap: 38px; }
+    .flip { --cap: 32px; }
     .board-label { font-size: 12px; }
 
     .side-label, .radar-title { font-size: 11px; }
@@ -865,8 +868,8 @@ svg { display: block; }
 @media (min-width: 1700px) {
 
     .brand-text { font-size: 24px; }
-    .nav-btn { padding: 16px 18px; font-size: 20px; }
-    .flip { --cap: 46px; }
+    .nav-btn { width: 64px; height: 52px; }
+    .flip { --cap: 38px; }
     .side-links a { font-size: 17px; }
     .window { width: min(290px, 100%); }
 
@@ -891,10 +894,11 @@ svg { display: block; }
     .brand { justify-content: center; padding: 8px; }
     .brand-text { display: none; }
 
-    .nav-btn { padding: 9px 8px; gap: 8px; font-size: 13px; }
-    .nav-btn::before { width: 10px; height: 10px; }
+    .nav { gap: 6px; }
+    .nav-btn { width: 30px; height: 30px; border-radius: 7px; }
+    .nav-btn::before { width: 12px; height: 12px; }
 
-    .board { padding: 10px 5px 11px; border-width: 6px; }
+    .board { padding: 8px 5px 9px; border-width: 4px; }
 
     .side-links a { padding: 9px 1px; font-size: 12px; }
     .side-links a::after { display: none; }
@@ -948,22 +952,12 @@ svg { display: block; }
     .brand { justify-content: flex-start; padding: 10px; }
     .brand-text { display: block; }
 
-    .nav {
-        grid-template-columns: repeat(3, 1fr);
-        gap: 7px;
-    }
-
-    .nav-btn {
-        justify-content: center;
-        padding: 10px 6px;
-        gap: 7px;
-        font-size: 14px;
-    }
-
+    .nav { gap: 16px; }
+    .nav-btn { width: 56px; height: 40px; }
     .nav-btn.active { transform: none; }
 
     .board { padding: 12px 10px 14px; }
-    .flip { --cap: 40px; }
+    .flip { --cap: 30px; }
 
     .side-links a { font-size: 13px; padding: 10px 2px; }
     .side-links a::after { display: block; }
@@ -1008,27 +1002,17 @@ svg { display: block; }
                 <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
             </span>
             <span class="brand-text">
-                <small>PFC Main | Landing</small>
                 Pilot<b>Docket</b>.com
             </span>
         </div>
 
         <nav class="nav" aria-label="Sections">
-            <a class="nav-btn fly" href="#flight" data-i="0">Flight</a>
-            <a class="nav-btn layover" href="#layover" data-i="1">Layover</a>
-            <a class="nav-btn life" href="#life" data-i="2">Life</a>
+            <a class="nav-btn fly" href="#flight" data-i="0" aria-label="Flight" title="Flight"></a>
+            <a class="nav-btn layover" href="#layover" data-i="1" aria-label="Layover" title="Layover"></a>
+            <a class="nav-btn life" href="#life" data-i="2" aria-label="Life" title="Life"></a>
         </nav>
 
-        <section class="board" aria-label="Clocks">
-            <div>
-                <div class="board-label"><span>Memphis</span><span id="memphisZone"></span></div>
-                <div class="time" id="memphisClock" role="timer" aria-label="Memphis time"></div>
-            </div>
-            <div>
-                <div class="board-label"><span>Zulu</span><span>UTC</span></div>
-                <div class="time" id="zuluClock" role="timer" aria-label="Zulu time"></div>
-            </div>
-        </section>
+        <section class="board" id="board" aria-label="Clocks"></section>
 
         <section>
             <div class="side-label">Crew</div>
@@ -1277,50 +1261,45 @@ function buildClock(id) {
     return digits;
 }
 
-const memphisDigits = buildClock("memphisClock");
-const zuluDigits    = buildClock("zuluClock");
+const CLOCKS = [
+    { label: "Memphis", tz: "America/Chicago" },
+    { label: "Phoenix", tz: "America/Phoenix" },
+    { label: "Oakland", tz: "America/Los_Angeles" },
+    { label: "Indy",    tz: "America/Indiana/Indianapolis" },
+    { label: "Zulu",    tz: "UTC", zone: "UTC" }
+];
 
+const boardEl = document.getElementById("board");
 
-const MEMPHIS_FORMAT = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Chicago",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23"           // avoids "24:00:00" at midnight
+CLOCKS.forEach(c => {
+    const row = document.createElement("div");
+    row.innerHTML = '<div class="board-label"><span></span><span class="zone"></span></div>' +
+                    '<div class="time" role="timer"></div>';
+    row.querySelector(".board-label span").textContent = c.label;
+    row.querySelector(".time").setAttribute("aria-label", c.label + " time");
+    row.querySelector(".time").id = "clock-" + c.label;
+    boardEl.appendChild(row);
+
+    c.zoneEl = row.querySelector(".zone");
+    c.digits = buildClock("clock-" + c.label);
+    c.fmt = new Intl.DateTimeFormat("en-US", {
+        timeZone: c.tz, hour: "2-digit", minute: "2-digit", second: "2-digit",
+        hourCycle: "h23"       // avoids "24:00:00" at midnight
+    });
+    c.zoneFmt = new Intl.DateTimeFormat("en-US", { timeZone: c.tz, timeZoneName: "short" });
 });
-
-const MEMPHIS_ZONE_FORMAT = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Chicago",
-    timeZoneName: "short"
-});
-
-function pad(n) {
-    return String(n).padStart(2, "0");
-}
-
-function memphisTime(now) {
-    return MEMPHIS_FORMAT.format(now).replace(/[^0-9]/g, "").slice(0, 6);
-}
-
-function zuluTime(now) {
-    return pad(now.getUTCHours()) + pad(now.getUTCMinutes()) + pad(now.getUTCSeconds());
-}
 
 function paintClock(digits, text, instant) {
     digits.forEach((d, i) => instant ? showDigit(d, text[i]) : setDigit(d, text[i]));
 }
 
 function tick(instant) {
-
     const now = new Date();
-
-    paintClock(memphisDigits, memphisTime(now), instant);
-    paintClock(zuluDigits,    zuluTime(now),    instant);
-
-    const zone = MEMPHIS_ZONE_FORMAT.formatToParts(now)
-        .find(p => p.type === "timeZoneName");
-
-    document.getElementById("memphisZone").textContent = zone ? zone.value : "";
+    CLOCKS.forEach(c => {
+        paintClock(c.digits, c.fmt.format(now).replace(/[^0-9]/g, "").slice(0, 6), instant);
+        const z = c.zone || (c.zoneFmt.formatToParts(now).find(p => p.type === "timeZoneName") || {}).value || "";
+        c.zoneEl.textContent = z;
+    });
 }
 
 tick(true);                        // first paint: no flipping
