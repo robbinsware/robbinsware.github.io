@@ -369,7 +369,7 @@ svg { display: block; }
 /* One split-flap character: sizes scale with the board width */
 
 .flip {
-    --cap: 26px;
+    --cap: 34px;
 
     position: relative;
     width: min(12.6cqw, var(--cap));
@@ -856,7 +856,7 @@ svg { display: block; }
     .nav-btn { width: 56px; height: 46px; }
     .nav-btn::before { width: 20px; height: 20px; }
 
-    .flip { --cap: 32px; }
+    .flip { --cap: 40px; }
     .board-label { font-size: 12px; }
 
     .side-label, .radar-title { font-size: 11px; }
@@ -869,7 +869,7 @@ svg { display: block; }
 
     .brand-text { font-size: 24px; }
     .nav-btn { width: 64px; height: 52px; }
-    .flip { --cap: 38px; }
+    .flip { --cap: 48px; }
     .side-links a { font-size: 17px; }
     .window { width: min(290px, 100%); }
 
@@ -957,7 +957,7 @@ svg { display: block; }
     .nav-btn.active { transform: none; }
 
     .board { padding: 12px 10px 14px; }
-    .flip { --cap: 30px; }
+    .flip { --cap: 40px; }
 
     .side-links a { font-size: 13px; padding: 10px 2px; }
     .side-links a::after { display: block; }
@@ -1103,7 +1103,8 @@ const LINKS = {
     quick: [
         { name: "Jeppesen FliteDeck Pro", url: "flitedeckx://", external: false },
         { name: "Crew Calendar",          url: "https://pilot.fedex.com/crewnav/crew-hub/crew-calendar" },
-        { name: "CrewNav Dashboard",      url: "https://pilot.fedex.com/crewnav/home" }
+        { name: "CrewNav Dashboard",      url: "https://pilot.fedex.com/crewnav/home" },
+        { name: "PFC",                    url: "https://pilot.fedex.com/" }
     ],
 
     flight: [
@@ -1231,13 +1232,13 @@ function showDigit(d, value) {
         d.leafTop.textContent = d.leafBottom.textContent = value;
 }
 
-/* Build HH : MM : SS out of six digits */
+/* Build HH : MM out of four digits */
 function buildClock(id) {
 
     const root   = document.getElementById(id);
     const digits = [];
 
-    for (let group = 0; group < 3; group++) {
+    for (let group = 0; group < 2; group++) {
 
         const pair = document.createElement("span");
         pair.className = "pair";
@@ -1250,7 +1251,7 @@ function buildClock(id) {
 
         root.appendChild(pair);
 
-        if (group < 2) {
+        if (group < 1) {
             const sep = document.createElement("span");
             sep.className = "sep";
             sep.innerHTML = "<b></b><b></b>";
@@ -1296,7 +1297,7 @@ function paintClock(digits, text, instant) {
 function tick(instant) {
     const now = new Date();
     CLOCKS.forEach(c => {
-        paintClock(c.digits, c.fmt.format(now).replace(/[^0-9]/g, "").slice(0, 6), instant);
+        paintClock(c.digits, c.fmt.format(now).replace(/[^0-9]/g, "").slice(0, 4), instant);
         const z = c.zone || (c.zoneFmt.formatToParts(now).find(p => p.type === "timeZoneName") || {}).value || "";
         c.zoneEl.textContent = z;
     });
