@@ -564,6 +564,8 @@ svg { display: block; }
    ========================================================= */
 
 .stack {
+    position: relative;
+    z-index: 0;
     --pin: 24px;      /* where the first sheet pins */
     --step: 72px;     /* how much of each covered sheet peeks out */
 
@@ -1319,18 +1321,28 @@ const navButtons = Array.from(document.querySelectorAll(".nav-btn"));
 /* At 400px or less the sidebar stacks on top and the whole page scrolls */
 const isMobile = () => window.matchMedia("(max-width: 400px)").matches;
 
+/* Paper order: a higher number lies on top. Starts as page order. */
+let zTop = sheets.length;
+sheets.forEach((s, i) => { s._z = i + 1; s.style.zIndex = i + 1; });
+
+function raiseSheet(sheet) {
+    if (sheet._z === zTop) return;
+    sheet._z = ++zTop;
+    sheet.style.zIndex = sheet._z;
+}
+
 /* How far each sheet has slid up over the one before it (0 to 1) */
 function updateStack() {
 
     const viewH  = window.innerHeight;
-    const cover  = [0];                     // sheet 0 is never covering anything
+    const cover  = [];
 
-    for (let k = 1; k < sheets.length; k++) {
+    for (let k = 0; k < sheets.length; k++) {
 
         const pin  = parseFloat(getComputedStyle(sheets[k]).top) || 0;
         const dist = Math.max(0, sheets[k].getBoundingClientRect().top - pin);
 
-        // a sheet that has been slid aside no longer covers the one beneath
+        // a sheet that has been slid aside covers less of the others
         const reveal = Math.min(1, Math.abs(sheets[k]._dx || 0) / (sheets[k].offsetWidth * .7));
 
         cover[k] = (1 - Math.min(1, dist / (viewH * .85))) * (1 - reveal);
@@ -1340,17 +1352,19 @@ function updateStack() {
 
         let depth = 0;
 
-        for (let k = i + 1; k < sheets.length; k++) depth += cover[k];
+        for (let k = 0; k < sheets.length; k++) {
+            if (sheets[k]._z > sheet._z) depth += cover[k];
+        }
 
         sheet.style.setProperty("--depth", depth.toFixed(3));
     });
 
     // Highlight the sidebar button of the sheet that is on top
-    let active = 0;
+    let active = 0, best = -1;
 
-    for (let k = 1; k < sheets.length; k++) {
-        if (cover[k] > .5) active = k;
-    }
+    sheets.forEach((s, k) => {
+        if (cover[k] > .5 && s._z > best) { best = s._z; active = k; }
+    });
 
     navButtons.forEach((btn, i) => btn.classList.toggle("active", i === active));
 }
@@ -1381,7 +1395,8 @@ function goToSheet(index) {
     const target = sheets[index];
     if (!target) return;
 
-    if (target._park) settle(target, 0);     // bring a parked sheet back home
+    raiseSheet(target);
+    if (target._dx) slideHome(target);       // bring a slid-aside sheet back home
 
     const pin = parseFloat(getComputedStyle(target).top) || 0;
     const pad = parseFloat(getComputedStyle(stack).paddingTop) || 0;
@@ -1413,15 +1428,14 @@ navButtons.forEach((btn, i) => {
 
 
 /* =========================================================
-   SLIDE SHEETS SIDEWAYS (iPad width and up)
-   Drag a sheet left or right to park it at the edge and show
-   what is under it. Drag it back, tap it, or use its sidebar
-   button to bring it home.
+   SLIDE SHEETS AROUND (iPad width and up)
+   Drag a sheet sideways any amount; it stays where you let go,
+   like paper on a desk. Touch or drag a sheet to lay it on top.
    ========================================================= */
 
 const canDrag = () => window.matchMedia("(min-width: 768px)").matches;
 
-const PEEK = 72;               // how much of a parked sheet stays in view
+const PEEK = 72;               // a sheet can never be pushed fully out of view
 
 let drag = null;
 let swallowClick = false;
@@ -1431,46 +1445,59 @@ function setDx(sheet, value) {
     sheet._dx = value;
     sheet.style.setProperty("--dx", value.toFixed(1) + "px");
 
-    const tilt = Math.max(-6, Math.min(6, value / sheet.offsetWidth * 5));
+    const tilt = Math.max(-5, Math.min(5, value / sheet.offsetWidth * 4));
     sheet.style.setProperty("--tilt", tilt.toFixed(2) + "deg");
 }
 
-/* The three places a sheet can rest: parked left, home, parked right */
-function restPositions(sheet) {
+/* The furthest a sheet may slide each way */
+function limits(sheet) {
 
     const area = content.getBoundingClientRect();
     const home = sheet.getBoundingClientRect().left - (sheet._dx || 0);
 
     return {
-        left:  area.left + PEEK - (home + sheet.offsetWidth),
-        right: area.right - PEEK - home
+        min: area.left + PEEK - (home + sheet.offsetWidth),
+        max: area.right - PEEK - home
     };
 }
 
-/* Slide a sheet to a resting place: -1 parked left, 0 home, 1 parked right */
-function settle(sheet, where) {
+function clampDx(sheet, value) {
+    const l = limits(sheet);
+    return Math.max(l.min, Math.min(l.max, value));
+}
 
-    const rest = restPositions(sheet);
+function animateSettling() {
 
-    sheet._park = where;
-    sheet.classList.toggle("parked", where !== 0);
+    if (REDUCED_MOTION) return;
 
-    if (!REDUCED_MOTION) {
+    sheets.forEach(s => s.classList.add("settling"));
 
-        sheets.forEach(s => s.classList.add("settling"));
+    clearTimeout(animateSettling.timer);
+    animateSettling.timer = setTimeout(() => sheets.forEach(s => s.classList.remove("settling")), 480);
+}
 
-        clearTimeout(settle.timer);
-        settle.timer = setTimeout(() => sheets.forEach(s => s.classList.remove("settling")), 480);
-    }
-
-    setDx(sheet, where < 0 ? rest.left : where > 0 ? rest.right : 0);
+function slideHome(sheet) {
+    animateSettling();
+    setDx(sheet, 0);
     updateStack();
 }
+
+/* Lay a sheet on top; if it is still below the pin line, scroll it up */
+function bringToTop(sheet) {
+
+    raiseSheet(sheet);
+
+    const pin = parseFloat(getComputedStyle(sheet).top) || 0;
+
+    if (sheet.getBoundingClientRect().top - pin > 6) goToSheet(sheets.indexOf(sheet));
+    else updateStack();
+}
+
+const isOnTop = sheet => sheet._z === zTop;
 
 sheets.forEach(sheet => {
 
     sheet._dx = 0;
-    sheet._park = 0;
 
     sheet.addEventListener("pointerdown", e => {
 
@@ -1483,12 +1510,12 @@ sheets.forEach(sheet => {
             x0: e.clientX,
             y0: e.clientY,
             dx0: sheet._dx,
-            active: false,
-            trail: [[e.timeStamp, e.clientX]]
+            wasOnTop: isOnTop(sheet),
+            active: false
         };
     });
 
-    /* A tap on a parked sheet brings it home; a drag never counts as a click */
+    /* A tap on a sheet that is not on top lays it on top (and does not open a link) */
     sheet.addEventListener("click", e => {
 
         if (swallowClick) {
@@ -1497,10 +1524,10 @@ sheets.forEach(sheet => {
             return;
         }
 
-        if (sheet._park !== 0) {
+        if (canDrag() && !isOnTop(sheet)) {
             e.preventDefault();
             e.stopPropagation();
-            settle(sheet, 0);
+            bringToTop(sheet);
         }
 
     }, true);
@@ -1518,18 +1545,17 @@ window.addEventListener("pointermove", e => {
         // mostly vertical: let the page scroll
         if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
 
-        if (Math.abs(dx) < 10) return;
+        if (Math.abs(dx) < 8) return;
 
         drag.active = true;
         drag.sheet.setPointerCapture(e.pointerId);
         drag.sheet.classList.remove("settling");
         drag.sheet.classList.add("dragging");
+
+        raiseSheet(drag.sheet);              // pick the paper up
     }
 
-    setDx(drag.sheet, drag.dx0 + dx);
-
-    drag.trail.push([e.timeStamp, e.clientX]);
-    if (drag.trail.length > 6) drag.trail.shift();
+    setDx(drag.sheet, clampDx(drag.sheet, drag.dx0 + dx));
 
     updateStack();
 });
@@ -1548,38 +1574,30 @@ function endDrag(e) {
     swallowClick = true;
     setTimeout(() => { swallowClick = false; }, 60);
 
-    // a flick carries the sheet further: project where it was heading
-    const [t0, x0] = d.trail[0];
-    const [t1, x1] = d.trail[d.trail.length - 1];
-    const speed = t1 > t0 ? (x1 - x0) / (t1 - t0) : 0;     // pixels per millisecond
-
-    const rest = restPositions(d.sheet);
-    const aim  = d.sheet._dx + speed * 220;
-
-    const places = [[-1, rest.left], [0, 0], [1, rest.right]]
-        .sort((a, b) => Math.abs(a[1] - aim) - Math.abs(b[1] - aim));
-
-    settle(d.sheet, places[0][0]);
+    updateStack();
 }
 
 window.addEventListener("pointerup", endDrag);
 window.addEventListener("pointercancel", endDrag);
 
-/* Dragging is off below iPad width: send every sheet home */
+/* Dragging is off below iPad width: lay every sheet back in its pile */
 window.addEventListener("resize", () => {
 
     const on = canDrag();
 
-    sheets.forEach(s => {
+    sheets.forEach((s, i) => {
 
-        if (!on && (s._dx || s._park)) {
-            s.classList.remove("settling", "parked", "dragging");
-            s._park = 0;
+        if (!on) {
+            s.classList.remove("settling", "dragging");
+            s._z = i + 1;
+            s.style.zIndex = i + 1;
             setDx(s, 0);
-        } else if (s._park) {
-            settle(s, s._park);
+        } else if (s._dx) {
+            setDx(s, clampDx(s, s._dx));
         }
     });
+
+    if (!on) zTop = sheets.length;
 
     updateStack();
 });
