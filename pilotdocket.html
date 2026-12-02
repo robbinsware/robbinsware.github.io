@@ -1036,6 +1036,46 @@ svg { display: block; }
     .flip.go .leaf { visibility: hidden; animation: none; }
     * { transition: none !important; }
 }
+
+/* =========================================================
+   SECRET GAME OVERLAY (opened by a hidden dot sequence)
+   ========================================================= */
+#arcade {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: #0a0614;
+    display: none;
+}
+#arcade.open { display: block; }
+
+#arcade iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+}
+
+#arcade-close {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    z-index: 2;
+
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+
+    border: 1px solid rgba(255, 255, 255, .4);
+    background: rgba(16, 8, 28, .72);
+    color: #fff;
+    font: 700 18px/1 Arial, sans-serif;
+    cursor: pointer;
+
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .45);
+}
+#arcade-close:hover { border-color: #ffcc33; }
+
 </style>
 </head>
 
@@ -1141,6 +1181,11 @@ svg { display: block; }
 
 </div>
 
+
+<!-- Secret game: revealed by tapping the nav dots orange, purple, orange, purple, orange, white -->
+<div id="arcade" aria-hidden="true">
+    <button id="arcade-close" type="button" aria-label="Close game" title="Close">&#10005;</button>
+</div>
 
 <script>
 /* =========================================================
@@ -1528,6 +1573,57 @@ navButtons.forEach((btn, i) => {
         goToSheet(i);
     });
 });
+
+
+/* =========================================================
+   SECRET GAME
+   Tap the nav dots orange, purple, orange, purple, orange, white
+   (Layover, Flight, Layover, Flight, Layover, Life) to launch it.
+   ========================================================= */
+(function () {
+
+    const SECRET = [1, 0, 1, 0, 1, 2];   // dot data-i: orange, purple, orange, purple, orange, white
+    let seq = [];
+    let resetTimer = null;
+
+    const arcade   = document.getElementById("arcade");
+    const closeBtn = document.getElementById("arcade-close");
+
+    function openArcade() {
+        if (arcade.querySelector("iframe")) return;         // already open
+        const frame = document.createElement("iframe");
+        frame.src = "cloudsurf.html";
+        frame.allow = "accelerometer; gyroscope; fullscreen; autoplay";
+        arcade.insertBefore(frame, closeBtn);
+        arcade.classList.add("open");
+        arcade.setAttribute("aria-hidden", "false");
+    }
+
+    function closeArcade() {
+        arcade.classList.remove("open");
+        arcade.setAttribute("aria-hidden", "true");
+        const frame = arcade.querySelector("iframe");
+        if (frame) frame.remove();                          // unload the game and stop its sound
+    }
+
+    closeBtn.addEventListener("click", closeArcade);
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeArcade(); });
+
+    navButtons.forEach((btn, i) => {
+        btn.addEventListener("click", () => {
+            seq.push(i);
+            if (seq.length > SECRET.length) seq.shift();
+
+            clearTimeout(resetTimer);
+            resetTimer = setTimeout(() => { seq = []; }, 2500);   // a slow run resets
+
+            if (seq.length === SECRET.length && seq.every((v, k) => v === SECRET[k])) {
+                seq = [];
+                openArcade();
+            }
+        });
+    });
+})();
 
 
 /* =========================================================

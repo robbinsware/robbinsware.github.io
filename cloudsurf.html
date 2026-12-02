@@ -1,0 +1,1891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sunset Cloud Surf // 767 Flight Level Horizon</title>
+    <!-- Retro arcade font pairing -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-pink: #ff2a85;
+            --neon-gold: #ffcc33;
+            --neon-cyan: #00f0ff;
+            --deep-sky: #160c28;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--deep-sky);
+            font-family: 'Rajdhani', sans-serif;
+            touch-action: none;
+        }
+
+        /* Fullscreen responsive game container */
+        #game-wrapper {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Subtle CRT Scanline & Vignette overlay for authentic 80s arcade feel */
+        .crt-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: 
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%),
+                radial-gradient(circle at center, transparent 65%, rgba(10, 6, 20, 0.42) 100%);
+            background-size: 100% 4px, 100% 100%;
+            z-index: 5;
+        }
+
+        /* Arcade HUD */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 10;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+        }
+
+        .hud-panel {
+            display: flex;
+            gap: 20px;
+            background: rgba(20, 10, 38, 0.55);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 204, 51, 0.35);
+            border-radius: 12px;
+            padding: 10px 18px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .hud-stat {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .hud-label {
+            font-size: 0.72rem;
+            letter-spacing: 0.14em;
+            color: #ffb8d1;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+
+        .hud-value {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 1rem;
+            color: var(--neon-gold);
+            margin-top: 4px;
+        }
+
+        .hud-value.cyan {
+            color: var(--neon-cyan);
+        }
+
+        /* Mute button */
+        #mute-btn {
+            pointer-events: auto;
+            background: rgba(20, 10, 38, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #fff;
+            border-radius: 12px;
+            padding: 10px 14px;
+            cursor: pointer;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 700;
+            font-size: 0.95rem;
+            letter-spacing: 0.08em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+        }
+
+        #mute-btn:hover {
+            border-color: var(--neon-gold);
+            background: rgba(45, 20, 75, 0.85);
+            transform: translateY(-1px);
+        }
+
+        .hud-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            pointer-events: auto;
+        }
+
+        .hud-pill-btn {
+            pointer-events: auto;
+            background: rgba(20, 10, 38, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #fff;
+            border-radius: 12px;
+            padding: 10px 14px;
+            cursor: pointer;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 700;
+            font-size: 0.95rem;
+            letter-spacing: 0.08em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+        }
+
+        .hud-pill-btn:hover {
+            border-color: var(--neon-gold);
+            background: rgba(45, 20, 75, 0.85);
+            transform: translateY(-1px);
+        }
+
+        .hud-pill-btn.active {
+            border-color: var(--neon-cyan);
+            color: var(--neon-cyan);
+            box-shadow: 0 0 14px rgba(0, 240, 255, 0.35);
+        }
+
+        /* Overlays (Start & Game Over) */
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at center, rgba(22, 12, 40, 0.5) 0%, rgba(10, 6, 22, 0.84) 100%);
+            backdrop-filter: blur(5px);
+            z-index: 20;
+            padding: 20px;
+            text-align: center;
+            opacity: 1;
+            transition: opacity 0.65s ease;
+        }
+
+        .overlay-screen.fading-in {
+            opacity: 0;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .game-title {
+            font-family: 'Press Start 2P', monospace;
+            font-size: clamp(1.8rem, 5vw, 3.5rem);
+            line-height: 1.25;
+            background: linear-gradient(180deg, #fff6b3 0%, #ffcc33 45%, #ff2a85 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 5px 0 #3a0ca3) drop-shadow(0 10px 25px rgba(255, 42, 133, 0.6));
+            margin-bottom: 12px;
+            letter-spacing: 0.04em;
+        }
+
+        .subtitle {
+            font-size: clamp(1rem, 2.2vw, 1.35rem);
+            color: #ffe2ec;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            margin-bottom: 30px;
+            font-weight: 700;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+        }
+
+        .arcade-card {
+            background: rgba(24, 12, 46, 0.82);
+            border: 2px solid rgba(255, 204, 51, 0.45);
+            border-radius: 18px;
+            padding: 24px 32px;
+            max-width: 480px;
+            width: 100%;
+            margin-bottom: 28px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(255, 42, 133, 0.15);
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            text-align: left;
+            color: #f3e8ff;
+            font-size: 1rem;
+        }
+
+        .control-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .key-badge {
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 204, 51, 0.5);
+            color: var(--neon-gold);
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.65rem;
+            white-space: nowrap;
+        }
+
+        .final-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-top: 8px;
+        }
+
+        .final-stat-box {
+            background: rgba(0, 0, 0, 0.35);
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Arcade Push Button */
+        .arcade-btn {
+            font-family: 'Press Start 2P', monospace;
+            font-size: clamp(0.95rem, 2vw, 1.2rem);
+            color: #160c28;
+            background: linear-gradient(180deg, #ffe066 0%, #ffaa00 100%);
+            border: none;
+            border-radius: 14px;
+            padding: 18px 38px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #b35900, 0 12px 30px rgba(255, 170, 0, 0.55);
+            transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .arcade-btn:hover {
+            filter: brightness(1.08);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 0 #b35900, 0 16px 35px rgba(255, 170, 0, 0.75);
+        }
+
+        .arcade-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #b35900, 0 6px 15px rgba(255, 170, 0, 0.4);
+        }
+
+        @media (max-width: 640px) {
+            #hud {
+                padding: 10px 12px;
+            }
+            .hud-panel {
+                gap: 12px;
+                padding: 8px 12px;
+            }
+            .hud-value {
+                font-size: 0.78rem;
+            }
+            .controls-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+    <div class="crt-overlay"></div>
+
+    <!-- Top Arcade HUD -->
+    <div id="hud">
+        <div class="hud-panel">
+            <div class="hud-stat">
+                <span class="hud-label">Score</span>
+                <span class="hud-value" id="hud-score">000000</span>
+            </div>
+            <div class="hud-stat">
+                <span class="hud-label">High Score</span>
+                <span class="hud-value cyan" id="hud-high">000000</span>
+            </div>
+            <div class="hud-stat">
+                <span class="hud-label">Airspeed</span>
+                <span class="hud-value" id="hud-speed">420 KTS</span>
+            </div>
+            <div class="hud-stat" style="display: none;" id="alt-container">
+                <span class="hud-label">Altitude</span>
+                <span class="hud-value cyan" id="hud-alt">12,500 FT</span>
+            </div>
+        </div>
+
+        <div class="hud-controls">
+            <button id="tilt-btn" class="hud-pill-btn hidden" aria-label="Toggle or Recalibrate Tilt">
+                <span id="tilt-icon">📱</span>
+                <span id="tilt-text">TILT ON</span>
+            </button>
+            <button id="mute-btn" aria-label="Toggle Sound">
+                <span id="mute-icon">🔊</span>
+                <span id="mute-text">SFX ON</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="overlay-screen">
+        <h1 class="game-title">SUNSET<br>CLOUD SURF</h1>
+        <p class="subtitle">Boeing 767-300ER // Flight Level 350</p>
+        
+        <div class="arcade-card">
+            <div class="controls-grid">
+                <div class="control-item">
+                    <span class="key-badge">WASD / ARROWS</span>
+                    <span>Bank & Pitch</span>
+                </div>
+                <div class="control-item">
+                    <span class="key-badge">IPAD / TILT</span>
+                    <span>Tilt & Drag Yoke</span>
+                </div>
+                <div class="control-item">
+                    <span class="key-badge">NEAR PASS</span>
+                    <span>Within 2 Spans +35~65</span>
+                </div>
+                <div class="control-item">
+                    <span class="key-badge">WING / TAIL</span>
+                    <span>Slice Bonus +75/95</span>
+                </div>
+            </div>
+        </div>
+
+        <button id="launch-btn" class="arcade-btn">DEPARTURE</button>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-screen" class="overlay-screen hidden">
+        <h1 class="game-title" style="font-size: clamp(1.6rem, 4.5vw, 3rem);">IMC WHITEOUT!</h1>
+        <p class="subtitle">Visibility Zero // Visual Reference Lost</p>
+
+        <div class="arcade-card">
+            <div class="final-stats">
+                <div class="final-stat-box">
+                    <div class="hud-label">Final Score</div>
+                    <div class="hud-value" id="final-score" style="font-size: 1.1rem; margin-top: 6px;">000000</div>
+                </div>
+                <div class="final-stat-box">
+                    <div class="hud-label">Best Score</div>
+                    <div class="hud-value cyan" id="final-high" style="font-size: 1.1rem; margin-top: 6px;">000000</div>
+                </div>
+                <div class="final-stat-box">
+                    <div class="hud-label">Distance Flown</div>
+                    <div class="hud-value" id="final-dist" style="font-size: 0.95rem; margin-top: 6px;">0.0 NM</div>
+                </div>
+                <div class="final-stat-box">
+                    <div class="hud-label">Clouds Passed</div>
+                    <div class="hud-value cyan" id="final-graze" style="font-size: 0.95rem; margin-top: 6px;">0</div>
+                </div>
+            </div>
+        </div>
+
+        <button id="restart-btn" class="arcade-btn">FLY AGAIN</button>
+    </div>
+</div>
+
+<script>
+/**
+ * SUNSET CLOUD SURF - Pseudo-3D Retro Arcade Flyer
+ * Built with HTML5 Canvas, procedural Web Audio API soundscapes, and OutRun-style Z-projection.
+ */
+
+(function() {
+    'use strict';
+
+    // =========================================================================
+    // DOM ELEMENTS & CANVAS SETUP
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const hudScore = document.getElementById('hud-score');
+    const hudHigh = document.getElementById('hud-high');
+    const hudSpeed = document.getElementById('hud-speed');
+    const hudAlt = document.getElementById('hud-alt');
+    const altContainer = document.getElementById('alt-container');
+
+    const startScreen = document.getElementById('start-screen');
+    const gameoverScreen = document.getElementById('gameover-screen');
+    const launchBtn = document.getElementById('launch-btn');
+    const restartBtn = document.getElementById('restart-btn');
+    const muteBtn = document.getElementById('mute-btn');
+    const muteIcon = document.getElementById('mute-icon');
+    const muteText = document.getElementById('mute-text');
+    const tiltBtn = document.getElementById('tilt-btn');
+    const tiltText = document.getElementById('tilt-text');
+
+    const finalScoreEl = document.getElementById('final-score');
+    const finalHighEl = document.getElementById('final-high');
+    const finalDistEl = document.getElementById('final-dist');
+    const finalGrazeEl = document.getElementById('final-graze');
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+
+    function resizeCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // =========================================================================
+    // PROCEDURAL WEB AUDIO ENGINE (Jet Hum, Whooshes, Chimes, Whiteout)
+    // =========================================================================
+    const AudioEngine = {
+        ctx: null,
+        muted: false,
+        engineOsc: null,
+        engineSubOsc: null,
+        engineGain: null,
+        windFilter: null,
+        windGain: null,
+        initialized: false,
+
+        init() {
+            if (this.initialized) {
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+                return;
+            }
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                this.ctx = new AudioCtx();
+
+                // Twin-turbofan low turbine hum
+                this.engineOsc = this.ctx.createOscillator();
+                this.engineSubOsc = this.ctx.createOscillator();
+                this.engineGain = this.ctx.createGain();
+                const filter = this.ctx.createBiquadFilter();
+
+                this.engineOsc.type = 'sawtooth';
+                this.engineSubOsc.type = 'triangle';
+                this.engineOsc.frequency.value = 62;
+                this.engineSubOsc.frequency.value = 31;
+
+                filter.type = 'lowpass';
+                filter.frequency.value = 175;
+
+                this.engineGain.gain.value = 0.0001;
+
+                this.engineOsc.connect(filter);
+                this.engineSubOsc.connect(filter);
+                filter.connect(this.engineGain);
+                this.engineGain.connect(this.ctx.destination);
+
+                this.engineOsc.start();
+                this.engineSubOsc.start();
+
+                // Pink-ish airflow noise for slipstream
+                const bufferSize = this.ctx.sampleRate * 2;
+                const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = noiseBuffer.getChannelData(0);
+                let b0 = 0, b1 = 0, b2 = 0;
+                for (let i = 0; i < bufferSize; i++) {
+                    const white = Math.random() * 2 - 1;
+                    b0 = 0.997 * b0 + white * 0.029;
+                    b1 = 0.985 * b1 + white * 0.032;
+                    b2 = 0.950 * b2 + white * 0.048;
+                    data[i] = (b0 + b1 + b2 + white * 0.18) * 0.5;
+                }
+
+                const noiseSource = this.ctx.createBufferSource();
+                noiseSource.buffer = noiseBuffer;
+                noiseSource.loop = true;
+
+                this.windFilter = this.ctx.createBiquadFilter();
+                this.windFilter.type = 'bandpass';
+                this.windFilter.frequency.value = 320;
+                this.windFilter.Q.value = 0.9;
+
+                this.windGain = this.ctx.createGain();
+                this.windGain.gain.value = 0.0001;
+
+                noiseSource.connect(this.windFilter);
+                this.windFilter.connect(this.windGain);
+                this.windGain.connect(this.ctx.destination);
+                noiseSource.start();
+
+                this.initialized = true;
+            } catch (e) {
+                console.warn('Web Audio unavailable:', e);
+            }
+        },
+
+        updateFlightAudio(speedRatio, bankAngle, active) {
+            if (!this.initialized || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            if (this.muted || !active) {
+                this.engineGain.gain.setTargetAtTime(0.0001, now, 0.12);
+                this.windGain.gain.setTargetAtTime(0.0001, now, 0.12);
+                return;
+            }
+            const baseFreq = 58 + speedRatio * 24 + Math.abs(bankAngle) * 8;
+            this.engineOsc.frequency.setTargetAtTime(baseFreq, now, 0.08);
+            this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.08);
+            this.engineGain.gain.setTargetAtTime(0.045 + speedRatio * 0.025, now, 0.1);
+
+            this.windFilter.frequency.setTargetAtTime(280 + speedRatio * 260, now, 0.1);
+            this.windGain.gain.setTargetAtTime(0.03 + speedRatio * 0.03, now, 0.1);
+        },
+
+        playScoreChime(tier) {
+            if (!this.initialized || this.muted || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            const baseNotes = tier === 'slice' ? [587.33, 880, 1174.66] : (tier === 'near' ? [523.25, 783.99] : [440, 659.25]);
+            osc.frequency.setValueAtTime(baseNotes[0], now);
+            if (baseNotes[1]) osc.frequency.setValueAtTime(baseNotes[1], now + 0.065);
+            if (baseNotes[2]) osc.frequency.setValueAtTime(baseNotes[2], now + 0.13);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.09, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.36);
+        },
+
+        playWhiteout() {
+            if (!this.initialized || this.muted || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            const bufferSize = Math.floor(this.ctx.sampleRate * 1.4);
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.45));
+            }
+            const src = this.ctx.createBufferSource();
+            src.buffer = buffer;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(900, now);
+            filter.frequency.exponentialRampToValueAtTime(140, now + 1.3);
+
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.01, now);
+            gain.gain.linearRampToValueAtTime(0.24, now + 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
+
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            src.start(now);
+        }
+    };
+
+    muteBtn.addEventListener('click', () => {
+        AudioEngine.init();
+        AudioEngine.muted = !AudioEngine.muted;
+        muteIcon.textContent = AudioEngine.muted ? '🔇' : '🔊';
+        muteText.textContent = AudioEngine.muted ? 'SFX OFF' : 'SFX ON';
+    });
+
+    // =========================================================================
+    // CONSTANTS & GAME STATE
+    // =========================================================================
+    const FOV = 340;
+    const PLANE_Z = 210;
+    const SPAWN_Z = 3400;
+    const DESPAWN_Z = 40;
+    const WINGSPAN = 148; // World units full wingspan of the 767
+
+    const STATE = {
+        TITLE: 'TITLE',
+        PLAYING: 'PLAYING',
+        WHITEOUT: 'WHITEOUT',
+        GAMEOVER: 'GAMEOVER'
+    };
+
+    let gameState = STATE.TITLE;
+    let score = 0;
+    let highScore = 0;
+    try {
+        highScore = parseInt(localStorage.getItem('sunsetCloudSurfHigh') || '0', 10) || 0;
+    } catch (e) {
+        highScore = 0;
+    }
+
+    let distanceNm = 0;
+    let cloudsPassedCount = 0;
+    let gameTime = 0;
+    let forwardSpeed = 760;
+    let spawnTimer = 0;
+    let whiteoutAlpha = 0;
+    let whiteoutTimer = 0;
+    let screenFlash = 0;
+    let formationCounter = 0;
+
+    // Aircraft state in world coordinates (X: left/right, Y: up/down positive is UP)
+    const plane = {
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        roll: 0,
+        pitch: 0,
+        sliceGlow: 0
+    };
+
+    // Collections
+    let clouds = [];
+    let popups = [];
+    let wisps = [];
+    let contrailHistory = [];
+
+    // Pre-generate twinkling high-altitude stars
+    const stars = Array.from({ length: 55 }, () => ({
+        rx: Math.random(),
+        ry: Math.random() * 0.42,
+        size: 0.7 + Math.random() * 1.4,
+        phase: Math.random() * Math.PI * 2
+    }));
+
+    // =========================================================================
+    // INPUT HANDLING (Keyboard, Touch/Mouse Drag, and iPad/Mobile Tilt)
+    // =========================================================================
+    const keys = {
+        left: false,
+        right: false,
+        up: false,
+        down: false
+    };
+
+    window.addEventListener('keydown', (e) => {
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
+            e.preventDefault();
+        }
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+        // Authentic aircraft yoke: Down / S pulls back to climb UP; Up / W pushes forward to pitch DOWN
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.up = true;
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.down = true;
+    });
+
+    window.addEventListener('keyup', (e) => {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.up = false;
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.down = false;
+    });
+
+    // Touch / Mouse drag steering
+    const pointer = {
+        active: false,
+        startX: 0,
+        startY: 0,
+        dx: 0,
+        dy: 0
+    };
+
+    canvas.addEventListener('pointerdown', (e) => {
+        if (gameState !== STATE.PLAYING) return;
+        pointer.active = true;
+        pointer.startX = e.clientX;
+        pointer.startY = e.clientY;
+        pointer.dx = 0;
+        pointer.dy = 0;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+        if (!pointer.active) return;
+        const maxDrag = Math.min(width, height) * 0.24;
+        pointer.dx = Math.max(-1, Math.min(1, (e.clientX - pointer.startX) / maxDrag));
+        pointer.dy = Math.max(-1, Math.min(1, (e.clientY - pointer.startY) / maxDrag));
+    });
+
+    window.addEventListener('pointerup', () => {
+        pointer.active = false;
+        pointer.dx = 0;
+        pointer.dy = 0;
+    });
+
+    // iPad / Mobile DeviceOrientation Tilt Support
+    const tilt = {
+        supported: false,
+        enabled: false,
+        rawRoll: 0,
+        rawPitch: 0,
+        neutralPitch: null,
+        neutralRoll: 0,
+        inputX: 0,
+        inputY: 0
+    };
+
+    function handleDeviceOrientation(e) {
+        if (e.beta === null || e.gamma === null) return;
+        tilt.supported = true;
+
+        const angle = (screen.orientation && typeof screen.orientation.angle === 'number')
+            ? screen.orientation.angle
+            : (typeof window.orientation === 'number' ? window.orientation : 0);
+
+        let rollDeg = e.gamma;
+        let pitchDeg = e.beta;
+
+        if (angle === 90) {
+            // Landscape-Left (Home button / USB-C on right)
+            rollDeg = e.beta;
+            pitchDeg = -e.gamma;
+        } else if (angle === -90 || angle === 270) {
+            // Landscape-Right
+            rollDeg = -e.beta;
+            pitchDeg = e.gamma;
+        } else if (angle === 180) {
+            rollDeg = -e.gamma;
+            pitchDeg = -e.beta;
+        }
+
+        tilt.rawRoll = rollDeg;
+        tilt.rawPitch = pitchDeg;
+
+        if (tilt.neutralPitch === null) {
+            tilt.neutralPitch = pitchDeg;
+            tilt.neutralRoll = rollDeg;
+        }
+
+        if (!tilt.enabled) return;
+
+        const deltaRoll = rollDeg - tilt.neutralRoll;
+        const deltaPitch = pitchDeg - tilt.neutralPitch;
+
+        const deadzone = 3.0;
+        const maxTilt = 22.0;
+
+        const normX = Math.abs(deltaRoll) < deadzone
+            ? 0
+            : Math.max(-1, Math.min(1, (deltaRoll - Math.sign(deltaRoll) * deadzone) / maxTilt));
+
+        // Tilting top of iPad back toward pilot (+deltaPitch) climbs UP (+inputY)
+        const normY = Math.abs(deltaPitch) < deadzone
+            ? 0
+            : Math.max(-1, Math.min(1, (deltaPitch - Math.sign(deltaPitch) * deadzone) / maxTilt));
+
+        tilt.inputX = normX;
+        tilt.inputY = normY;
+    }
+
+    async function enableTiltControls() {
+        try {
+            if (typeof DeviceOrientationEvent !== 'undefined' &&
+                typeof DeviceOrientationEvent.requestPermission === 'function') {
+                const perm = await DeviceOrientationEvent.requestPermission();
+                if (perm !== 'granted') return;
+            }
+            window.addEventListener('deviceorientation', handleDeviceOrientation);
+            tilt.enabled = true;
+            tilt.neutralPitch = null;
+            tiltBtn.classList.remove('hidden');
+            tiltBtn.classList.add('active');
+            tiltText.textContent = 'TILT ZERO';
+        } catch (err) {
+            console.warn('Tilt permission skipped or unavailable:', err);
+        }
+    }
+
+    tiltBtn.addEventListener('click', () => {
+        if (!tilt.enabled) {
+            enableTiltControls();
+        } else {
+            // Recalibrate neutral holding angle
+            tilt.neutralPitch = tilt.rawPitch;
+            tilt.neutralRoll = tilt.rawRoll;
+            popups.push({
+                x: plane.x,
+                y: plane.y + 42,
+                z: PLANE_Z,
+                text: 'TILT CALIBRATED',
+                color: '#00f0ff',
+                life: 1.0
+            });
+        }
+    });
+
+    // =========================================================================
+    // CLOUD GENERATION (Multi-Archetype Volumetric Cumulus & Front-to-Back Chains)
+    // =========================================================================
+    function createCloudCell(x, y, z, archetype, formationId, eligibleForScore) {
+        let baseRx = 125;
+        let baseRy = 68;
+        let lobeCount = 14;
+
+        if (archetype === 'congestus') {
+            // Towering cumulus turret
+            baseRx = 135 + Math.random() * 45;
+            baseRy = 105 + Math.random() * 35;
+            lobeCount = 16;
+        } else if (archetype === 'strato') {
+            // Wide horizontal stratocumulus shelf
+            baseRx = 195 + Math.random() * 55;
+            baseRy = 58 + Math.random() * 22;
+            lobeCount = 16;
+        } else {
+            // Classic puffy cumulus cluster
+            baseRx = 145 + Math.random() * 45;
+            baseRy = 76 + Math.random() * 24;
+            lobeCount = 14;
+        }
+
+        const lobes = [];
+        for (let i = 0; i < lobeCount; i++) {
+            const t = i / (lobeCount - 1);
+            const spreadAngle = (t - 0.5) * Math.PI * 0.92;
+            let lx = Math.sin(spreadAngle) * baseRx * (0.65 + Math.random() * 0.35);
+            let ly = (Math.random() - 0.55) * baseRy * 0.72;
+
+            if (archetype === 'congestus' && i > lobeCount * 0.55) {
+                lx *= 0.55;
+                ly += baseRy * (0.25 + Math.random() * 0.45);
+            }
+
+            const lr = (0.34 + Math.random() * 0.28) * Math.min(baseRx, baseRy * 1.45);
+            const shade = 0.78 + (ly / (baseRy + 1)) * 0.22 + (Math.random() - 0.5) * 0.1;
+
+            lobes.push({
+                ox: lx,
+                oy: ly,
+                r: lr,
+                shade: Math.max(0.55, Math.min(1.08, shade)),
+                crevice: Math.random() > 0.45
+            });
+        }
+
+        // Sort lobes bottom-to-top so sunlit crowns overlap cooler bases
+        lobes.sort((a, b) => a.oy - b.oy);
+
+        return {
+            x,
+            y,
+            z,
+            rx: baseRx,
+            ry: baseRy,
+            lobes,
+            formationId,
+            eligibleForScore,
+            scored: false,
+            sliced: false,
+            wrapAlpha: 0
+        };
+    }
+
+    function spawnCloudFormation(zStart) {
+        formationCounter++;
+        const fId = formationCounter;
+        // Roughly 1/3 of formations award passing points when within 2 wingspans
+        const eligibleForScore = (fId % 3 === 0);
+
+        const archetypes = ['cumulus', 'congestus', 'strato'];
+        const primaryType = archetypes[Math.floor(Math.random() * archetypes.length)];
+
+        const centerX = (Math.random() - 0.5) * 860;
+        const centerY = (Math.random() - 0.5) * 380;
+
+        // Primary front cell
+        clouds.push(createCloudCell(centerX, centerY, zStart, primaryType, fId, eligibleForScore));
+
+        // Chain 1 to 2 overlapping cells front-to-back for deep 3D volumetric thickness
+        const chainDepth = 1 + Math.floor(Math.random() * 2);
+        for (let c = 1; c <= chainDepth; c++) {
+            const offsetX = centerX + (Math.random() - 0.5) * 190;
+            const offsetY = centerY + (Math.random() - 0.5) * 95;
+            const offsetZ = zStart + c * (135 + Math.random() * 85);
+            const subType = archetypes[Math.floor(Math.random() * archetypes.length)];
+            clouds.push(createCloudCell(offsetX, offsetY, offsetZ, subType, fId, false));
+        }
+
+        // Occasionally add a second flanking formation across the sky corridor
+        if (Math.random() < 0.58) {
+            formationCounter++;
+            const flankId = formationCounter;
+            const flankEligible = (flankId % 3 === 0);
+            const sideSign = centerX > 0 ? -1 : 1;
+            const flankX = sideSign * (240 + Math.random() * 340);
+            const flankY = (Math.random() - 0.5) * 360;
+            const flankZ = zStart + 180 + Math.random() * 220;
+            const flankType = archetypes[Math.floor(Math.random() * archetypes.length)];
+            clouds.push(createCloudCell(flankX, flankY, flankZ, flankType, flankId, flankEligible));
+        }
+    }
+
+    function initSkyClouds() {
+        clouds = [];
+        formationCounter = 0;
+        for (let z = 950; z <= SPAWN_Z; z += 440) {
+            spawnCloudFormation(z);
+        }
+    }
+
+    // =========================================================================
+    // START & RESET FLOW
+    // =========================================================================
+    function formatScore(val) {
+        return Math.floor(val).toString().padStart(6, '0');
+    }
+
+    function startNewFlight() {
+        AudioEngine.init();
+        enableTiltControls();
+
+        score = 0;
+        distanceNm = 0;
+        cloudsPassedCount = 0;
+        forwardSpeed = 760;
+        spawnTimer = 0;
+        whiteoutAlpha = 0;
+        whiteoutTimer = 0;
+        screenFlash = 0;
+
+        plane.x = 0;
+        plane.y = 0;
+        plane.vx = 0;
+        plane.vy = 0;
+        plane.roll = 0;
+        plane.pitch = 0;
+        plane.sliceGlow = 0;
+
+        popups = [];
+        wisps = [];
+        contrailHistory = [];
+        initSkyClouds();
+
+        startScreen.classList.add('hidden');
+        gameoverScreen.classList.add('hidden');
+        gameoverScreen.classList.remove('fading-in');
+        altContainer.style.display = 'flex';
+
+        gameState = STATE.PLAYING;
+    }
+
+    launchBtn.addEventListener('click', startNewFlight);
+    restartBtn.addEventListener('click', startNewFlight);
+
+    // =========================================================================
+    // SIMULATION UPDATE LOOP
+    // =========================================================================
+    function getFlightBounds() {
+        const scale = FOV / PLANE_Z;
+        const halfWorldW = (width * 0.5) / scale;
+        const halfWorldH = (height * 0.5) / scale;
+        return {
+            maxX: Math.max(120, halfWorldW - WINGSPAN * 0.54),
+            maxY: Math.max(80, halfWorldH - 58)
+        };
+    }
+
+    function update(dt) {
+        gameTime += dt;
+
+        // Ambient title screen cruise
+        if (gameState === STATE.TITLE) {
+            plane.x = Math.sin(gameTime * 0.65) * 95;
+            plane.y = Math.cos(gameTime * 0.5) * 32;
+            plane.roll = Math.cos(gameTime * 0.65) * 0.16;
+            plane.pitch = -Math.sin(gameTime * 0.5) * 0.06;
+
+            for (let i = clouds.length - 1; i >= 0; i--) {
+                clouds[i].z -= 520 * dt;
+                if (clouds[i].z < DESPAWN_Z) {
+                    clouds.splice(i, 1);
+                }
+            }
+            spawnTimer += dt;
+            if (spawnTimer > 0.72) {
+                spawnTimer = 0;
+                spawnCloudFormation(SPAWN_Z);
+            }
+            AudioEngine.updateFlightAudio(0, 0, false);
+            return;
+        }
+
+        // IMC Cloud Whiteout transition
+        if (gameState === STATE.WHITEOUT) {
+            whiteoutTimer += dt;
+            whiteoutAlpha = Math.min(1, whiteoutTimer / 0.85);
+            plane.roll += 0.25 * dt;
+
+            for (let i = clouds.length - 1; i >= 0; i--) {
+                clouds[i].z -= forwardSpeed * 0.45 * dt;
+                if (clouds[i].z < DESPAWN_Z) clouds.splice(i, 1);
+            }
+
+            if (whiteoutTimer >= 1.35) {
+                gameState = STATE.GAMEOVER;
+                AudioEngine.updateFlightAudio(0, 0, false);
+
+                if (score > highScore) {
+                    highScore = Math.floor(score);
+                    try {
+                        localStorage.setItem('sunsetCloudSurfHigh', String(highScore));
+                    } catch (e) {}
+                }
+
+                finalScoreEl.textContent = formatScore(score);
+                finalHighEl.textContent = formatScore(highScore);
+                finalDistEl.textContent = distanceNm.toFixed(1) + ' NM';
+                finalGrazeEl.textContent = String(cloudsPassedCount);
+
+                gameoverScreen.classList.remove('hidden');
+                gameoverScreen.classList.add('fading-in');
+                requestAnimationFrame(() => {
+                    gameoverScreen.classList.remove('fading-in');
+                });
+            }
+            return;
+        }
+
+        if (gameState !== STATE.PLAYING) return;
+
+        // Progressive airspeed ramp
+        const difficultyFactor = Math.min(1, distanceNm / 35);
+        forwardSpeed = 760 + difficultyFactor * 360;
+        distanceNm += (forwardSpeed * dt) / 2800;
+        score += dt * 4.5; // Gentle continuous flight distance score (~1/3 rate)
+
+        // Combine keyboard, touch drag, and iPad tilt inputs
+        let moveX = 0;
+        let moveY = 0;
+
+        if (keys.left) moveX -= 1;
+        if (keys.right) moveX += 1;
+        if (keys.up) moveY += 1;
+        if (keys.down) moveY -= 1;
+
+        if (pointer.active) {
+            moveX = pointer.dx;
+            moveY = -pointer.dy; // Dragging down pulls yoke back (up)
+        } else if (tilt.enabled && (Math.abs(tilt.inputX) > 0 || Math.abs(tilt.inputY) > 0)) {
+            moveX = tilt.inputX;
+            moveY = tilt.inputY;
+        }
+
+        // Smooth aircraft inertia & banking physics
+        const accelX = 980;
+        const accelY = 740;
+        const damping = Math.pow(0.035, dt);
+
+        plane.vx = plane.vx * damping + moveX * accelX * dt * 3.1;
+        plane.vy = plane.vy * damping + moveY * accelY * dt * 3.1;
+
+        plane.x += plane.vx * dt;
+        plane.y += plane.vy * dt;
+
+        // Enforce screen-edge boundaries so the 767 never clips off-screen
+        const bounds = getFlightBounds();
+        if (plane.x < -bounds.maxX) {
+            plane.x = -bounds.maxX;
+            plane.vx = Math.max(0, plane.vx);
+        } else if (plane.x > bounds.maxX) {
+            plane.x = bounds.maxX;
+            plane.vx = Math.min(0, plane.vx);
+        }
+
+        if (plane.y < -bounds.maxY) {
+            plane.y = -bounds.maxY;
+            plane.vy = Math.max(0, plane.vy);
+        } else if (plane.y > bounds.maxY) {
+            plane.y = bounds.maxY;
+            plane.vy = Math.min(0, plane.vy);
+        }
+
+        const targetRoll = (plane.vx / 440) * 0.48;
+        const targetPitch = (plane.vy / 340) * 0.24;
+        plane.roll += (targetRoll - plane.roll) * Math.min(1, dt * 8);
+        plane.pitch += (targetPitch - plane.pitch) * Math.min(1, dt * 8);
+        plane.sliceGlow = Math.max(0, plane.sliceGlow - dt * 1.8);
+        screenFlash = Math.max(0, screenFlash - dt * 2.5);
+
+        // Record wingtip contrails
+        const cosR = Math.cos(plane.roll);
+        const sinR = Math.sin(plane.roll);
+        const halfSpan = WINGSPAN * 0.48;
+        contrailHistory.push({
+            z: PLANE_Z - 14,
+            lx: plane.x - halfSpan * cosR,
+            ly: plane.y - halfSpan * sinR - 3,
+            rx: plane.x + halfSpan * cosR,
+            ry: plane.y + halfSpan * sinR - 3
+        });
+        for (let i = contrailHistory.length - 1; i >= 0; i--) {
+            contrailHistory[i].z -= forwardSpeed * dt;
+            if (contrailHistory[i].z < 45) {
+                contrailHistory.splice(i, 1);
+            }
+        }
+
+        // Spawn incoming cloud formations (~25% higher density)
+        spawnTimer += dt;
+        const spawnInterval = Math.max(0.36, 0.56 - difficultyFactor * 0.16);
+        if (spawnTimer >= spawnInterval) {
+            spawnTimer = 0;
+            spawnCloudFormation(SPAWN_Z);
+        }
+
+        // Update clouds & evaluate hitboxes (Fuselage Core vs Wingtip/Tail Slice vs Near Pass)
+        const cosNR = Math.cos(-plane.roll);
+        const sinNR = Math.sin(-plane.roll);
+
+        for (let i = clouds.length - 1; i >= 0; i--) {
+            const c = clouds[i];
+            const prevZ = c.z;
+            c.z -= forwardSpeed * dt;
+            c.wrapAlpha = Math.max(0, c.wrapAlpha - dt * 2.2);
+
+            // Check Z-plane overlap with the Boeing 767
+            if (Math.abs(c.z - PLANE_Z) < 62) {
+                // Transform cloud center into aircraft local rolled frame
+                const dx = c.x - plane.x;
+                const dy = c.y - plane.y;
+                const localX = dx * cosNR - dy * sinNR;
+                const localY = dx * sinNR + dy * cosNR;
+
+                // Forgiving inner core radius (72% of visual radius)
+                const coreRx = c.rx * 0.72;
+                const coreRy = c.ry * 0.72;
+
+                // 1. Fatal Fuselage & Inner Engine Core check
+                const normFuseX = localX / (coreRx + 16);
+                const normFuseY = localY / (coreRy + 14);
+                if (normFuseX * normFuseX + normFuseY * normFuseY < 1.0) {
+                    gameState = STATE.WHITEOUT;
+                    whiteoutTimer = 0;
+                    AudioEngine.playWhiteout();
+                    return;
+                }
+
+                // 2. Wingtip & Purple Tail Slicing check (Outer vapor envelope)
+                const outerRx = c.rx * 0.96;
+                const outerRy = c.ry * 0.96;
+
+                const wingSamples = [
+                    { x: -WINGSPAN * 0.48, y: -2 },
+                    { x: -WINGSPAN * 0.36, y: -1 },
+                    { x: WINGSPAN * 0.36, y: -1 },
+                    { x: WINGSPAN * 0.48, y: -2 }
+                ];
+                const tailSamples = [
+                    { x: 0, y: 26 },
+                    { x: 0, y: 16 },
+                    { x: -24, y: 3 },
+                    { x: 24, y: 3 }
+                ];
+
+                let hitTail = false;
+                let hitWing = false;
+
+                for (const pt of tailSamples) {
+                    const tx = (pt.x - localX) / outerRx;
+                    const ty = (pt.y - localY) / outerRy;
+                    if (tx * tx + ty * ty < 1.0) {
+                        hitTail = true;
+                        break;
+                    }
+                }
+
+                if (!hitTail) {
+                    for (const pt of wingSamples) {
+                        const wx = (pt.x - localX) / outerRx;
+                        const wy = (pt.y - localY) / outerRy;
+                        if (wx * wx + wy * wy < 1.0) {
+                            hitWing = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (hitTail || hitWing) {
+                    c.wrapAlpha = 0.85;
+                    plane.sliceGlow = 1.0;
+
+                    // Spawn trailing condensation wisps from the slicing wingtip/tail
+                    if (Math.random() < 0.65) {
+                        wisps.push({
+                            x: plane.x + (hitTail ? 0 : (localX < 0 ? -WINGSPAN * 0.45 : WINGSPAN * 0.45)),
+                            y: plane.y + (hitTail ? 20 : 0),
+                            z: PLANE_Z - 12,
+                            vx: (Math.random() - 0.5) * 45,
+                            vy: (Math.random() - 0.5) * 35,
+                            r: 14 + Math.random() * 14,
+                            life: 1.0
+                        });
+                    }
+
+                    if (!c.sliced) {
+                        c.sliced = true;
+                        c.scored = true;
+                        cloudsPassedCount++;
+                        const bonus = hitTail ? 95 : 75;
+                        score += bonus;
+                        screenFlash = 0.28;
+                        AudioEngine.playScoreChime('slice');
+                        popups.push({
+                            x: plane.x,
+                            y: plane.y + 46,
+                            z: PLANE_Z,
+                            text: hitTail ? `+${bonus} TAIL SLICE!` : `+${bonus} WINGTIP SKIM!`,
+                            color: '#00f0ff',
+                            life: 1.15
+                        });
+                    }
+                }
+            }
+
+            // 3. Passing Scoring (when cloud crosses behind aircraft Z-plane)
+            if (prevZ >= PLANE_Z && c.z < PLANE_Z && !c.scored) {
+                c.scored = true;
+                cloudsPassedCount++;
+
+                // Measure edge-to-edge clearance in aircraft wingspans
+                const edgeDx = Math.max(0, Math.abs(c.x - plane.x) - c.rx * 0.85);
+                const edgeDy = Math.max(0, Math.abs(c.y - plane.y) - c.ry * 0.85);
+                const clearance = Math.hypot(edgeDx, edgeDy);
+                const maxScoringDist = WINGSPAN * 2.0;
+
+                // Zero points if more than 2 wingspans away; eligible clouds (~1/3) award points based on closeness
+                if (c.eligibleForScore && clearance <= maxScoringDist) {
+                    const closeness = 1 - (clearance / maxScoringDist); // 0 at 2 wingspans, 1 right next to cloud
+                    const isNearPass = closeness > 0.55;
+                    const pts = Math.round(25 + closeness * 40);
+                    score += pts;
+                    AudioEngine.playScoreChime(isNearPass ? 'near' : 'pass');
+                    popups.push({
+                        x: plane.x,
+                        y: plane.y + 38,
+                        z: PLANE_Z,
+                        text: isNearPass ? `+${pts} NEAR PASS!` : `+${pts} CLOUD SURF`,
+                        color: isNearPass ? '#ffcc33' : '#ffe2ec',
+                        life: 1.0
+                    });
+                }
+            }
+
+            if (c.z < DESPAWN_Z) {
+                clouds.splice(i, 1);
+            }
+        }
+
+        // Update trailing condensation wisps
+        for (let i = wisps.length - 1; i >= 0; i--) {
+            const w = wisps[i];
+            w.z -= forwardSpeed * 0.88 * dt;
+            w.x += w.vx * dt;
+            w.y += w.vy * dt;
+            w.r += 24 * dt;
+            w.life -= dt * 1.6;
+            if (w.life <= 0 || w.z < DESPAWN_Z) {
+                wisps.splice(i, 1);
+            }
+        }
+
+        // Update floating score popups
+        for (let i = popups.length - 1; i >= 0; i--) {
+            popups[i].y += 42 * dt;
+            popups[i].life -= dt * 1.1;
+            if (popups[i].life <= 0) {
+                popups.splice(i, 1);
+            }
+        }
+
+        // Update HUD & Audio
+        const displayHigh = Math.max(highScore, Math.floor(score));
+        hudScore.textContent = formatScore(score);
+        hudHigh.textContent = formatScore(displayHigh);
+        const knots = Math.round(420 + difficultyFactor * 115 + Math.abs(plane.vx) * 0.04);
+        hudSpeed.textContent = `${knots} KTS`;
+        const altFt = Math.round(35000 + plane.y * 8.5);
+        hudAlt.textContent = `${altFt.toLocaleString()} FT`;
+
+        AudioEngine.updateFlightAudio(difficultyFactor, plane.roll, true);
+    }
+
+    // =========================================================================
+    // RENDERING HELPERS
+    // =========================================================================
+    function project(wx, wy, wz) {
+        const scale = FOV / Math.max(10, wz);
+        return {
+            x: width * 0.5 + wx * scale,
+            y: height * 0.52 - wy * scale,
+            scale
+        };
+    }
+
+    function drawSunsetAtmosphere() {
+        const horizonY = height * 0.56;
+
+        // Rayleigh-scattering twilight-to-golden sunset sky gradient
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+        skyGrad.addColorStop(0.0, '#0d0924');
+        skyGrad.addColorStop(0.24, '#24144b');
+        skyGrad.addColorStop(0.48, '#5c2364');
+        skyGrad.addColorStop(0.70, '#b53d56');
+        skyGrad.addColorStop(0.88, '#ef7b38');
+        skyGrad.addColorStop(1.0, '#ffd166');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, width, horizonY + 2);
+
+        // Twinkling upper-atmosphere stars
+        for (const s of stars) {
+            const twinkle = 0.35 + 0.65 * Math.sin(gameTime * 2.2 + s.phase);
+            ctx.fillStyle = `rgba(255, 245, 230, ${twinkle * 0.7})`;
+            ctx.beginPath();
+            ctx.arc(s.rx * width, s.ry * height, s.size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Setting sun bloom & solar disc near the horizon
+        const sunX = width * 0.5 - plane.x * 0.06;
+        const sunY = horizonY - height * 0.035;
+        const sunRadius = Math.min(width, height) * 0.085;
+
+        const outerBloom = ctx.createRadialGradient(sunX, sunY, sunRadius * 0.15, sunX, sunY, sunRadius * 5.2);
+        outerBloom.addColorStop(0, 'rgba(255, 248, 210, 0.85)');
+        outerBloom.addColorStop(0.22, 'rgba(255, 196, 86, 0.45)');
+        outerBloom.addColorStop(0.55, 'rgba(255, 94, 98, 0.16)');
+        outerBloom.addColorStop(1, 'rgba(255, 94, 98, 0)');
+        ctx.fillStyle = outerBloom;
+        ctx.fillRect(0, 0, width, horizonY + 40);
+
+        // Horizontal atmospheric horizon glare
+        const glareGrad = ctx.createLinearGradient(0, sunY - 18, 0, sunY + 22);
+        glareGrad.addColorStop(0, 'rgba(255, 230, 150, 0)');
+        glareGrad.addColorStop(0.5, 'rgba(255, 236, 175, 0.42)');
+        glareGrad.addColorStop(1, 'rgba(255, 230, 150, 0)');
+        ctx.fillStyle = glareGrad;
+        ctx.fillRect(0, sunY - 18, width, 40);
+
+        // Crisp solar core
+        const discGrad = ctx.createLinearGradient(0, sunY - sunRadius, 0, sunY + sunRadius);
+        discGrad.addColorStop(0, '#fffbe6');
+        discGrad.addColorStop(0.65, '#ffe07d');
+        discGrad.addColorStop(1, '#ff9e44');
+        ctx.fillStyle = discGrad;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, sunRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // High-altitude wispy cirrus streaks
+        ctx.save();
+        ctx.globalAlpha = 0.22;
+        for (let i = 0; i < 5; i++) {
+            const cy = horizonY * (0.28 + i * 0.11);
+            const cx = ((width * (0.18 + i * 0.19) - plane.x * (0.04 + i * 0.015)) % (width + 300) + (width + 300)) % (width + 300) - 150;
+            const cGrad = ctx.createLinearGradient(cx - 160, cy, cx + 160, cy);
+            cGrad.addColorStop(0, 'rgba(255, 195, 160, 0)');
+            cGrad.addColorStop(0.5, 'rgba(255, 215, 185, 0.85)');
+            cGrad.addColorStop(1, 'rgba(255, 195, 160, 0)');
+            ctx.fillStyle = cGrad;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, 170, 5 + i * 1.5, -0.04, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+
+        // Washington State Cascade Range Silhouette (Mt. Baker, Glacier Peak, Mt. Rainier, Mt. Adams, Mt. St. Helens)
+        const parallaxX = -plane.x * 0.12;
+        const ridgePoints = [
+            [-0.25, 0.015], [-0.14, 0.028], [-0.06, 0.022],
+            [0.04, 0.062],  // Mt. Baker
+            [0.10, 0.024], [0.16, 0.036], [0.22, 0.021],
+            [0.29, 0.052],  // Glacier Peak
+            [0.36, 0.023], [0.43, 0.033], [0.49, 0.022],
+            [0.57, 0.088],  // Mt. Rainier (broad glaciated dome)
+            [0.64, 0.026], [0.71, 0.034],
+            [0.78, 0.058],  // Mt. Adams
+            [0.85, 0.022],
+            [0.91, 0.044],  // Mt. St. Helens (truncated crater silhouette)
+            [0.98, 0.020], [1.10, 0.028], [1.25, 0.015]
+        ];
+
+        const mtnGrad = ctx.createLinearGradient(0, horizonY - height * 0.09, 0, horizonY + 12);
+        mtnGrad.addColorStop(0, '#2a1642');
+        mtnGrad.addColorStop(0.6, '#1b0e2e');
+        mtnGrad.addColorStop(1, '#120820');
+        ctx.fillStyle = mtnGrad;
+        ctx.beginPath();
+        ctx.moveTo(-width * 0.3, horizonY + 10);
+        for (const [rx, rh] of ridgePoints) {
+            ctx.lineTo(rx * width + parallaxX, horizonY - rh * height);
+        }
+        ctx.lineTo(width * 1.3, horizonY + 10);
+        ctx.closePath();
+        ctx.fill();
+
+        // Lower twilight cloud deck / ground haze below horizon
+        const lowerGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+        lowerGrad.addColorStop(0.0, '#2e1646');
+        lowerGrad.addColorStop(0.28, '#1e0f33');
+        lowerGrad.addColorStop(1.0, '#0d061a');
+        ctx.fillStyle = lowerGrad;
+        ctx.fillRect(0, horizonY, width, height - horizonY);
+
+        // Subtle atmospheric horizon mist band
+        const mistGrad = ctx.createLinearGradient(0, horizonY - 14, 0, horizonY + 26);
+        mistGrad.addColorStop(0, 'rgba(255, 165, 110, 0)');
+        mistGrad.addColorStop(0.45, 'rgba(255, 175, 125, 0.24)');
+        mistGrad.addColorStop(1, 'rgba(46, 22, 70, 0)');
+        ctx.fillStyle = mistGrad;
+        ctx.fillRect(0, horizonY - 14, width, 40);
+    }
+
+    function drawContrails() {
+        if (contrailHistory.length < 2) return;
+        ctx.save();
+        for (let i = 1; i < contrailHistory.length; i++) {
+            const p0 = contrailHistory[i - 1];
+            const p1 = contrailHistory[i];
+            const projL0 = project(p0.lx, p0.ly, p0.z);
+            const projL1 = project(p1.lx, p1.ly, p1.z);
+            const projR0 = project(p0.rx, p0.ry, p0.z);
+            const projR1 = project(p1.rx, p1.ry, p1.z);
+
+            const alpha = (i / contrailHistory.length) * 0.34;
+            ctx.strokeStyle = `rgba(255, 240, 230, ${alpha})`;
+            ctx.lineWidth = Math.max(1, projL1.scale * 2.2);
+
+            ctx.beginPath();
+            ctx.moveTo(projL0.x, projL0.y);
+            ctx.lineTo(projL1.x, projL1.y);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(projR0.x, projR0.y);
+            ctx.lineTo(projR1.x, projR1.y);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    function drawCloud(cloud) {
+        const centerProj = project(cloud.x, cloud.y, cloud.z);
+        if (centerProj.scale <= 0) return;
+
+        // Smooth fade-in near the horizon and translucent vapor so upcoming clouds remain readable
+        const horizonFade = Math.min(1, Math.max(0, (SPAWN_Z - cloud.z) / 520));
+        const nearFade = cloud.z < 120 ? Math.max(0.2, (cloud.z - DESPAWN_Z) / 80) : 1;
+        const baseAlpha = 0.48 * horizonFade * nearFade;
+        if (baseAlpha <= 0.01) return;
+
+        ctx.save();
+        ctx.globalAlpha = baseAlpha;
+
+        for (const lobe of cloud.lobes) {
+            const p = project(cloud.x + lobe.ox, cloud.y + lobe.oy, cloud.z);
+            const r = lobe.r * p.scale;
+            if (r < 1.2) continue;
+
+            // Volumetric radial gradient per billow for deeper 3D shading and crevice texture
+            const grad = ctx.createRadialGradient(
+                p.x - r * 0.2, p.y - r * 0.28, r * 0.08,
+                p.x, p.y + r * 0.12, r
+            );
+
+            if (lobe.shade > 0.92) {
+                // Sunlit golden-cream cumulus crown
+                grad.addColorStop(0, 'rgba(255, 250, 238, 0.95)');
+                grad.addColorStop(0.55, 'rgba(255, 224, 196, 0.78)');
+                grad.addColorStop(1, 'rgba(235, 175, 165, 0)');
+            } else if (lobe.shade > 0.78) {
+                // Warm peach mid-body billow
+                grad.addColorStop(0, 'rgba(252, 232, 224, 0.9)');
+                grad.addColorStop(0.58, 'rgba(222, 184, 198, 0.72)');
+                grad.addColorStop(1, 'rgba(175, 138, 172, 0)');
+            } else {
+                // Cool twilight blue-violet underbelly
+                grad.addColorStop(0, 'rgba(205, 178, 206, 0.88)');
+                grad.addColorStop(0.6, 'rgba(154, 126, 172, 0.7)');
+                grad.addColorStop(1, 'rgba(110, 88, 140, 0)');
+            }
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.restore();
+    }
+
+    function drawCloudWrapOverlay(cloud) {
+        if (cloud.wrapAlpha <= 0.02) return;
+        const p = project(cloud.x, cloud.y, cloud.z);
+        const rx = cloud.rx * p.scale * 0.92;
+        const ry = cloud.ry * p.scale * 0.92;
+
+        ctx.save();
+        ctx.globalAlpha = cloud.wrapAlpha * 0.42;
+        const wrapGrad = ctx.createRadialGradient(p.x, p.y, rx * 0.15, p.x, p.y, Math.max(rx, ry));
+        wrapGrad.addColorStop(0, 'rgba(255, 250, 245, 0.85)');
+        wrapGrad.addColorStop(0.65, 'rgba(255, 235, 220, 0.45)');
+        wrapGrad.addColorStop(1, 'rgba(255, 235, 220, 0)');
+        ctx.fillStyle = wrapGrad;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawWisps() {
+        if (wisps.length === 0) return;
+        ctx.save();
+        for (const w of wisps) {
+            const p = project(w.x, w.y, w.z);
+            const r = w.r * p.scale;
+            ctx.globalAlpha = w.life * 0.55;
+            const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+            g.addColorStop(0, 'rgba(255, 252, 245, 0.9)');
+            g.addColorStop(1, 'rgba(255, 240, 230, 0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    function drawBoeing767() {
+        const p = project(plane.x, plane.y, PLANE_Z);
+        const s = p.scale;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(plane.roll);
+        // Subtle vertical pitch offset
+        const pitchOffset = -plane.pitch * 36 * s;
+        ctx.translate(0, pitchOffset);
+
+        // Wingtip/Tail slice shimmer aura
+        if (plane.sliceGlow > 0.02) {
+            ctx.save();
+            ctx.globalAlpha = plane.sliceGlow * 0.45;
+            const aura = ctx.createRadialGradient(0, 0, 10 * s, 0, 0, 92 * s);
+            aura.addColorStop(0, 'rgba(0, 240, 255, 0.7)');
+            aura.addColorStop(1, 'rgba(0, 240, 255, 0)');
+            ctx.fillStyle = aura;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 95 * s, 32 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        const halfSpan = WINGSPAN * 0.5 * s;
+        const wingRootY = 2 * s;
+        const wingTipY = -8 * s; // Classic swept dihedral wingtips (no winglets)
+
+        // 1. Swept Dihedral Main Wings (Left & Right)
+        const leftWingGrad = ctx.createLinearGradient(-halfSpan, wingTipY, 0, wingRootY);
+        leftWingGrad.addColorStop(0, '#c8cedb');
+        leftWingGrad.addColorStop(0.5, '#e8ecf4');
+        leftWingGrad.addColorStop(1, '#ffffff');
+
+        ctx.fillStyle = leftWingGrad;
+        ctx.beginPath();
+        ctx.moveTo(-7 * s, wingRootY - 2 * s);
+        ctx.lineTo(-halfSpan, wingTipY - 1.5 * s);
+        ctx.lineTo(-halfSpan, wingTipY + 1.5 * s);
+        ctx.lineTo(-7 * s, wingRootY + 4 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        const rightWingGrad = ctx.createLinearGradient(halfSpan, wingTipY, 0, wingRootY);
+        rightWingGrad.addColorStop(0, '#c8cedb');
+        rightWingGrad.addColorStop(0.5, '#e8ecf4');
+        rightWingGrad.addColorStop(1, '#ffffff');
+
+        ctx.fillStyle = rightWingGrad;
+        ctx.beginPath();
+        ctx.moveTo(7 * s, wingRootY - 2 * s);
+        ctx.lineTo(halfSpan, wingTipY - 1.5 * s);
+        ctx.lineTo(halfSpan, wingTipY + 1.5 * s);
+        ctx.lineTo(7 * s, wingRootY + 4 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        // Flap track fairings under each wing
+        ctx.fillStyle = '#9aa3b5';
+        const fairings = [-0.62, -0.44, -0.26, 0.26, 0.44, 0.62];
+        for (const f of fairings) {
+            const fx = f * halfSpan;
+            const fy = wingRootY + (wingTipY - wingRootY) * Math.abs(f) + 2.5 * s;
+            ctx.beginPath();
+            ctx.ellipse(fx, fy, 1.3 * s, 3.2 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // 2. Twin High-Bypass Underwing Turbofan Engines
+        const engineOffsets = [-0.33 * halfSpan, 0.33 * halfSpan];
+        for (const ex of engineOffsets) {
+            const ey = wingRootY + (wingTipY - wingRootY) * 0.33 + 6.5 * s;
+            const er = 6.2 * s;
+
+            // Pylon
+            ctx.fillStyle = '#b8c0cf';
+            ctx.fillRect(ex - 1.4 * s, ey - er - 4 * s, 2.8 * s, 5 * s);
+
+            // Nacelle outer cowling
+            const nacGrad = ctx.createLinearGradient(ex - er, ey - er, ex + er, ey + er);
+            nacGrad.addColorStop(0, '#f4f6fa');
+            nacGrad.addColorStop(0.6, '#c2c9d6');
+            nacGrad.addColorStop(1, '#7a8396');
+            ctx.fillStyle = nacGrad;
+            ctx.beginPath();
+            ctx.arc(ex, ey, er, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Exhaust nozzle & core cone
+            ctx.fillStyle = '#2b303d';
+            ctx.beginPath();
+            ctx.arc(ex, ey, er * 0.72, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#5c6475';
+            ctx.beginPath();
+            ctx.arc(ex, ey, er * 0.34, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Subtle warm turbine exhaust shimmer
+            const glow = ctx.createRadialGradient(ex, ey, er * 0.1, ex, ey, er * 1.15);
+            glow.addColorStop(0, 'rgba(255, 175, 95, 0.32)');
+            glow.addColorStop(1, 'rgba(255, 175, 95, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(ex, ey, er * 1.15, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // 3. Horizontal Stabilizers (Tailplane)
+        const hStabSpan = 26 * s;
+        ctx.fillStyle = '#dce2ed';
+        ctx.beginPath();
+        ctx.moveTo(-4 * s, -2.5 * s);
+        ctx.lineTo(-hStabSpan, -5.5 * s);
+        ctx.lineTo(-hStabSpan, -3.5 * s);
+        ctx.lineTo(-4 * s, 0.5 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(4 * s, -2.5 * s);
+        ctx.lineTo(hStabSpan, -5.5 * s);
+        ctx.lineTo(hStabSpan, -3.5 * s);
+        ctx.lineTo(4 * s, 0.5 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        // 4. Pure Purple Vertical Stabilizer (Tail Fin - no yellow stripe)
+        const finTopY = -31 * s;
+        const finGrad = ctx.createLinearGradient(0, finTopY, 0, -3 * s);
+        finGrad.addColorStop(0, '#7c3aed');
+        finGrad.addColorStop(0.55, '#5b21b6');
+        finGrad.addColorStop(1, '#3b0764');
+        ctx.fillStyle = finGrad;
+        ctx.beginPath();
+        ctx.moveTo(-1.8 * s, -3 * s);
+        ctx.lineTo(-1.1 * s, finTopY);
+        ctx.lineTo(1.1 * s, finTopY);
+        ctx.lineTo(1.8 * s, -3 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        // 5. Boeing 767 Widebody Cylindrical Fuselage & APU Tail Cone
+        const fuseR = 9.2 * s;
+        const fuseGrad = ctx.createRadialGradient(-2.5 * s, -3 * s, 1 * s, 0, 0, fuseR * 1.15);
+        fuseGrad.addColorStop(0, '#ffffff');
+        fuseGrad.addColorStop(0.55, '#e2e8f0');
+        fuseGrad.addColorStop(0.85, '#94a3b8');
+        fuseGrad.addColorStop(1, '#64748b');
+
+        ctx.fillStyle = fuseGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, fuseR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Aft fuselage cheatline & APU exhaust cone
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.arc(0, -1.2 * s, 3.4 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(0, -1.2 * s, 1.8 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 6. Navigation Lights, Rhythmic Wingtip Strobes & Anti-Collision Beacons
+        // Port (Red) & Starboard (Green) nav lights
+        ctx.fillStyle = '#ff2a4b';
+        ctx.beginPath();
+        ctx.arc(-halfSpan, wingTipY, 2.2 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#00ff88';
+        ctx.beginPath();
+        ctx.arc(halfSpan, wingTipY, 2.2 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Double-flash white wingtip strobes
+        const strobeCycle = gameTime % 1.35;
+        if (strobeCycle < 0.06 || (strobeCycle > 0.14 && strobeCycle < 0.20)) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+            ctx.beginPath();
+            ctx.arc(-halfSpan, wingTipY, 5.5 * s, 0, Math.PI * 2);
+            ctx.arc(halfSpan, wingTipY, 5.5 * s, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Red anti-collision beacon pulse on belly/top
+        const beaconPulse = Math.sin(gameTime * 5.2);
+        if (beaconPulse > 0.65) {
+            ctx.fillStyle = 'rgba(255, 35, 60, 0.9)';
+            ctx.beginPath();
+            ctx.arc(0, fuseR + 1.5 * s, 2.8 * s, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.restore();
+    }
+
+    function drawPopups() {
+        if (popups.length === 0) return;
+        ctx.save();
+        ctx.font = '700 13px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        for (const pop of popups) {
+            const p = project(pop.x, pop.y, pop.z);
+            ctx.globalAlpha = Math.min(1, pop.life);
+            ctx.fillStyle = 'rgba(15, 8, 30, 0.78)';
+            ctx.fillText(pop.text, p.x + 2, p.y + 2);
+            ctx.fillStyle = pop.color;
+            ctx.fillText(pop.text, p.x, p.y);
+        }
+        ctx.restore();
+    }
+
+    // =========================================================================
+    // MAIN RENDER PIPELINE
+    // =========================================================================
+    function render() {
+        ctx.clearRect(0, 0, width, height);
+
+        // 1. Sunset sky, setting sun, cirrus streaks & Washington Cascade silhouette
+        drawSunsetAtmosphere();
+
+        // 2. Wingtip contrails
+        drawContrails();
+
+        // 3. Depth-sort clouds from far to near (Painter's algorithm) around the 767's Z-plane
+        const sortedClouds = clouds.slice().sort((a, b) => b.z - a.z);
+
+        // Draw clouds behind the Boeing 767
+        for (const c of sortedClouds) {
+            if (c.z >= PLANE_Z) {
+                drawCloud(c);
+            }
+        }
+
+        // 4. Draw the Boeing 767-300ER widebody airliner
+        drawBoeing767();
+
+        // 5. Draw clouds in front of the Boeing 767 + translucent vapor wrap for slicing wings/tail
+        for (const c of sortedClouds) {
+            if (c.z < PLANE_Z) {
+                drawCloud(c);
+            }
+            if (c.wrapAlpha > 0.02) {
+                drawCloudWrapOverlay(c);
+            }
+        }
+
+        // 6. Trailing condensation wisps & score popups
+        drawWisps();
+        drawPopups();
+
+        // 7. Subtle cyan flash on wingtip/tail slice
+        if (screenFlash > 0.01) {
+            ctx.fillStyle = `rgba(0, 240, 255, ${screenFlash * 0.18})`;
+            ctx.fillRect(0, 0, width, height);
+        }
+
+        // 8. IMC Cloud Whiteout overlay on fuselage impact
+        if (whiteoutAlpha > 0.001) {
+            const mistGrad = ctx.createRadialGradient(
+                width * 0.5, height * 0.5, 10,
+                width * 0.5, height * 0.5, Math.max(width, height) * 0.75
+            );
+            mistGrad.addColorStop(0, `rgba(255, 253, 250, ${Math.min(1, whiteoutAlpha * 1.15)})`);
+            mistGrad.addColorStop(1, `rgba(242, 245, 252, ${whiteoutAlpha})`);
+            ctx.fillStyle = mistGrad;
+            ctx.fillRect(0, 0, width, height);
+        }
+    }
+
+    // =========================================================================
+    // ANIMATION LOOP
+    // =========================================================================
+    let lastTimestamp = 0;
+
+    function gameLoop(timestamp) {
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+        lastTimestamp = timestamp;
+
+        update(dt);
+        render();
+
+        requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function() {
+        hudHigh.textContent = formatScore(highScore);
+        initSkyClouds();
+        requestAnimationFrame(gameLoop);
+    };
+})();
+</script>
+</body>
+</html>
