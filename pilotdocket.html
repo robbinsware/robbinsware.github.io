@@ -104,11 +104,87 @@ svg { display: block; }
    ========================================================= */
 
 .app {
-    --sw: clamp(132px, 24vw, 420px);   /* sidebar width: wider on big screens */
+    --rail-w: 60px;
 
     display: flex;
     height: 100vh;
+    height: 100dvh;
 }
+
+/* ---- left rail: always visible; the grey panel slides out from behind it ---- */
+.rail {
+    flex: none;
+    width: var(--rail-w);
+    height: 100vh;
+    height: 100dvh;
+    z-index: 48;
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 0 14px;
+
+    background:
+        linear-gradient(180deg, rgba(255,255,255,.1) 0%, rgba(255,255,255,0) 40%),
+        linear-gradient(90deg, #1d2026 0%, #44484f 45%, #2b2e35 100%);
+    border-right: 1px solid #08090b;
+    box-shadow: inset 1px 0 0 rgba(255,255,255,.18), 3px 0 12px rgba(0,0,0,.4);
+}
+
+.rail-toggle {
+    flex: none;
+    width: 42px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+
+    border: 1px solid #07080a;
+    border-radius: 9px;
+    background: linear-gradient(180deg, #20232a 0%, #121417 100%);
+    color: #e8c877;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 1px 2px rgba(0,0,0,.5);
+}
+.rail-toggle svg { width: 17px; height: 17px; transition: transform .3s ease; }
+.app.panel-open .rail-toggle svg { transform: rotate(180deg); }
+.rail-toggle:hover { color: #ffd87a; border-color: #2a2d34; }
+
+.rail .nav { flex-direction: column; gap: 14px; }
+.rail .nav-btn { width: 44px; height: 44px; border-radius: 12px; }
+
+.rail-pfc {
+    margin-top: auto;
+    flex: none;
+    width: 46px;
+    padding: 8px 0;
+    text-align: center;
+
+    border: 1px solid #7d5f21;
+    border-radius: 9px;
+    background: linear-gradient(180deg, #4a3a16 0%, #241b08 100%);
+    color: #f3dc9a;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .05em;
+    text-decoration: none;
+    box-shadow: inset 0 1px 0 rgba(255,240,190,.25), 0 1px 3px rgba(0,0,0,.5);
+}
+.rail-pfc:hover { color: #fff3cf; border-color: #a7801f; }
+
+.scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 44;
+    background: rgba(5, 3, 10, .45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .3s ease;
+}
+.app.panel-open .scrim { opacity: 1; pointer-events: auto; }
+
+.brand { text-decoration: none; }
 
 .content {
     flex: 1;
@@ -136,20 +212,24 @@ svg { display: block; }
    ========================================================= */
 
 .sidebar {
-    width: var(--sw);
-    min-width: var(--sw);
-    height: 100vh;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: var(--rail-w);
+    width: min(300px, 82vw);
+    z-index: 45;
+
+    transform: translateX(calc(-100% - var(--rail-w) - 12px));
+    transition: transform .33s cubic-bezier(.2, .8, .2, 1);
+
     overflow-x: hidden;
     overflow-y: auto;
 
-    padding: 18px 14px 24px;
+    padding: 18px 16px 26px;
 
     display: flex;
     flex-direction: column;
     gap: 18px;
-
-    position: relative;
-    z-index: 20;
 
     color: #dadee5;
 
@@ -175,6 +255,8 @@ svg { display: block; }
 
 /* engraved text: lit from above, so the cut shows a dark top edge */
 .sidebar { text-shadow: 0 -1px 0 rgba(0, 0, 0, .75), 0 1px 0 rgba(255, 255, 255, .1); }
+
+.app.panel-open .sidebar { transform: none; }
 
 
 /* ---- brass nameplate ---- */
@@ -533,11 +615,11 @@ svg { display: block; }
 
 .window {
     display: block;
-    width: min(150px, 100%);
+    width: 100%;
     margin: 0 auto;
-    padding: 5px;
+    padding: 6px;
 
-    border-radius: 46% / 36%;
+    border-radius: 14px;
     background: linear-gradient(145deg, #f3e2aa 0%, #b58b39 45%, #9d7324 60%, #ecd697 100%);
     box-shadow: inset 0 0 0 1px rgba(255, 240, 190, .6),
                 0 4px 10px rgba(0, 0, 0, .55);
@@ -547,10 +629,10 @@ svg { display: block; }
     display: block;
     overflow: hidden;
 
-    aspect-ratio: 5 / 6;
-    border-radius: 44% / 34%;
+    aspect-ratio: 8 / 5;
+    border-radius: 9px;
 
-    background: #1b1e26;
+    background: #0f1420;
     box-shadow: inset 0 0 0 3px rgba(0, 0, 0, .5),
                 inset 0 6px 14px rgba(0, 0, 0, .6);
 }
@@ -558,12 +640,84 @@ svg { display: block; }
 .window img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     display: block;
     transition: transform .3s ease;
 }
 
 .window:hover img { transform: scale(1.05); }
+
+
+/* ---- preflight vertical flow on the Flight sheet ---- */
+.preflight-wrap { padding: 16px 20px 2px; }
+
+.flow-label {
+    margin-bottom: 12px;
+    color: #6b4fa0;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+}
+
+.preflight {
+    counter-reset: step;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.preflight .step {
+    counter-increment: step;
+    position: relative;
+
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 13px 15px;
+    border-radius: 13px;
+
+    background: rgba(255, 255, 255, .8);
+    box-shadow: 0 1px 3px rgba(40, 20, 70, .2), inset 0 0 0 1px rgba(124, 58, 237, .22);
+
+    color: #2a1a44;
+    font-weight: 700;
+    text-decoration: none;
+}
+.preflight .step:hover { background: #fff; box-shadow: 0 3px 10px rgba(40,20,70,.28), inset 0 0 0 1px rgba(124,58,237,.4); }
+
+.preflight .step::before {
+    content: counter(step);
+    flex: none;
+
+    width: 27px;
+    height: 27px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+
+    background: linear-gradient(180deg, #8b5cf6 0%, #5b21b6 100%);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    box-shadow: 0 1px 2px rgba(0,0,0,.3);
+}
+
+.preflight .step:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 28px;
+    bottom: -18px;
+    width: 2px;
+    height: 18px;
+    background: linear-gradient(#7c3aed, rgba(124, 58, 237, .25));
+}
+
+@media (prefers-color-scheme: dark) {
+    .preflight .step { background: rgba(32, 24, 52, .85); color: #ece6ff; box-shadow: 0 1px 3px rgba(0,0,0,.4), inset 0 0 0 1px rgba(160,130,250,.3); }
+    .preflight .step:hover { background: rgba(44, 33, 70, .95); }
+}
 
 
 /* =========================================================
@@ -937,30 +1091,7 @@ svg { display: block; }
 
 @media (max-width: 720px) {
 
-    .sidebar { padding: 12px 9px 18px; gap: 14px; }
-
-    /* just the round badge; there is no room for the name */
-    .brand { justify-content: center; padding: 8px; }
-    .brand-text { display: none; }
-
-    /* full-width labeled buttons, stacked, so they are easy to see and tap */
-    .nav { flex-direction: column; gap: 8px; }
-    .nav-btn {
-        width: 100%;
-        height: 46px;
-        justify-content: flex-start;
-        gap: 10px;
-        padding: 0 12px;
-        border-radius: 10px;
-        font-size: 14px;
-    }
-    .nav-btn::before { width: 15px; height: 15px; }
-    .nav-btn::after { content: attr(title); }
-
     .board { padding: 8px 5px 9px; border-width: 4px; }
-
-    .side-links a { padding: 9px 1px; font-size: 12px; }
-    .side-links a::after { display: none; }
 
     .stack {
         --pin: 14px;
@@ -975,81 +1106,16 @@ svg { display: block; }
 
     .links { padding: 14px 14px 22px; }
     .row { min-height: 46px; padding: 11px 12px; font-size: 14px; }
+    .preflight-wrap { padding: 14px 16px 2px; }
 
     .map .note { left: 14px; font-size: 9px; letter-spacing: .1em; }
 }
 
 
-/* =========================================================
-   VERY NARROW (400px or less): the sidebar becomes the first
-   block and the page scrolls as one
-   ========================================================= */
-
 @media (max-width: 400px) {
-
-    .app { display: block; height: auto; }
-
-    .sidebar {
-        width: 100%;
-        min-width: 0;
-        height: auto;
-        overflow: visible;
-
-        padding: 14px 14px 20px;
-        gap: 14px;
-
-        border-right: none;
-        border-bottom: 1px solid #08090b;
-        box-shadow: inset 0 -3px 4px rgba(0, 0, 0, .45), 0 10px 24px rgba(0, 0, 0, .4);
-    }
-
-    .content {
-        height: auto;
-        overflow: visible;
-    }
-
-    .brand { justify-content: flex-start; padding: 10px; }
-    .brand-text { display: block; }
-
-    /* a slim nav bar pinned to the top of the screen, always reachable */
-    body { padding-top: 52px; }
-
-    .nav {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        z-index: 50;
-
-        flex-direction: row;
-        gap: 8px;
-        padding: 7px 10px;
-
-        background: linear-gradient(180deg, #262a31 0%, #15171c 100%);
-        border-bottom: 1px solid #08090b;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, .45);
-    }
-    .nav-btn {
-        flex: 1;
-        height: 38px;
-        justify-content: center;
-        padding: 0;
-        gap: 7px;
-        border-radius: 9px;
-        font-size: 13px;
-    }
-    .nav-btn::before { width: 13px; height: 13px; }
-    .nav-btn::after { content: attr(title); }
-    .nav-btn.active { transform: none; }
 
     .board { padding: 12px 10px 14px; }
     .flip { --cap: 40px; }
-
-    .side-links a { font-size: 13px; padding: 10px 2px; }
-    .side-links a::after { display: block; }
-
-    /* The animated radar is heavy on mobile data, so it stays hidden */
-    .radar-block { display: none; }
 
     .stack {
         --pin: 12px;
@@ -1066,6 +1132,7 @@ svg { display: block; }
 
     .map .note { left: 16px; font-size: 10px; letter-spacing: .14em; }
 }
+
 
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
@@ -1121,16 +1188,11 @@ svg { display: block; }
 
 <div class="app">
 
-    <aside class="sidebar">
+    <aside class="rail">
 
-        <div class="brand">
-            <span class="logo" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
-            </span>
-            <span class="brand-text">
-                Pilot<b>Docket</b>.com
-            </span>
-        </div>
+        <button class="rail-toggle" id="railToggle" type="button" aria-expanded="false" aria-label="Open panel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
 
         <nav class="nav" aria-label="Sections">
             <a class="nav-btn fly" href="#flight" data-i="0" aria-label="Flight" title="Flight"></a>
@@ -1138,7 +1200,22 @@ svg { display: block; }
             <a class="nav-btn life" href="#life" data-i="2" aria-label="Life" title="Life"></a>
         </nav>
 
-        <section class="board" id="board" aria-label="Clocks"></section>
+        <a class="rail-pfc" href="https://pilot.fedex.com/" target="_blank" rel="noopener noreferrer" title="PFC - pilot.fedex.com">PFC</a>
+
+    </aside>
+
+    <aside class="sidebar" id="sidebar">
+
+        <a class="brand" href="https://pilot.fedex.com/" target="_blank" rel="noopener noreferrer" title="PFC - pilot.fedex.com">
+            <span class="logo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+            </span>
+            <span class="brand-text">
+                Pilot<b>Docket</b>.com
+            </span>
+        </a>
+
+        <nav class="board" id="board" aria-label="Clocks"></nav>
 
         <section>
             <div class="side-label">Crew</div>
@@ -1146,7 +1223,7 @@ svg { display: block; }
         </section>
 
         <section class="radar-block" aria-label="Weather radar">
-            <div class="radar-title">U.S. Weather Radar</div>
+            <div class="radar-title">U.S. National Radar</div>
             <a class="window" href="https://radar.weather.gov/" target="_blank" rel="noopener noreferrer" title="Open NWS Radar">
                 <span class="pane">
                     <img id="radarSnapshot" src="https://radar.weather.gov/ridge/standard/CONUS-opaque_loop.gif" alt="NWS national radar loop">
@@ -1156,6 +1233,7 @@ svg { display: block; }
 
     </aside>
 
+    <div class="scrim" id="scrim"></div>
 
     <main class="content" id="content">
 
@@ -1174,6 +1252,10 @@ svg { display: block; }
                         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
                     </span>
                     <h2>Flight</h2>
+                </div>
+                <div class="preflight-wrap">
+                    <div class="flow-label">Preflight</div>
+                    <div class="preflight" id="preflightFlow"></div>
                 </div>
                 <div class="links" id="flightLinks"></div>
             </section>
@@ -1238,18 +1320,22 @@ const LINKS = {
         { name: "PFC",                    url: "https://pilot.fedex.com/" }
     ],
 
+    preflight: [
+        { name: "Trip Check-In",   url: "https://pilot.fedex.com/vips-bin/vipscgi?webckn" },
+        { name: "FCIFs",           url: "https://pilot.fedex.com/crewnav/fcif/" },
+        { name: "NOTAMs",          url: "https://pilot.fedex.com/fotc/fpc/airportbrief/airportBrief.jsf" },
+        { name: "Weather",         url: "https://pilot.fedex.com/weather/wbr" },
+        { name: "Flight Releases", url: "https://pilot.fedex.com/fpsweb/appReleaseByCrew.jsp" },
+        { name: "Gate Sheet",      url: "https://gatesheet.aod.fedex.com/gatesheet/" }
+    ],
+
     flight: [
         { name: "Next Activity",       url: "https://pilot.fedex.com/vips-bin/vipscgi?webnxt?" },
-        { name: "Trip Check-In",       url: "https://pilot.fedex.com/vips-bin/vipscgi?webckn" },
         { name: "CrewNav Sleep Room",  url: "https://pilot.fedex.com/crewnav/sleep-room/home/checkin" },
         { name: "Airport Briefs",      url: "https://pilot.fedex.com/fotc/fpc/airportbrief/airportBrief.jsf" },
-        { name: "Flight Releases",     url: "https://pilot.fedex.com/fpsweb/appReleaseByCrew.jsp" },
-        { name: "GateSheet",           url: "https://gatesheet.aod.fedex.com/gatesheet/" },
         { name: "Jumpseat",            url: "https://pilot.fedex.com/freebird/#/flights/book" },
         { name: "Flight Planning Center", url: "https://pilot.fedex.com/fotc/fpc/airportbrief/airportBrief.jsf" },
-        { name: "FCIFs",               url: "https://pilot.fedex.com/crewnav/fcif/" },
         { name: "Int Meal Selection",  url: "https://pilot.fedex.com/meal-selection/" },
-        { name: "Weather Briefing",    url: "https://pilot.fedex.com/weather/wbr" },
         { name: "Surface Analysis",    url: "https://pilot.fedex.com/weather/dynamic_product_category/loop?aoi=CON&description=Current+Weather&name=Surface+Fronts%2FMSLP+Analysis" },
         { name: "Flight Safety",       url: "https://myfedex.sharepoint.com/sites/FlightSafety" }
     ],
@@ -1303,6 +1389,7 @@ function renderLinks(containerId, items, className) {
 
 renderLinks("quickLinks",    LINKS.quick);
 renderLinks("flightLinks",   LINKS.flight,   "row");
+renderLinks("preflightFlow", LINKS.preflight, "step");
 renderLinks("layoverLinks",  LINKS.layover,  "row");
 renderLinks("lifeLinks",     LINKS.life,     "row");
 
@@ -1599,20 +1686,8 @@ function goToSheet(index) {
 
     const behavior = REDUCED_MOTION ? "auto" : "smooth";
 
-    if (isMobile()) {
-
-        const stackTop = stack.getBoundingClientRect().top + window.scrollY;
-        const navEl = document.querySelector(".nav");
-        const navH = (navEl && getComputedStyle(navEl).position === "fixed")
-            ? navEl.getBoundingClientRect().height + 8
-            : 0;
-
-        window.scrollTo({ top: stackTop + pad + above - pin - navH, behavior });
-
-    } else {
-
-        content.scrollTo({ top: stack.offsetTop + pad + above - pin, behavior });
-    }
+    content.scrollTo({ top: stack.offsetTop + pad + above - pin, behavior });
+    updateStack();
 }
 
 navButtons.forEach((btn, i) => {
@@ -1812,20 +1887,26 @@ function glide(sheet, vx, vy, lim) {
 
 content.addEventListener("pointerdown", e => {
 
-    if (!canDrag() || !e.isPrimary) return;
-    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (!e.isPrimary) return;
 
-    const sheet = sheetAt(e.clientX, e.clientY);
+    const sheet = sheetAt(e.clientX, e.clientY) ||
+                  (e.target.closest ? e.target.closest(".sheet") : null);
+
+    // Any interaction with a sheet brings it to the front at once, on every screen size
+    const wasGliding = sheet ? !!sheet._glide : false;
+    if (sheet) {
+        stopGlide(sheet);
+        raiseSheet(sheet);
+        updateStack();
+        sheet.classList.remove("settling");
+    }
+
+    if (!canDrag() || (e.pointerType === "mouse" && e.button !== 0)) return;
 
     if (!sheet) {                            // bare desk: a drag here scrolls the stage
         scrollPan = { id: e.pointerId, y: e.clientY, top: content.scrollTop };
         return;
     }
-
-    const wasGliding = !!sheet._glide;
-    stopGlide(sheet);
-    raiseSheet(sheet);                       // touching a sheet brings it to the front at once
-    sheet.classList.remove("settling");
 
     drag = {
         sheet,
@@ -1924,6 +2005,27 @@ content.addEventListener("dragstart", e => e.preventDefault());
 content.addEventListener("click", e => {
     if (swallowClick) { e.preventDefault(); e.stopPropagation(); }
 }, true);
+
+
+/* =========================================================
+   SIDEBAR CURTAIN: the grey panel slides out; the rail stays
+   ========================================================= */
+(function () {
+    const app = document.querySelector(".app");
+    const toggle = document.getElementById("railToggle");
+    const scrim = document.getElementById("scrim");
+    if (!app || !toggle) return;
+
+    function setPanel(open) {
+        app.classList.toggle("panel-open", open);
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+        toggle.setAttribute("aria-label", open ? "Close panel" : "Open panel");
+    }
+
+    toggle.addEventListener("click", () => setPanel(!app.classList.contains("panel-open")));
+    if (scrim) scrim.addEventListener("click", () => setPanel(false));
+    document.addEventListener("keydown", e => { if (e.key === "Escape") setPanel(false); });
+})();
 
 /* Below iPad width: no dragging — lay every sheet back in its pile */
 window.addEventListener("resize", () => {
