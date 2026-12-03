@@ -1184,13 +1184,14 @@
                 const localX = dx * cosNR - dy * sinNR;
                 const localY = dx * sinNR + dy * cosNR;
 
-                // Forgiving inner core radius (72% of visual radius)
-                const coreRx = c.rx * 0.72;
-                const coreRy = c.ry * 0.72;
+                // Fatal only when the fuselage buries into the dense core of the cloud,
+                // not when a wingtip clips the soft outer vapor
+                const coreRx = c.rx * 0.42;
+                const coreRy = c.ry * 0.42;
 
                 // 1. Fatal Fuselage & Inner Engine Core check
-                const normFuseX = localX / (coreRx + 16);
-                const normFuseY = localY / (coreRy + 14);
+                const normFuseX = localX / (coreRx + 6);
+                const normFuseY = localY / (coreRy + 6);
                 if (normFuseX * normFuseX + normFuseY * normFuseY < 1.0) {
                     gameState = STATE.WHITEOUT;
                     whiteoutTimer = 0;
