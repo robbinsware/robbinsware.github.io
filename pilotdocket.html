@@ -1011,18 +1011,34 @@ svg { display: block; }
     .brand { justify-content: flex-start; padding: 10px; }
     .brand-text { display: block; }
 
-    /* three big labeled buttons across the top block */
-    .nav { flex-direction: row; gap: 10px; }
+    /* a slim nav bar pinned to the top of the screen, always reachable */
+    body { padding-top: 52px; }
+
+    .nav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 50;
+
+        flex-direction: row;
+        gap: 8px;
+        padding: 7px 10px;
+
+        background: linear-gradient(180deg, #262a31 0%, #15171c 100%);
+        border-bottom: 1px solid #08090b;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, .45);
+    }
     .nav-btn {
         flex: 1;
-        height: 54px;
+        height: 38px;
         justify-content: center;
         padding: 0;
-        gap: 9px;
-        border-radius: 12px;
-        font-size: 15px;
+        gap: 7px;
+        border-radius: 9px;
+        font-size: 13px;
     }
-    .nav-btn::before { width: 16px; height: 16px; }
+    .nav-btn::before { width: 13px; height: 13px; }
     .nav-btn::after { content: attr(title); }
     .nav-btn.active { transform: none; }
 
@@ -1578,8 +1594,12 @@ function goToSheet(index) {
     if (isMobile()) {
 
         const stackTop = stack.getBoundingClientRect().top + window.scrollY;
+        const navEl = document.querySelector(".nav");
+        const navH = (navEl && getComputedStyle(navEl).position === "fixed")
+            ? navEl.getBoundingClientRect().height + 8
+            : 0;
 
-        window.scrollTo({ top: stackTop + pad + above - pin, behavior });
+        window.scrollTo({ top: stackTop + pad + above - pin - navH, behavior });
 
     } else {
 
