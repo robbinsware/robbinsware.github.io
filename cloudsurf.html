@@ -1512,6 +1512,25 @@
         const baseAlpha = 0.48 * horizonFade * nearFade;
         if (baseAlpha <= 0.01) return;
 
+        // A soft, mostly white dense core drawn first, so the translucent billows
+        // settle over it: no hard disc, it just reads as thicker vapor in the middle
+        const crx = cloud.rx * centerProj.scale * 0.66;
+        const cry = cloud.ry * centerProj.scale * 0.66;
+        ctx.save();
+        ctx.globalAlpha = Math.min(0.8, baseAlpha * 1.5);
+        const coreGrad = ctx.createRadialGradient(
+            centerProj.x - crx * 0.15, centerProj.y - cry * 0.25, crx * 0.05,
+            centerProj.x, centerProj.y, Math.max(crx, cry)
+        );
+        coreGrad.addColorStop(0,    'rgba(255, 253, 248, 0.95)');
+        coreGrad.addColorStop(0.5,  'rgba(255, 244, 230, 0.5)');
+        coreGrad.addColorStop(1,    'rgba(255, 236, 216, 0)');
+        ctx.fillStyle = coreGrad;
+        ctx.beginPath();
+        ctx.ellipse(centerProj.x, centerProj.y, crx, cry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
         ctx.save();
         ctx.globalAlpha = baseAlpha;
 
@@ -1549,25 +1568,6 @@
             ctx.fill();
         }
 
-        ctx.restore();
-
-        // Denser, more opaque heart so the solid (collision) core reads clearly
-        const coreAlpha = Math.min(0.97, baseAlpha * 1.95);
-        const crx = cloud.rx * centerProj.scale * 0.5;
-        const cry = cloud.ry * centerProj.scale * 0.5;
-        ctx.save();
-        ctx.globalAlpha = coreAlpha;
-        const coreGrad = ctx.createRadialGradient(
-            centerProj.x - crx * 0.18, centerProj.y - cry * 0.28, crx * 0.08,
-            centerProj.x, centerProj.y, Math.max(crx, cry)
-        );
-        coreGrad.addColorStop(0, 'rgba(255, 250, 241, 0.98)');
-        coreGrad.addColorStop(0.55, 'rgba(255, 233, 206, 0.92)');
-        coreGrad.addColorStop(1, 'rgba(240, 206, 192, 0)');
-        ctx.fillStyle = coreGrad;
-        ctx.beginPath();
-        ctx.ellipse(centerProj.x, centerProj.y, crx, cry, 0, 0, Math.PI * 2);
-        ctx.fill();
         ctx.restore();
     }
 
