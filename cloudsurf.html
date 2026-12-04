@@ -1130,7 +1130,7 @@
         } else if (tilt.enabled && (Math.abs(tilt.inputX) > 0 || Math.abs(tilt.inputY) > 0)) {
             if (tiltSwap) {
                 moveX = tilt.inputY;
-                moveY = tilt.inputX;
+                moveY = -tilt.inputX;   // iPad landscape: vertical was inverted
             } else {
                 moveX = tilt.inputX;
                 moveY = tilt.inputY;

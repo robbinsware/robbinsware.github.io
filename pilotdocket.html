@@ -648,75 +648,58 @@ svg { display: block; }
 .window:hover img { transform: scale(1.05); }
 
 
-/* ---- preflight vertical flow on the Flight sheet ---- */
-.preflight-wrap { padding: 16px 20px 2px; }
-
+/* ---- preflight column on the Flight sheet (plain list, slightly larger) ---- */
 .flow-label {
-    margin-bottom: 12px;
+    margin-bottom: 10px;
     color: #6b4fa0;
-    font-size: 11px;
-    font-weight: 800;
+    font-size: 10px;
+    font-weight: 700;
     letter-spacing: .16em;
     text-transform: uppercase;
+    opacity: .85;
 }
 
-.preflight {
-    counter-reset: step;
+.flight-grid {
     display: flex;
     flex-direction: column;
-    gap: 22px;
+    gap: 14px;
+    align-items: stretch;
+
+    padding: 16px 20px 24px;
+    position: relative;
+    z-index: 1;
 }
+.flight-grid .links { padding: 0; }
+
+.preflight { display: flex; flex-direction: column; gap: 9px; }
 
 .preflight .step {
-    counter-increment: step;
-    position: relative;
-
     display: flex;
     align-items: center;
-    gap: 12px;
+    justify-content: space-between;
+    gap: 10px;
 
-    padding: 13px 15px;
-    border-radius: 13px;
+    min-height: 54px;
+    padding: 15px 16px;
 
-    background: rgba(255, 255, 255, .8);
-    box-shadow: 0 1px 3px rgba(40, 20, 70, .2), inset 0 0 0 1px rgba(124, 58, 237, .22);
+    border-radius: 11px;
+    background: var(--row-bg);
+    color: var(--sheet-ink);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .14);
 
-    color: #2a1a44;
     font-weight: 700;
+    font-size: 16px;
     text-decoration: none;
+
+    transition: background .15s ease, transform .15s ease, box-shadow .15s ease;
 }
-.preflight .step:hover { background: #fff; box-shadow: 0 3px 10px rgba(40,20,70,.28), inset 0 0 0 1px rgba(124,58,237,.4); }
+.preflight .step::after { content: "\2192"; flex: none; opacity: .4; }
+.preflight .step:hover { transform: translateY(-1px); box-shadow: 0 3px 8px rgba(0, 0, 0, .2); }
 
-.preflight .step::before {
-    content: counter(step);
-    flex: none;
-
-    width: 27px;
-    height: 27px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-
-    background: linear-gradient(180deg, #8b5cf6 0%, #5b21b6 100%);
-    color: #fff;
-    font-size: 13px;
-    font-weight: 800;
-    box-shadow: 0 1px 2px rgba(0,0,0,.3);
-}
-
-.preflight .step:not(:last-child)::after {
-    content: "";
-    position: absolute;
-    left: 28px;
-    bottom: -18px;
-    width: 2px;
-    height: 18px;
-    background: linear-gradient(#7c3aed, rgba(124, 58, 237, .25));
-}
-
-@media (prefers-color-scheme: dark) {
-    .preflight .step { background: rgba(32, 24, 52, .85); color: #ece6ff; box-shadow: 0 1px 3px rgba(0,0,0,.4), inset 0 0 0 1px rgba(160,130,250,.3); }
-    .preflight .step:hover { background: rgba(44, 33, 70, .95); }
+@media (min-width: 768px) {
+    .flight-grid { flex-direction: row; align-items: flex-start; }
+    .preflight-col { flex: 0 0 auto; width: 38%; max-width: 260px; }
+    .flight-grid .links { flex: 1 1 auto; min-width: 0; }
 }
 
 
@@ -1106,7 +1089,6 @@ svg { display: block; }
 
     .links { padding: 14px 14px 22px; }
     .row { min-height: 46px; padding: 11px 12px; font-size: 14px; }
-    .preflight-wrap { padding: 14px 16px 2px; }
 
     .map .note { left: 14px; font-size: 9px; letter-spacing: .1em; }
 }
@@ -1253,11 +1235,13 @@ svg { display: block; }
                     </span>
                     <h2>Flight</h2>
                 </div>
-                <div class="preflight-wrap">
-                    <div class="flow-label">Preflight</div>
-                    <div class="preflight" id="preflightFlow"></div>
+                <div class="flight-grid">
+                    <div class="preflight-col">
+                        <div class="flow-label">Preflight</div>
+                        <div class="preflight" id="preflightFlow"></div>
+                    </div>
+                    <div class="links" id="flightLinks"></div>
                 </div>
-                <div class="links" id="flightLinks"></div>
             </section>
 
             <section class="sheet" id="layover" data-tone="layover" data-mark="LAYOVER" style="--i:1">
@@ -1337,7 +1321,9 @@ const LINKS = {
         { name: "Flight Planning Center", url: "https://pilot.fedex.com/fotc/fpc/airportbrief/airportBrief.jsf" },
         { name: "Int Meal Selection",  url: "https://pilot.fedex.com/meal-selection/" },
         { name: "Surface Analysis",    url: "https://pilot.fedex.com/weather/dynamic_product_category/loop?aoi=CON&description=Current+Weather&name=Surface+Fronts%2FMSLP+Analysis" },
-        { name: "Flight Safety",       url: "https://myfedex.sharepoint.com/sites/FlightSafety" }
+        { name: "Flight Safety",       url: "https://myfedex.sharepoint.com/sites/FlightSafety" },
+        { name: "Ramp Contacts",       url: "https://pilot.fedex.com/m/general-info/ramp-contacts/index.shtml" },
+        { name: "Trip Codes",          url: "https://pilot.fedex.com/m/general-info/trip-codes.shtml" }
     ],
 
     layover: [
@@ -1355,7 +1341,14 @@ const LINKS = {
         { name: "View Trips",      url: "https://pilot.fedex.com/pilots/pilot/viewTrips.jsf" },
         { name: "Training",        url: "https://pilot.fedex.com/fotc/static/training/trainingHome.shtml" },
         { name: "767 Training",    url: "https://pilot.fedex.com/fotc/static/training/b767/training_resources/index.shtml" },
-        { name: "Sick Call",       url: "https://pilot.fedex.com/vips-bin/vipscgi?websck" }
+        { name: "Sick Call",       url: "https://pilot.fedex.com/vips-bin/vipscgi?websck" },
+        { name: "Get Help",        url: "https://pilot.fedex.com/por/getHelp" },
+        { name: "Status Reports",  url: "https://pilot.fedex.com/fox/pilot/statusReports.jsf" },
+        { name: "Bid Packs",       url: "https://pilot.fedex.com/m/bidpacks/" },
+        { name: "Pilot Admin Center", url: "https://pilot.fedex.com/m/departments/flight-operations-support/pilot-administration-center/" },
+        { name: "ADP",             url: "https://my.adp.com/static/redbox/?#/dashboard/main" },
+        { name: "Acrobid",         url: "https://www.acrobid.com/#/" },
+        { name: "FxCal",           url: "https://fxpilot.info/fxcal/FxCal/FxCal.html" }
     ]
 };
 
@@ -1716,7 +1709,7 @@ navButtons.forEach((btn, i) => {
     function openArcade() {
         if (arcade.querySelector("iframe")) return;         // already open
         const frame = document.createElement("iframe");
-        frame.src = "cloudsurf.html?v=7";
+        frame.src = "cloudsurf.html?v=8";
         frame.allow = "accelerometer; gyroscope; fullscreen; autoplay";
         arcade.insertBefore(frame, closeBtn);
         arcade.classList.add("open");
