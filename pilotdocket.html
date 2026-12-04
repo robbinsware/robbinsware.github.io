@@ -1716,7 +1716,7 @@ navButtons.forEach((btn, i) => {
     function openArcade() {
         if (arcade.querySelector("iframe")) return;         // already open
         const frame = document.createElement("iframe");
-        frame.src = "cloudsurf.html?v=6";
+        frame.src = "cloudsurf.html?v=7";
         frame.allow = "accelerometer; gyroscope; fullscreen; autoplay";
         arcade.insertBefore(frame, closeBtn);
         arcade.classList.add("open");

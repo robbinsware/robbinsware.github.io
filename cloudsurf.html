@@ -346,6 +346,10 @@
         </div>
 
         <div class="hud-controls">
+            <button id="axis-btn" class="hud-pill-btn" aria-label="Swap tilt axes">
+                <span>⤢</span>
+                <span id="axis-text">AXES</span>
+            </button>
             <button id="tilt-btn" class="hud-pill-btn hidden" aria-label="Toggle or Recalibrate Tilt">
                 <span id="tilt-icon">📱</span>
                 <span id="tilt-text">TILT ON</span>
@@ -446,6 +450,15 @@
     const muteText = document.getElementById('mute-text');
     const tiltBtn = document.getElementById('tilt-btn');
     const tiltText = document.getElementById('tilt-text');
+    const axisBtn = document.getElementById('axis-btn');
+
+    // Tilt axes: some devices/orientations report them crossed. Default to swapped
+    // (matches iPad landscape here); the AXES button flips it and remembers the choice.
+    let tiltSwap;
+    try {
+        const _ts = localStorage.getItem('sunsetTiltSwap');
+        tiltSwap = (_ts === null) ? true : (_ts === '1');
+    } catch (e) { tiltSwap = true; }
 
     const finalScoreEl = document.getElementById('final-score');
     const finalHighEl = document.getElementById('final-high');
@@ -626,6 +639,21 @@
         muteIcon.textContent = AudioEngine.muted ? '🔇' : '🔊';
         muteText.textContent = AudioEngine.muted ? 'SFX OFF' : 'SFX ON';
     });
+
+    function updateAxisBtn() {
+        if (!axisBtn) return;
+        axisBtn.classList.toggle('active', tiltSwap);
+        const el = document.getElementById('axis-text');
+        if (el) el.textContent = tiltSwap ? 'AXES ⇄' : 'AXES';
+    }
+    if (axisBtn) {
+        axisBtn.addEventListener('click', () => {
+            tiltSwap = !tiltSwap;
+            try { localStorage.setItem('sunsetTiltSwap', tiltSwap ? '1' : '0'); } catch (e) {}
+            updateAxisBtn();
+        });
+        updateAxisBtn();
+    }
 
     // =========================================================================
     // CONSTANTS & GAME STATE
@@ -1100,8 +1128,13 @@
             moveX = pointer.dx;
             moveY = -pointer.dy; // Dragging down pulls yoke back (up)
         } else if (tilt.enabled && (Math.abs(tilt.inputX) > 0 || Math.abs(tilt.inputY) > 0)) {
-            moveX = tilt.inputX;   // side-to-side tilt steers left/right
-            moveY = tilt.inputY;   // nose up/down climbs/descends
+            if (tiltSwap) {
+                moveX = tilt.inputY;
+                moveY = tilt.inputX;
+            } else {
+                moveX = tilt.inputX;
+                moveY = tilt.inputY;
+            }
         }
 
         // Smooth aircraft inertia & banking physics
