@@ -1501,6 +1501,7 @@ svg { display: block; }
                 <label><input type="checkbox" id="hc_rwy" checked><span class="hl-sw" style="background:#cdb8ff"></span>Runways / Approach</label>
             </div>
             <input type="text" id="hlTerms" placeholder="extra words to highlight (comma-separated, yellow)">
+            <label class="hl-sum"><input type="checkbox" id="hlSummary" checked> Add a leg summary page at the front</label>
             <button type="button" id="hlRun">Highlight &amp; Download</button>
         </div>
         <div id="hlStatus"></div>
@@ -2325,6 +2326,210 @@ content.addEventListener("click", e => {
         { id: "hc_rwy",   color: [0.81, 0.72, 1.00], words: ["RWY", "RUNWAY", "APPROACH", "ILS", "RNAV", "VISUAL", "SID", "STAR", "TRANS", "DEPARTURE PROC"] }
     ];
 
+    /* ---------- release parsing + summary page ---------- */
+    async function extractLines(doc) {
+        const lines = [];
+        for (let pn = 1; pn <= doc.numPages; pn++) {
+            const page = await doc.getPage(pn);
+            const vp = page.getViewport({ scale: 1 });
+            const tc = await page.getTextContent();
+            const rows = {};
+            for (const it of tc.items) {
+                if (!it.str) continue;
+                const m = window.pdfjsLib.Util.transform(vp.transform, it.transform);
+                const y = Math.round(m[5] / 2) * 2;
+                (rows[y] = rows[y] || []).push([m[4], it.str]);
+            }
+            Object.keys(rows).map(Number).sort((a, b) => a - b).forEach(y => {
+                const s = rows[y].sort((a, b) => a[0] - b[0]).map(p => p[1]).join(" ").replace(/\s+/g, " ").trim();
+                if (s) lines.push(s);
+            });
+        }
+        return lines;
+    }
+
+    function parseRelease(lines) {
+        const full = lines.join("\n");
+        const d = {};
+        let m = full.match(/FLIGHTPLAN.*?(\d\d)\/(\d\d)\/(\d\d)/);
+        d.date = m ? new Date(Date.UTC(2000 + (+m[3]), (+m[1]) - 1, +m[2])) : new Date();
+        m = full.match(/(FDX\w+)\s+(\d+)\s+([A-Z]{4})\s+([A-Z]{4})\s+(.*)/);
+        if (!m) return null;
+        d.cs = m[1]; d.dep = m[3]; d.dest = m[4];
+        const toks = m[5].trim().split(/\s+/);
+        let i = 0;
+        if (/^[A-Z]{4}$/.test(toks[0]) && !/^B7/.test(toks[0])) { d.altn = toks[0]; i = 1; }
+        d.equip = toks[i]; d.acft = toks[i + 1];
+        m = full.match(/CR\s+(\d{4})\/(\d{4})/); if (m) { d.out = m[1]; d.off = m[2]; }
+        m = full.match(/ON\/IN[\s\S]{0,40}?(\d{4})\/(\d{4})/); if (m) { d.on = m[1]; d.in = m[2]; }
+        const num = re => { const x = full.match(re); return x ? +x[1] : null; };
+        d.tkof = num(/-TKOF-\s+[\d:]+\s+(\d+)/);
+        d.fod = num(/FOD\s+[\d:]+\s+(\d+)/);
+        d.burn = num(/\nDEST\s+[\d:]+\s+(\d+)/);
+        m = full.match(/\nDEST\s+(\d\d:\d\d)/); d.ete = m ? m[1] : null;
+        m = full.match(/N0\d+F(\d{3})/); d.fl = m ? m[1] : null;
+        m = full.match(new RegExp("N0\\d+F\\d{3}\\s+([\\s\\S]*?)\\s*\\n-" + d.dest));
+        if (m) { const r = m[1].replace(/\n/g, " ").trim().split(/\s+/); d.sid = r[0]; d.star = r[r.length - 1]; }
+        d.rwys = {};
+        const rre = /([A-Z]{4}), N\w+FE,[\s\S]*?RWY\s+([0-9]{1,2}[LRC]?)/g; let rm;
+        while ((rm = rre.exec(full))) { if (!(rm[1] in d.rwys)) d.rwys[rm[1]] = rm[2]; }
+        d.tz = {};
+        const tre = /([A-Z]{4}):\w{3} - UTC([-+]\d+)\(([-+]?\d+)D?T?\)/g; let tm;
+        while ((tm = tre.exec(full))) d.tz[tm[1]] = [+tm[2], +tm[3]];
+        const coords = [];
+        for (let j = 0; j < lines.length - 1; j++) {
+            const a = lines[j].match(/^([NS])\s?(\d{2})\s(\d{2}\.\d)/);
+            const b = lines[j + 1].match(/^([EW])(\d{3})\s(\d{2}\.\d)/);
+            if (a && b) {
+                coords.push([(+a[2] + (+a[3]) / 60) * (a[1] === "S" ? -1 : 1),
+                             (+b[2] + (+b[3]) / 60) * (b[1] === "W" ? -1 : 1)]);
+            }
+        }
+        if (coords.length) { d.depc = coords[0]; d.destc = coords[coords.length - 1]; }
+        return d;
+    }
+
+    function usDst(date) {
+        const y = date.getUTCFullYear();
+        const mar = new Date(Date.UTC(y, 2, 1)); mar.setUTCDate(1 + ((7 - mar.getUTCDay()) % 7) + 7);
+        const nov = new Date(Date.UTC(y, 10, 1)); nov.setUTCDate(1 + ((7 - nov.getUTCDay()) % 7));
+        return date >= mar && date < nov;
+    }
+    function offsetFor(d, code) {
+        const z = d.tz[code]; if (!z) return 0;
+        return usDst(d.date) ? z[1] : z[0];
+    }
+    function zToLocal(hhmm, d, code) {
+        if (!hhmm) return "----";
+        const tot = (((+hhmm.slice(0, 2)) * 60 + (+hhmm.slice(2)) + offsetFor(d, code) * 60) % 1440 + 1440) % 1440;
+        return String(Math.floor(tot / 60)).padStart(2, "0") + String(tot % 60).padStart(2, "0");
+    }
+    function minToHHMM(t) {
+        t = ((Math.round(t) % 1440) + 1440) % 1440;
+        return String(Math.floor(t / 60)).padStart(2, "0") + String(t % 60).padStart(2, "0");
+    }
+
+    /* NOAA sunrise/sunset -> UTC minutes (or null for polar day/night) */
+    function sunTimesUTC(lat, lon, date) {
+        const N = Math.floor((Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) - Date.UTC(date.getUTCFullYear(), 0, 0)) / 86400000);
+        const rad = Math.PI / 180, deg = 180 / Math.PI, lngHour = lon / 15;
+        function calc(rising) {
+            const t = N + ((rising ? 6 : 18) - lngHour) / 24;
+            const M = 0.9856 * t - 3.289;
+            let L = (M + 1.916 * Math.sin(M * rad) + 0.020 * Math.sin(2 * M * rad) + 282.634) % 360; if (L < 0) L += 360;
+            let RA = (Math.atan(0.91764 * Math.tan(L * rad)) * deg) % 360; if (RA < 0) RA += 360;
+            RA += (Math.floor(L / 90) * 90) - (Math.floor(RA / 90) * 90); RA /= 15;
+            const sinDec = 0.39782 * Math.sin(L * rad), cosDec = Math.cos(Math.asin(sinDec));
+            const cosH = (Math.cos(90.833 * rad) - sinDec * Math.sin(lat * rad)) / (cosDec * Math.cos(lat * rad));
+            if (cosH > 1 || cosH < -1) return null;
+            const H = (rising ? 360 - Math.acos(cosH) * deg : Math.acos(cosH) * deg) / 15;
+            const T = H + RA - 0.06571 * t - 6.622;
+            return (((T - lngHour) % 24 + 24) % 24) * 60;
+        }
+        return [calc(true), calc(false)];
+    }
+    /* solar elevation (deg) at a lat/lon and UTC minutes, for the day/night bar */
+    function solarElev(lat, lon, date, minUTC) {
+        const rad = Math.PI / 180;
+        const N = Math.floor((Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) - Date.UTC(date.getUTCFullYear(), 0, 0)) / 86400000);
+        const hr = minUTC / 60;
+        const g = 2 * Math.PI / 365 * (N - 1 + (hr - 12) / 24);
+        const eqt = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+        const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+        const tst = (minUTC + eqt + 4 * lon) % 1440;
+        const ha = (tst / 4) - 180;
+        const cosZ = Math.sin(lat * rad) * Math.sin(decl) + Math.cos(lat * rad) * Math.cos(decl) * Math.cos(ha * rad);
+        return 90 - Math.acos(Math.max(-1, Math.min(1, cosZ))) / rad;
+    }
+
+    async function renderSummary(outDoc, d) {
+        const SF = window.PDFLib.StandardFonts, rgb = window.PDFLib.rgb;
+        const helv = await outDoc.embedFont(SF.Helvetica);
+        const bold = await outDoc.embedFont(SF.HelveticaBold);
+        const W = 612, H = 792, pg = outDoc.insertPage(0, [W, H]);
+        const navy = rgb(0.12, 0.16, 0.36), gold = rgb(0.72, 0.56, 0.12), ink = rgb(0.12, 0.12, 0.16), gray = rgb(0.45, 0.45, 0.5);
+        const T = (s, x, y, sz, f, c) => pg.drawText(String(s == null ? "—" : s), { x, y, size: sz, font: f || helv, color: c || ink });
+        const C = (s, cx, y, sz, f, c) => { s = String(s == null ? "—" : s); T(s, cx - (f || helv).widthOfTextAtSize(s, sz) / 2, y, sz, f, c); };
+        const R = (s, rx, y, sz, f, c) => { s = String(s == null ? "—" : s); T(s, rx - (f || helv).widthOfTextAtSize(s, sz), y, sz, f, c); };
+
+        const MO = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+        const dateStr = String(d.date.getUTCDate()).padStart(2, "0") + " " + MO[d.date.getUTCMonth()] + " " + d.date.getUTCFullYear();
+        const fuel = v => v == null ? "—" : (v / 1000).toFixed(1);
+
+        C("PILOTDOCKET  \u00b7  LEG SUMMARY", W / 2, 752, 9, helv, gray);
+        // call sign box
+        const bw = 210, bx = (W - bw) / 2;
+        pg.drawRectangle({ x: bx, y: 688, width: bw, height: 50, borderColor: navy, borderWidth: 2, color: rgb(0.96, 0.97, 1) });
+        C(d.cs, W / 2, 702, 27, bold, navy);
+        C(dateStr + "   \u00b7   " + (d.equip || "") + "   \u00b7   " + (d.acft || ""), W / 2, 668, 10, helv, gray);
+
+        C("LOCAL / ZULU", 150, 640, 8, bold, gray);
+        C("FUEL \u00d71000", 500, 640, 8, bold, gray);
+
+        function leg(y, code, times, proc, rwy, fuelLabel, fuelVal) {
+            // middle: airport + proc + rwy
+            T(code, 250, y, 22, bold, navy);
+            T((proc || "") + (rwy ? "    RWY " + rwy : ""), 250, y - 15, 10, helv, gray);
+            // left timing
+            let ty = y + 2;
+            for (const row of times) { T(row, 56, ty, 11, helv, ink); ty -= 15; }
+            // right fuel
+            R(fuelVal, 556, y, 15, bold, gold);
+            R(fuelLabel, 556, y - 15, 8, helv, gray);
+        }
+        leg(600, d.dep,
+            ["OUT " + zToLocal(d.out, d, d.dep) + " / " + (d.out || "----") + "z", "OFF " + zToLocal(d.off, d, d.dep) + " / " + (d.off || "----") + "z"],
+            d.sid, d.rwys[d.dep], "takeoff", fuel(d.tkof));
+        // connector
+        pg.drawLine({ start: { x: 250, y: 556 }, end: { x: 556, y: 556 }, thickness: 0.8, color: rgb(0.8, 0.8, 0.85) });
+        C("FL" + (d.fl || "---") + "    \u00b7    " + (d.ete || "--:--") + "    \u00b7    burn " + fuel(d.burn), W / 2 + 40, 544, 9, helv, gray);
+        leg(512, d.dest,
+            ["ON  " + zToLocal(d.on, d, d.dest) + " / " + (d.on || "----") + "z", "IN  " + zToLocal(d.in, d, d.dest) + " / " + (d.in || "----") + "z"],
+            d.star, d.rwys[d.dest], "over dest", fuel(d.fod));
+        if (d.altn) T("ALTERNATE  " + d.altn + (d.rwys[d.altn] ? "   RWY " + d.rwys[d.altn] : ""), 56, 462, 10, bold, ink);
+
+        // sun section
+        pg.drawLine({ start: { x: 56, y: 430 }, end: { x: 556, y: 430 }, thickness: 0.8, color: rgb(0.8, 0.8, 0.85) });
+        T("SUN  (local)", 56, 408, 10, bold, navy);
+        function sunLine(y, code, c) {
+            if (!c) { T(code + "   \u2014", 70, y, 11, helv, ink); return; }
+            const s = sunTimesUTC(c[0], c[1], d.date);
+            const rise = s[0] == null ? "----" : zToLocal(minToHHMM(s[0]), d, code);
+            const set = s[1] == null ? "----" : zToLocal(minToHHMM(s[1]), d, code);
+            T(code + "     rise " + rise + "     set " + set, 70, y, 11, helv, ink);
+        }
+        sunLine(386, d.dep, d.depc);
+        sunLine(368, d.dest, d.destc);
+
+        // day/night bar along the leg (OFF -> ON), sliding between dep and dest
+        T("DAYLIGHT ALONG THE LEG", 56, 352, 10, bold, navy);
+        const barX = 56, barW = 500, barY = 300, barH = 24;
+        if (d.depc && d.destc && d.off && d.on) {
+            let offM = (+d.off.slice(0, 2)) * 60 + (+d.off.slice(2));
+            let onM = (+d.on.slice(0, 2)) * 60 + (+d.on.slice(2)); if (onM < offM) onM += 1440;
+            const K = 100;
+            for (let s = 0; s < K; s++) {
+                const p = s / (K - 1);
+                const lat = d.depc[0] + (d.destc[0] - d.depc[0]) * p;
+                const lon = d.depc[1] + (d.destc[1] - d.depc[1]) * p;
+                const el = solarElev(lat, lon, d.date, offM + (onM - offM) * p);
+                let col;
+                if (el > 0) col = rgb(1, 0.86, 0.45);
+                else if (el > -6) col = rgb(0.95, 0.6, 0.3);
+                else if (el > -12) col = rgb(0.28, 0.3, 0.55);
+                else col = rgb(0.1, 0.12, 0.3);
+                pg.drawRectangle({ x: barX + barW * p, y: barY, width: barW / K + 0.8, height: barH, color: col });
+            }
+            pg.drawRectangle({ x: barX, y: barY, width: barW, height: barH, borderColor: rgb(0.6, 0.6, 0.65), borderWidth: 0.8 });
+            T(d.dep + "  OFF " + zToLocal(d.off, d, d.dep) + "L", barX, barY - 13, 8, helv, gray);
+            R("ON " + zToLocal(d.on, d, d.dest) + "L  " + d.dest, barX + barW, barY - 13, 8, helv, gray);
+            const key = [["day", rgb(1,0.86,0.45)], ["civil", rgb(0.95,0.6,0.3)], ["twi", rgb(0.28,0.3,0.55)], ["night", rgb(0.1,0.12,0.3)]];
+            let kx = barX;
+            for (const k of key) { pg.drawRectangle({ x: kx, y: barY - 30, width: 9, height: 9, color: k[1] }); T(k[0], kx + 12, barY - 29, 7, helv, gray); kx += 56; }
+        }
+        C("Times LOCAL / ZULU \u00b7 fuel x1000 lb \u00b7 sun & daylight estimated from release coordinates", W / 2, 60, 8, helv, gray);
+    }
+
     const PDFJS = "vendor/pdf.min.js";
     const PDFJS_WORKER = "vendor/pdf.worker.min.js";
     const PDFLIB = "vendor/pdf-lib.min.js";
@@ -2434,6 +2639,15 @@ content.addEventListener("click", e => {
                         count++;
                     }
                 }
+            }
+
+            const sumEl = document.getElementById("hlSummary");
+            if (sumEl && sumEl.checked) {
+                try {
+                    setStatus("Building summary…");
+                    const info = parseRelease(await extractLines(doc));
+                    if (info && info.cs) await renderSummary(outDoc, info);
+                } catch (e) { /* summary is best-effort; keep the highlighted file */ }
             }
 
             setStatus("Saving…");
