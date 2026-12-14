@@ -2586,6 +2586,35 @@ content.addEventListener("click", e => {
             const outDoc = await PDFDocument.load(buf.slice(0));
             const outPages = outDoc.getPages();
 
+            // Parse the release once (summary + applicable-NOTAM logic share it)
+            let info = null;
+            try { info = parseRelease(await extractLines(doc)); } catch (e) { info = null; }
+            const wantNotam = cats.some(c => c.id === "hc_notam");
+            const wantWx = cats.some(c => c.id === "hc_wx");
+
+            const MON = { JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11 };
+            let depFt = null, arrFt = null;
+            if (info && info.off && info.on && info.date) {
+                const d0 = Date.UTC(info.date.getUTCFullYear(), info.date.getUTCMonth(), info.date.getUTCDate());
+                const offMin = (+info.off.slice(0,2))*60 + (+info.off.slice(2));
+                const onMin = (+info.on.slice(0,2))*60 + (+info.on.slice(2));
+                depFt = d0 + offMin*60000;
+                arrFt = d0 + onMin*60000 + (onMin < offMin ? 86400000 : 0);
+            }
+            function notamWindow(s) {
+                let m = s.match(/(\d{10})\s*-\s*(\d{10})/);
+                if (m) {
+                    const p = x => Date.UTC(2000 + +x.slice(0,2), +x.slice(2,4)-1, +x.slice(4,6), +x.slice(6,8), +x.slice(8,10));
+                    return [p(m[1]), p(m[2])];
+                }
+                m = s.match(/(\d{2})([A-Z]{3})(\d{2})\s+(\d{4})Z\s*-\s*(\d{2})([A-Z]{3})(\d{2})\s+(\d{4})Z/);
+                if (m && MON[m[2]] != null && MON[m[6]] != null) {
+                    const p = (dd,mo,yy,hhmm) => Date.UTC(2000 + +yy, MON[mo], +dd, +hhmm.slice(0,2), +hhmm.slice(2));
+                    return [p(m[1],m[2],m[3],m[4]), p(m[5],m[6],m[7],m[8])];
+                }
+                return null;
+            }
+
             let count = 0;
             for (let pn = 1; pn <= doc.numPages; pn++) {
                 const page = await doc.getPage(pn);
@@ -2595,58 +2624,74 @@ content.addEventListener("click", e => {
                 if (!outPage) continue;
                 const H = outPage.getHeight();
 
-                for (const item of content.items) {
-                    const str = item.str || "";
-                    if (!str.trim()) continue;
+                const rowsMap = {};
+                for (const it of content.items) {
+                    if (!it.str) continue;
+                    const m = window.pdfjsLib.Util.transform(viewport.transform, it.transform);
+                    const fontH = Math.hypot(m[1], m[3]) || Math.abs(it.height) || 10;
+                    const y = Math.round(m[5] / 2) * 2;
+                    (rowsMap[y] = rowsMap[y] || []).push({ x: m[4], base: H - m[5], w: it.width || 0, fontH, str: it.str });
+                }
 
-                    const m = window.pdfjsLib.Util.transform(viewport.transform, item.transform);
-                    const fontH = Math.hypot(m[1], m[3]) || Math.abs(item.height) || 10;
-                    const xStart = m[4];
-                    const baseline = H - m[5];
-                    const perChar = (item.width || 0) / str.length;
-                    if (!perChar) continue;
+                for (const yKey of Object.keys(rowsMap)) {
+                    const items = rowsMap[yKey].sort((a, b) => a.x - b.x);
+                    const upLine = items.map(i => i.str).join(" ").replace(/\s+/g, " ").trim().toUpperCase();
 
-                    const up = str.toUpperCase();
-                    const matches = [];
-                    for (const cat of cats) {
-                        for (const w of cat.words) {
-                            let idx = up.indexOf(w);
-                            while (idx >= 0) {
-                                matches.push([idx, idx + w.length, cat.color]);
-                                idx = up.indexOf(w, idx + Math.max(1, w.length));
+                    const lineRect = col => {
+                        let minX = Infinity, maxX = -Infinity, base = 0, fh = 0;
+                        for (const it of items) { minX = Math.min(minX, it.x); maxX = Math.max(maxX, it.x + it.w); base = it.base; fh = Math.max(fh, it.fontH); }
+                        outPage.drawRectangle({ x: minX - 1, y: base - fh * 0.2, width: (maxX - minX) + 2, height: fh, color: rgb(col[0], col[1], col[2]), opacity: 0.4 });
+                        count++;
+                    };
+
+                    let lineDone = false;
+                    if (info && wantNotam && info.dep && info.dest) {
+                        const code = upLine.slice(0, 4);
+                        if ((code === info.dep || code === info.dest) &&
+                            /(\d{4}Z\s*-\s*\d{2}[A-Z]{3}\d{2})|(\d{10}\s*-\s*\d{10})/.test(upLine)) {
+                            const win = notamWindow(upLine);
+                            let col = [0.72, 0.76, 0.80];
+                            if (win) {
+                                const ft = code === info.dep ? depFt : arrFt;
+                                if (ft != null && win[0] <= ft + 900000 && win[1] >= ft - 900000) col = [0.52, 0.88, 0.52];
+                            }
+                            lineRect(col); lineDone = true;
+                        }
+                    }
+                    if (!lineDone && info && wantWx && info.dep && info.dest) {
+                        const mt = upLine.match(/^TAF(?:\s+AMD|\s+COR)?\s+([A-Z]{4})\b/);
+                        if (mt && (mt[1] === info.dep || mt[1] === info.dest)) { lineRect([0.56, 0.80, 1.0]); lineDone = true; }
+                    }
+                    if (lineDone) continue;
+
+                    for (const it of items) {
+                        const str = it.str; if (!str.trim()) continue;
+                        const perChar = it.w / str.length; if (!perChar) continue;
+                        const up = str.toUpperCase();
+                        const matches = [];
+                        for (const cat of cats) {
+                            for (const w of cat.words) {
+                                let idx = up.indexOf(w);
+                                while (idx >= 0) { matches.push([idx, idx + w.length, cat.color]); idx = up.indexOf(w, idx + Math.max(1, w.length)); }
                             }
                         }
-                    }
-                    for (const term of terms) {
-                        const tu = term.toUpperCase();
-                        let idx = up.indexOf(tu);
-                        while (idx >= 0) {
-                            matches.push([idx, idx + term.length, [1, 0.92, 0.2]]);
-                            idx = up.indexOf(tu, idx + Math.max(1, term.length));
+                        for (const term of terms) {
+                            const tu = term.toUpperCase(); let idx = up.indexOf(tu);
+                            while (idx >= 0) { matches.push([idx, idx + term.length, [1, 0.92, 0.2]]); idx = up.indexOf(tu, idx + Math.max(1, term.length)); }
                         }
-                    }
-
-                    for (let k = 0; k < matches.length; k++) {
-                        const a = matches[k][0], b = matches[k][1], col = matches[k][2];
-                        outPage.drawRectangle({
-                            x: xStart + perChar * a,
-                            y: baseline - fontH * 0.2,
-                            width: perChar * (b - a),
-                            height: fontH,
-                            color: rgb(col[0], col[1], col[2]),
-                            opacity: 0.42
-                        });
-                        count++;
+                        for (const mm of matches) {
+                            outPage.drawRectangle({ x: it.x + perChar * mm[0], y: it.base - it.fontH * 0.2, width: perChar * (mm[1] - mm[0]), height: it.fontH, color: rgb(mm[2][0], mm[2][1], mm[2][2]), opacity: 0.42 });
+                            count++;
+                        }
                     }
                 }
             }
 
             const sumEl = document.getElementById("hlSummary");
-            if (sumEl && sumEl.checked) {
+            if (sumEl && sumEl.checked && info && info.cs) {
                 try {
                     setStatus("Building summary…");
-                    const info = parseRelease(await extractLines(doc));
-                    if (info && info.cs) await renderSummary(outDoc, info);
+                    await renderSummary(outDoc, info);
                 } catch (e) { /* summary is best-effort; keep the highlighted file */ }
             }
 
