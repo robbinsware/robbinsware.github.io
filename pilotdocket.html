@@ -802,6 +802,9 @@ svg { display: block; }
 .tool-inner input[type=file] { display: block; margin-bottom: 16px; font: inherit; max-width: 100%; }
 .hl-controls { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
 .hl-controls label { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.hl-cats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+.hl-cats label { font-weight: 600; font-size: 14px; }
+.hl-sw { width: 14px; height: 14px; border-radius: 3px; flex: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
 #hlTerms { padding: 10px 12px; border: 1px solid #c9c3dd; border-radius: 9px; font: inherit; }
 #hlRun {
     align-self: flex-start;
@@ -1489,8 +1492,15 @@ svg { display: block; }
         <p>Upload a PDF, choose what to highlight, and download the marked copy. Everything runs in your browser — the file is never uploaded anywhere.</p>
         <input type="file" id="hlFile" accept="application/pdf">
         <div class="hl-controls">
-            <label><input type="checkbox" id="hlVowels"> Highlight all vowels (test)</label>
-            <input type="text" id="hlTerms" placeholder="or words/letters to highlight, comma-separated">
+            <div class="hl-cats">
+                <label><input type="checkbox" id="hc_wx" checked><span class="hl-sw" style="background:#8ecbff"></span>Weather</label>
+                <label><input type="checkbox" id="hc_notam" checked><span class="hl-sw" style="background:#ffbe57"></span>Applicable NOTAMs</label>
+                <label><input type="checkbox" id="hc_altn" checked><span class="hl-sw" style="background:#8ef0a0"></span>Alternates</label>
+                <label><input type="checkbox" id="hc_fuel" checked><span class="hl-sw" style="background:#ff9ed6"></span>Fuel</label>
+                <label><input type="checkbox" id="hc_mel" checked><span class="hl-sw" style="background:#ff8d8d"></span>MEL / CDL</label>
+                <label><input type="checkbox" id="hc_rwy" checked><span class="hl-sw" style="background:#cdb8ff"></span>Runways / Approach</label>
+            </div>
+            <input type="text" id="hlTerms" placeholder="extra words to highlight (comma-separated, yellow)">
             <button type="button" id="hlRun">Highlight &amp; Download</button>
         </div>
         <div id="hlStatus"></div>
@@ -2300,11 +2310,20 @@ content.addEventListener("click", e => {
     const overlay = document.getElementById("hl");
     const closeBtn = document.getElementById("hlClose");
     const fileEl = document.getElementById("hlFile");
-    const vowelsEl = document.getElementById("hlVowels");
     const termsEl = document.getElementById("hlTerms");
     const runBtn = document.getElementById("hlRun");
     const statusEl = document.getElementById("hlStatus");
     if (!openBtn || !overlay) return;
+
+    /* Assessment categories (keyword-based; tune once we see a real digital release). */
+    const CATS = [
+        { id: "hc_wx",    color: [0.56, 0.80, 1.00], words: ["METAR", "TAF", "SPECI", "SIGMET", "AIRMET", "PIREP", "THUNDERSTORM", "TSTM", "TURB", "ICING", "ICE", "FZRA", "LLWS", "WIND", "CEILING", "BKN", "OVC", " CB", " TS "] },
+        { id: "hc_notam", color: [1.00, 0.74, 0.34], words: ["NOTAM", "CLSD", "CLOSED", "U/S", "UNSERVICEABLE", "OUT OF SVC", "TWY", "OBST", "GPS", "RAIM", "DISPLACED"] },
+        { id: "hc_altn",  color: [0.56, 0.94, 0.63], words: ["ALTN", "ALTERNATE", "DEST ALT", "TKOF ALT", "TAKEOFF ALT", "ETP", "DRIFTDOWN"] },
+        { id: "hc_fuel",  color: [1.00, 0.62, 0.84], words: ["FUEL", "BURN", "RESERVE", "MIN FUEL", "MINIMUM FUEL", "TANKER", "EXTRA", "CONTINGENCY", "TAXI", "BLOCK", "ARRIVAL FUEL"] },
+        { id: "hc_mel",   color: [1.00, 0.55, 0.55], words: ["MEL", "CDL", "DEFER", "INOP", "PLACARD"] },
+        { id: "hc_rwy",   color: [0.81, 0.72, 1.00], words: ["RWY", "RUNWAY", "APPROACH", "ILS", "RNAV", "VISUAL", "SID", "STAR", "TRANS", "DEPARTURE PROC"] }
+    ];
 
     const PDFJS = "vendor/pdf.min.js";
     const PDFJS_WORKER = "vendor/pdf.worker.min.js";
@@ -2344,9 +2363,9 @@ content.addEventListener("click", e => {
         const file = fileEl.files && fileEl.files[0];
         if (!file) { setStatus("Choose a PDF first."); return; }
 
-        const vowels = vowelsEl.checked;
+        const cats = CATS.filter(c => { const el = document.getElementById(c.id); return el && el.checked; });
         const terms = termsEl.value.split(",").map(s => s.trim()).filter(Boolean);
-        if (!vowels && terms.length === 0) { setStatus("Tick vowels, or type something to highlight."); return; }
+        if (cats.length === 0 && terms.length === 0) { setStatus("Pick at least one category, or type a word to highlight."); return; }
 
         runBtn.disabled = true;
         try {
@@ -2382,33 +2401,35 @@ content.addEventListener("click", e => {
                     const perChar = (item.width || 0) / str.length;
                     if (!perChar) continue;
 
-                    const ranges = [];
-                    if (vowels) {
-                        for (let i = 0; i < str.length; i++) {
-                            if ("aeiouAEIOU".indexOf(str[i]) >= 0) ranges.push([i, i + 1]);
-                        }
-                    }
-                    if (terms.length) {
-                        const low = str.toLowerCase();
-                        for (const term of terms) {
-                            const tl = term.toLowerCase();
-                            let idx = low.indexOf(tl);
+                    const up = str.toUpperCase();
+                    const matches = [];
+                    for (const cat of cats) {
+                        for (const w of cat.words) {
+                            let idx = up.indexOf(w);
                             while (idx >= 0) {
-                                ranges.push([idx, idx + term.length]);
-                                idx = low.indexOf(tl, idx + Math.max(1, term.length));
+                                matches.push([idx, idx + w.length, cat.color]);
+                                idx = up.indexOf(w, idx + Math.max(1, w.length));
                             }
                         }
                     }
+                    for (const term of terms) {
+                        const tu = term.toUpperCase();
+                        let idx = up.indexOf(tu);
+                        while (idx >= 0) {
+                            matches.push([idx, idx + term.length, [1, 0.92, 0.2]]);
+                            idx = up.indexOf(tu, idx + Math.max(1, term.length));
+                        }
+                    }
 
-                    for (let k = 0; k < ranges.length; k++) {
-                        const a = ranges[k][0], b = ranges[k][1];
+                    for (let k = 0; k < matches.length; k++) {
+                        const a = matches[k][0], b = matches[k][1], col = matches[k][2];
                         outPage.drawRectangle({
                             x: xStart + perChar * a,
                             y: baseline - fontH * 0.2,
                             width: perChar * (b - a),
                             height: fontH,
-                            color: rgb(1, 0.92, 0.2),
-                            opacity: 0.45
+                            color: rgb(col[0], col[1], col[2]),
+                            opacity: 0.42
                         });
                         count++;
                     }
