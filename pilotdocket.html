@@ -2582,6 +2582,13 @@ content.addEventListener("click", e => {
             T(nd.lab, labX + 22, y + 2, isEnd ? 21 : (isCtx ? 10 : 12), (isCtx && !isEnd) ? helv : bold, isEnd ? navy : (isCtx ? gray : (isSun ? rgb(0.78, 0.5, 0.1) : ink)));
             // sub line below (SID for departure, FL/CI for T/C, etc.)
             if (nd.sub) T(nd.sub, labX + 22, y - 12, 8, helv, gray);
+            // flag a non-standard cost index by underlining it (normal is 80)
+            if (nd.lab === "TOP OF CLIMB" && d.ci && d.ci !== "80") {
+                const pre = "FL" + (d.fl || "---") + "   ·   ";
+                const x0 = labX + 22 + helv.widthOfTextAtSize(pre, 8);
+                const cw = helv.widthOfTextAtSize("CI " + d.ci, 8);
+                pg.drawRectangle({ x: x0, y: y - 14.5, width: cw, height: 1.1, color: rgb(0.85, 0.12, 0.12), opacity: 0.95 });
+            }
             // fuel on board (black), not for context sun rows
             if (!isCtx) { R(fuel(nd.fv), fuelX, y, 15, bold, ink); R(nd.fl, fuelX, y - 13, 7.5, helv, gray); }
         }
@@ -2797,15 +2804,16 @@ content.addEventListener("click", e => {
             const bytes = await outDoc.save();
             const blob = new Blob([bytes], { type: "application/pdf" });
             const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = file.name.replace(/\.pdf$/i, "") + "-highlighted.pdf";
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 15000);
+            const win = window.open(url, "_blank");          // open the highlighted release in a new tab
+            if (!win) {                                       // popup blocked -> fall back to a download
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = file.name.replace(/\.pdf$/i, "") + "-highlighted.pdf";
+                document.body.appendChild(a); a.click(); a.remove();
+            }
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
 
-            setStatus("Done — underlined " + count + " line" + (count === 1 ? "" : "s") + ". Check your downloads.");
+            setStatus("Done — underlined " + count + " line" + (count === 1 ? "" : "s") + (win ? " — opened in a new tab." : ". Check your downloads."));
         } catch (err) {
             setStatus("Sorry — couldn't process that PDF (" + (err && err.message ? err.message : err) + "). A scanned or secured PDF may have no selectable text.");
         } finally {
