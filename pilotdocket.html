@@ -2358,18 +2358,26 @@ content.addEventListener("click", e => {
         let i = 0;
         if (/^[A-Z]{4}$/.test(toks[0]) && !/^B7/.test(toks[0])) { d.altn = toks[0]; i = 1; }
         d.equip = toks[i]; d.acft = toks[i + 1];
-        d.crz = toks[i + 3];
-        const cim = (d.crz || "").match(/(\d{1,3})/); d.ci = cim ? String(+cim[1]) : null;
+        // cost index sits just before the M###/P### wind-component token on the FDX row
+        const wi = toks.findIndex(x => /^[MP]\d{3}$/.test(x));
+        d.ci = (wi > 0 && /^\d+$/.test(toks[wi - 1])) ? String(+toks[wi - 1]) : null;
         m = full.match(/CR\s+(\d{4})\/(\d{4})/); if (m) { d.out = m[1]; d.off = m[2]; }
         m = full.match(/ON\/IN[\s\S]{0,40}?(\d{4})\/(\d{4})/); if (m) { d.on = m[1]; d.in = m[2]; }
         const num = re => { const x = full.match(re); return x ? +x[1] : null; };
         d.tkof = num(/-TKOF-\s+[\d:]+\s+(\d+)/);
         d.fod = num(/FOD\s+[\d:]+\s+(\d+)/);
         d.burn = num(/\nDEST\s+[\d:]+\s+(\d+)/);
+        d.rqr = num(/-RQR-\s+[\d:]+\s+(\d+)/);
         m = full.match(/\nDEST\s+(\d\d:\d\d)/); d.ete = m ? m[1] : null;
         m = full.match(/N0\d+F(\d{3})/); d.fl = m ? m[1] : null;
         m = full.match(new RegExp("N0\\d+F\\d{3}\\s+([\\s\\S]*?)\\s*\\n-" + d.dest));
-        if (m) { const r = m[1].replace(/\n/g, " ").trim().split(/\s+/); d.sid = r[0]; d.star = r[r.length - 1]; }
+        if (m) {
+            const r = m[1].replace(/\n/g, " ").trim().split(/\s+/);
+            d.sid = r[0]; d.star = r[r.length - 1];
+            d.firstFix = (r[1] === "DCT" ? r[2] : r[1]) || null;             // first fix after the SID
+            const pen = r[r.length - 2];
+            d.lastFix = (pen === "DCT" ? r[r.length - 3] : pen) || null;      // last fix before the STAR
+        }
         d.rwys = {};
         const rre = /([A-Z]{4}), N\w+FE,[\s\S]*?RWY\s+([0-9]{1,2}[LRC]?)/g; let rm;
         while ((rm = rre.exec(full))) { if (!(rm[1] in d.rwys)) d.rwys[rm[1]] = rm[2]; }
@@ -2504,7 +2512,7 @@ content.addEventListener("click", e => {
 
         const nodes = [];
         if (offM != null)
-            nodes.push({ t: offM, lab: d.dep, sub: (d.sid ? d.sid + "   " : "") + (d.rwys[d.dep] ? "RWY " + d.rwys[d.dep] : ""), fv: startFuel, fl: "takeoff", oh: offH, note: d.out ? "out " + d.out + "z" : null });
+            nodes.push({ t: offM, lab: d.dep, sub: (d.sid ? d.sid : "") + (d.firstFix ? " · " + d.firstFix : "") + (d.rwys[d.dep] ? "    RWY " + d.rwys[d.dep] : ""), fv: startFuel, fl: "takeoff", oh: offH });
         if (offM != null && flightMin)
             nodes.push({ t: offM + climbMin, lab: "TOP OF CLIMB", sub: "FL" + (d.fl || "---") + (d.ci ? "   ·   CI " + d.ci : ""), fv: fuelTOC, fl: "at T/C", oh: offH });
         // sun crossings en route (elevation sign changes along the leg)
@@ -2527,7 +2535,7 @@ content.addEventListener("click", e => {
         if (offM != null && flightMin)
             nodes.push({ t: offM + climbMin + cruiseMin, lab: "TOP OF DESCENT", sub: "from FL" + (d.fl || "---"), fv: fuelTOD, fl: "at T/D", oh: destH });
         if (onM != null)
-            nodes.push({ t: onM, lab: d.dest, sub: (d.star ? d.star + "   " : "") + (d.rwys[d.dest] ? "RWY " + d.rwys[d.dest] : ""), fv: d.fod, fl: "over dest", oh: destH, note: d.in ? "in " + d.in + "z" : null });
+            nodes.push({ t: onM, lab: d.dest, above: (d.lastFix ? d.lastFix + " · " : "") + (d.star ? d.star : "") + (d.rwys[d.dest] ? "    RWY " + d.rwys[d.dest] : ""), fv: d.fod, fl: "over dest", oh: destH });
         // the last sun event before departure and the next one after arrival (context)
         if (d.depc && offM != null) {
             const s = sunTimesUTC(d.depc[0], d.depc[1], d.date), cand = [];
@@ -2545,37 +2553,40 @@ content.addEventListener("click", e => {
         }
         nodes.sort((a, b) => a.t - b.t);
 
-        // ---- column headers ----
-        R("LOCAL / ZULU", 236, 636, 8, bold, gray);
-        C("POINT", 340, 636, 8, bold, gray);
-        R("FUEL ×1000", 556, 636, 8, bold, gray);
+        // ---- required fuel at the top of the stack ----
+        const labX = 150, fuelX = 556;
+        pg.drawRectangle({ x: labX - 10, y: 620, width: fuelX - labX + 20, height: 28, color: rgb(0.95, 0.96, 1), borderColor: navy, borderWidth: 1 });
+        T("REQUIRED FUEL", labX, 636, 11, bold, navy);
+        T("minimum on board", labX, 625, 7, helv, gray);
+        R(fuel(d.rqr), fuelX, 630, 19, bold, ink);
+        R("×1000 lb", fuelX, 623, 7, helv, gray);
 
-        // ---- draw the timeline ----
-        const topY = 614, spineX = 244, step = 46;
+        // ---- draw the timeline (chronological, no clock times) ----
+        const topY = 596, spineX = 150, step = 46;
         const yOf = i => topY - i * step;
         const n = nodes.length;
-        if (n > 1) pg.drawLine({ start: { x: spineX, y: yOf(0) + 4 }, end: { x: spineX, y: yOf(n - 1) + 4 }, thickness: 1.4, color: rgb(0.78, 0.8, 0.86) });
+        if (n > 1) pg.drawLine({ start: { x: spineX, y: yOf(0) + 5 }, end: { x: spineX, y: yOf(n - 1) + 5 }, thickness: 1.4, color: rgb(0.78, 0.8, 0.86) });
         for (let i = 0; i < n; i++) {
             const nd = nodes[i], y = yOf(i);
             const isSun = !!nd.sun, isEnd = (nd.lab === d.dep || nd.lab === d.dest), isCtx = !!nd.ctx;
             // burn delta to next node (only between fuelled points)
             if (i < n - 1 && nd.fv != null && nodes[i + 1].fv != null) {
                 const dBurn = nd.fv - nodes[i + 1].fv;
-                R("-" + (dBurn / 1000).toFixed(1), spineX - 8, y - step + 16, 7, helv, rgb(0.6, 0.6, 0.66));
+                R("-" + (dBurn / 1000).toFixed(1), fuelX - 2, y - step + 18, 7, helv, rgb(0.6, 0.6, 0.66));
             }
             // node marker
             pg.drawCircle({ x: spineX, y: y + 7, size: isEnd ? 5 : (isCtx ? 2.4 : 3.2), color: isEnd ? navy : (isCtx ? rgb(0.62, 0.64, 0.7) : (isSun ? rgb(0.92, 0.6, 0.15) : gold)) });
-            // left: aligned time column
-            R(tline(nd.t, nd.oh), 236, y + 4, isCtx ? 9.5 : 11, isEnd ? bold : helv, isCtx ? gray : ink);
-            if (nd.note) R(nd.note, 236, y - 9, 7.5, helv, gray);
-            // center: label + sub
-            T(nd.lab, 262, y + 2, isEnd ? 17 : (isCtx ? 10 : 12), (isCtx && !isEnd) ? helv : bold, isEnd ? navy : (isCtx ? gray : (isSun ? rgb(0.78, 0.5, 0.1) : ink)));
-            if (nd.sub) T(nd.sub, 262, y - 12, 8, helv, gray);
-            // right: fuel on board (not for context sun rows)
-            if (!isCtx) { R(fuel(nd.fv), 556, y, 15, bold, gold); R(nd.fl, 556, y - 13, 7.5, helv, gray); }
+            // procedure line above the airport (STAR for arrival)
+            if (nd.above) T(nd.above, labX + 22, y + 17, 8, helv, gray);
+            // point label
+            T(nd.lab, labX + 22, y + 2, isEnd ? 21 : (isCtx ? 10 : 12), (isCtx && !isEnd) ? helv : bold, isEnd ? navy : (isCtx ? gray : (isSun ? rgb(0.78, 0.5, 0.1) : ink)));
+            // sub line below (SID for departure, FL/CI for T/C, etc.)
+            if (nd.sub) T(nd.sub, labX + 22, y - 12, 8, helv, gray);
+            // fuel on board (black), not for context sun rows
+            if (!isCtx) { R(fuel(nd.fv), fuelX, y, 15, bold, ink); R(nd.fl, fuelX, y - 13, 7.5, helv, gray); }
         }
 
-        C("Times LOCAL / ZULU · fuel x1000 lb on board · T/C, T/D, fuel & sun times estimated from the release", W / 2, 54, 7.5, helv, gray);
+        C("Fuel x1000 lb on board · T/C, T/D, en-route fuel & sun estimated from the release", W / 2, 54, 7.5, helv, gray);
     }
 
     const PDFJS = "vendor/pdf.min.js";
@@ -2728,6 +2739,26 @@ content.addEventListener("click", e => {
                     if (wantWx && info && info.dep && info.dest) {
                         const mt = upLine.match(/^TAF(?:\s+AMD|\s+COR)?\s+([A-Z]{4})\b/);
                         if (mt && (mt[1] === info.dep || mt[1] === info.dest)) { underline(items, [0.20, 0.45, 0.80]); continue; }
+                    }
+                    // a NOTAM that names the expected runway -> underline the whole line green
+                    if (wantNotam && info) {
+                        const rws = [info.rwys[info.dep], info.rwys[info.dest]].filter(Boolean);
+                        const hasWin = /(\d{10}\s*-\s*\d{10})|(\d{2}[A-Z]{3}\d{2})/.test(upLine);
+                        if (hasWin && /\bRWY\b/.test(upLine) &&
+                            rws.some(rw => new RegExp("\\b" + rw.replace(/[^0-9A-Z]/g, "") + "\\b").test(upLine))) {
+                            underline(items, [0.20, 0.68, 0.33]);   // no continue: CLOSED still gets its red mark
+                        }
+                    }
+                    // significant turbulence / wind shear -> underline the line, green/yellow/red by severity
+                    {
+                        let tcol = null;
+                        if (/\bSEV(ERE)?\s+(TURB\w*|TS|CAT|CHOP|ICING?)\b/.test(upLine) || /\bEMBD\s+TS\b/.test(upLine) || /\bLLWS\b/.test(upLine))
+                            tcol = [0.85, 0.12, 0.12];
+                        else if (/\b(MOD|MDT|MODERATE)\s+(TURB\w*|CHOP|ICING?)\b/.test(upLine) || /\bWS\d{3}\/\d{5}KT\b/.test(upLine))
+                            tcol = [0.92, 0.72, 0.10];
+                        else if (/\b(LGT|LIGHT|SMOOTH)\s+(TURB\w*|CHOP)\b/.test(upLine))
+                            tcol = [0.25, 0.60, 0.30];
+                        if (tcol) underline(items, tcol);
                     }
                     // per-item marks: red under CLOSED inside NOTAMs, plus any user words
                     if (wantNotam || terms.length) {
