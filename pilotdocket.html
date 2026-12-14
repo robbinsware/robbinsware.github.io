@@ -790,78 +790,39 @@ body.overlay-lock .content { overflow: hidden !important; }
 .sso-pill.stale  { background: rgba(255, 240, 210, .8); border-color: rgba(170, 120, 20, .5); }
 .sso-pill.stale .dot { background: #e0a020; }
 
-/* ---- drag the plane across the river to reveal the release reader ---- */
+/* ---- hidden easter egg: ride the plane down the river to reveal the reader ---- */
 .reveal-river {
     position: relative;
-    margin: 12px 20px 2px;
-    height: 44px;
-    display: flex;
-    align-items: center;
-    user-select: none;
-    -webkit-user-select: none;
+    margin: 10px 20px 2px;
+    height: 46px;
     -webkit-tap-highlight-color: transparent;
+    user-select: none; -webkit-user-select: none;
 }
-.rr-track {
-    position: absolute;
-    left: 4px; right: 4px;
-    top: 50%; transform: translateY(-50%);
-    height: 10px;
-    border-radius: 6px;
-    background: rgba(0, 0, 0, .18);
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, .35);
-    overflow: hidden;
-}
-.rr-fill {
-    position: absolute;
-    left: 0; top: 0; bottom: 0;
-    width: 0;
-    border-radius: 6px;
-    background: #5b7fb0;
-    transition: background .1s linear;
-}
+.rr-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rr-bed  { stroke: var(--ink-d); stroke-opacity: .16; stroke-width: 6; stroke-linecap: round; }
+.rr-flow { stroke: #5b7fb0; stroke-width: 6; stroke-linecap: round; transition: stroke .1s linear; }
 .rr-dest {
-    position: absolute;
-    right: 3px; top: 50%; transform: translateY(-50%);
-    width: 28px; height: 28px;
+    position: absolute; right: 2px; top: 50%; transform: translateY(-50%);
+    width: 24px; height: 24px;
     display: flex; align-items: center; justify-content: center;
-    color: var(--sheet-ink);
-    opacity: .38;
-    transition: opacity .2s;
-    pointer-events: none;
+    color: var(--ink-d); opacity: .3; transition: opacity .25s; pointer-events: none;
 }
-.rr-dest svg { width: 24px; height: 24px; }
+.rr-dest svg { width: 22px; height: 22px; }
 .rr-puck {
-    position: absolute;
-    left: 3px; top: 50%;
-    width: 38px; height: 38px;
-    margin-top: -19px;
-    border-radius: 50%;
-    border: none; padding: 0;
+    position: absolute; left: 0; top: 0;
+    width: 34px; height: 34px; margin: 0; padding: 0; border: none; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
-    background: var(--sheet-ink);
-    color: #fff;
+    background: var(--sheet-ink); color: #fff;
     box-shadow: 0 2px 6px rgba(0, 0, 0, .4);
-    cursor: grab;
-    touch-action: none;
-    transform: translateX(0);
-    z-index: 2;
+    cursor: grab; touch-action: none; z-index: 2;
+    transform: translate(0, 0);
+    animation: rrBob 2.6s ease-in-out infinite;
 }
-.rr-puck:active { cursor: grabbing; }
-.rr-puck svg { width: 22px; height: 22px; }
-.rr-hint {
-    position: absolute;
-    left: 50px; right: 36px;
-    text-align: center;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: .03em;
-    color: var(--sheet-ink);
-    opacity: .55;
-    pointer-events: none;
-    transition: opacity .15s;
-}
-.reveal-river.done .rr-hint,
+.rr-puck:active { cursor: grabbing; animation: none; }
+.rr-puck svg { width: 20px; height: 20px; }
+@keyframes rrBob { 0%, 100% { box-shadow: 0 2px 6px rgba(0,0,0,.4); } 50% { box-shadow: 0 2px 11px rgba(255,255,255,.4); } }
 .reveal-river.done .rr-dest { opacity: 0; }
+.reveal-river.done .rr-puck { animation: none; }
 
 .tool-overlay {
     position: fixed;
@@ -1535,15 +1496,17 @@ body.overlay-lock .content { overflow: hidden !important; }
                     <span class="dot" aria-hidden="true"></span><span class="sso-label">Company login — tap when you sign in</span>
                 </button>
 
-                <div class="reveal-river" id="revealRiver">
-                    <div class="rr-track"><div class="rr-fill" id="rrFill"></div></div>
-                    <span class="rr-dest" aria-hidden="true">
+                <div class="reveal-river" id="revealRiver" aria-hidden="true">
+                    <svg class="rr-svg" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true">
+                        <path class="rr-bed" d="M6 28 C 55 12 95 34 140 22 S 240 14 294 26" fill="none"/>
+                        <path class="rr-flow" id="rrFill" d="M6 28 C 55 12 95 34 140 22 S 240 14 294 26" fill="none"/>
+                    </svg>
+                    <span class="rr-dest" id="rrDest" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
                     </span>
-                    <button type="button" class="rr-puck" id="rrPuck" aria-label="Slide the plane across the river to open the release reader">
+                    <button type="button" class="rr-puck" id="rrPuck" aria-label="Fly the plane downriver to open the release reader">
                         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 3.5 15.6 15 12 12.8 8.4 15z" fill="currentColor"/></svg>
                     </button>
-                    <span class="rr-hint" id="rrHint">slide the plane to the flight to open the release reader</span>
                 </div>
 
                 <button type="button" class="tool-launch" id="hlOpen" hidden>📄 Highlight a Release PDF</button>
@@ -1612,14 +1575,10 @@ body.overlay-lock .content { overflow: hidden !important; }
         <input type="file" id="hlFile" accept="application/pdf">
         <div class="hl-controls">
             <div class="hl-cats">
-                <label><input type="checkbox" id="hc_wx" checked><span class="hl-sw" style="background:#8ecbff"></span>Weather</label>
-                <label><input type="checkbox" id="hc_notam" checked><span class="hl-sw" style="background:#ffbe57"></span>Applicable NOTAMs</label>
-                <label><input type="checkbox" id="hc_altn" checked><span class="hl-sw" style="background:#8ef0a0"></span>Alternates</label>
-                <label><input type="checkbox" id="hc_fuel" checked><span class="hl-sw" style="background:#ff9ed6"></span>Fuel</label>
-                <label><input type="checkbox" id="hc_mel" checked><span class="hl-sw" style="background:#ff8d8d"></span>MEL / CDL</label>
-                <label><input type="checkbox" id="hc_rwy" checked><span class="hl-sw" style="background:#cdb8ff"></span>Runways / Approach</label>
+                <label><input type="checkbox" id="hc_notam" checked><span class="hl-sw" style="background:#34ad54"></span>Applicable NOTAMs</label>
+                <label><input type="checkbox" id="hc_wx" checked><span class="hl-sw" style="background:#3473cc"></span>Weather (TAF)</label>
             </div>
-            <input type="text" id="hlTerms" placeholder="extra words to highlight (comma-separated, yellow)">
+            <input type="text" id="hlTerms" placeholder="extra words to underline (comma-separated)">
             <label class="hl-sum"><input type="checkbox" id="hlSummary" checked> Add a leg summary page at the front</label>
             <button type="button" id="hlRun">Highlight &amp; Download</button>
         </div>
@@ -2438,14 +2397,6 @@ content.addEventListener("click", e => {
     if (!openBtn || !overlay) return;
 
     /* Assessment categories (keyword-based; tune once we see a real digital release). */
-    const CATS = [
-        { id: "hc_wx",    color: [0.56, 0.80, 1.00], words: ["METAR", "TAF", "SPECI", "SIGMET", "AIRMET", "PIREP", "THUNDERSTORM", "TSTM", "TURB", "ICING", "ICE", "FZRA", "LLWS", "WIND", "CEILING", "BKN", "OVC", " CB", " TS "] },
-        { id: "hc_notam", color: [1.00, 0.74, 0.34], words: ["NOTAM", "CLSD", "CLOSED", "U/S", "UNSERVICEABLE", "OUT OF SVC", "TWY", "OBST", "GPS", "RAIM", "DISPLACED"] },
-        { id: "hc_altn",  color: [0.56, 0.94, 0.63], words: ["ALTN", "ALTERNATE", "DEST ALT", "TKOF ALT", "TAKEOFF ALT", "ETP", "DRIFTDOWN"] },
-        { id: "hc_fuel",  color: [1.00, 0.62, 0.84], words: ["FUEL", "BURN", "RESERVE", "MIN FUEL", "MINIMUM FUEL", "TANKER", "EXTRA", "CONTINGENCY", "TAXI", "BLOCK", "ARRIVAL FUEL"] },
-        { id: "hc_mel",   color: [1.00, 0.55, 0.55], words: ["MEL", "CDL", "DEFER", "INOP", "PLACARD"] },
-        { id: "hc_rwy",   color: [0.81, 0.72, 1.00], words: ["RWY", "RUNWAY", "APPROACH", "ILS", "RNAV", "VISUAL", "SID", "STAR", "TRANS", "DEPARTURE PROC"] }
-    ];
 
     /* ---------- release parsing + summary page ---------- */
     async function extractLines(doc) {
@@ -2481,6 +2432,8 @@ content.addEventListener("click", e => {
         let i = 0;
         if (/^[A-Z]{4}$/.test(toks[0]) && !/^B7/.test(toks[0])) { d.altn = toks[0]; i = 1; }
         d.equip = toks[i]; d.acft = toks[i + 1];
+        d.crz = toks[i + 3];
+        const cim = (d.crz || "").match(/(\d{1,3})/); d.ci = cim ? String(+cim[1]) : null;
         m = full.match(/CR\s+(\d{4})\/(\d{4})/); if (m) { d.out = m[1]; d.off = m[2]; }
         m = full.match(/ON\/IN[\s\S]{0,40}?(\d{4})\/(\d{4})/); if (m) { d.on = m[1]; d.in = m[2]; }
         const num = re => { const x = full.match(re); return x ? +x[1] : null; };
@@ -2627,7 +2580,7 @@ content.addEventListener("click", e => {
         if (offM != null)
             nodes.push({ t: offM, lab: d.dep, sub: (d.sid ? d.sid + "   " : "") + (d.rwys[d.dep] ? "RWY " + d.rwys[d.dep] : ""), fv: startFuel, fl: "takeoff", oh: offH, note: d.out ? "out " + d.out + "z" : null });
         if (offM != null && flightMin)
-            nodes.push({ t: offM + climbMin, lab: "TOP OF CLIMB", sub: "level FL" + (d.fl || "---"), fv: fuelTOC, fl: "at T/C", oh: offH });
+            nodes.push({ t: offM + climbMin, lab: "TOP OF CLIMB", sub: "FL" + (d.fl || "---") + (d.ci ? "   ·   CI " + d.ci : ""), fv: fuelTOC, fl: "at T/C", oh: offH });
         // sun crossings en route (elevation sign changes along the leg)
         if (d.depc && d.destc && flightMin) {
             const steps = 220; let prevEl = solarElev(d.depc[0], d.depc[1], d.date, offM), prevP = 0;
@@ -2649,6 +2602,21 @@ content.addEventListener("click", e => {
             nodes.push({ t: offM + climbMin + cruiseMin, lab: "TOP OF DESCENT", sub: "from FL" + (d.fl || "---"), fv: fuelTOD, fl: "at T/D", oh: destH });
         if (onM != null)
             nodes.push({ t: onM, lab: d.dest, sub: (d.star ? d.star + "   " : "") + (d.rwys[d.dest] ? "RWY " + d.rwys[d.dest] : ""), fv: d.fod, fl: "over dest", oh: destH, note: d.in ? "in " + d.in + "z" : null });
+        // the last sun event before departure and the next one after arrival (context)
+        if (d.depc && offM != null) {
+            const s = sunTimesUTC(d.depc[0], d.depc[1], d.date), cand = [];
+            if (s[0] != null) { cand.push([s[0], "SUNRISE"], [s[0] - 1440, "SUNRISE"]); }
+            if (s[1] != null) { cand.push([s[1], "SUNSET"], [s[1] - 1440, "SUNSET"]); }
+            let best = null; for (const c of cand) if (c[0] <= offM && (!best || c[0] > best[0])) best = c;
+            if (best) nodes.push({ t: best[0], lab: best[1], sub: "before departure", oh: offH, ctx: true });
+        }
+        if (d.destc && onM != null) {
+            const s = sunTimesUTC(d.destc[0], d.destc[1], d.date), cand = [];
+            if (s[0] != null) { cand.push([s[0], "SUNRISE"], [s[0] + 1440, "SUNRISE"]); }
+            if (s[1] != null) { cand.push([s[1], "SUNSET"], [s[1] + 1440, "SUNSET"]); }
+            let best = null; for (const c of cand) if (c[0] >= onM && (!best || c[0] < best[0])) best = c;
+            if (best) nodes.push({ t: best[0], lab: best[1], sub: "after arrival", oh: destH, ctx: true });
+        }
         nodes.sort((a, b) => a.t - b.t);
 
         // ---- column headers ----
@@ -2662,68 +2630,26 @@ content.addEventListener("click", e => {
         const n = nodes.length;
         if (n > 1) pg.drawLine({ start: { x: spineX, y: yOf(0) + 4 }, end: { x: spineX, y: yOf(n - 1) + 4 }, thickness: 1.4, color: rgb(0.78, 0.8, 0.86) });
         for (let i = 0; i < n; i++) {
-            const nd = nodes[i], y = yOf(i), isSun = !!nd.sun, isEnd = (nd.lab === d.dep || nd.lab === d.dest);
-            // burn delta to next node
+            const nd = nodes[i], y = yOf(i);
+            const isSun = !!nd.sun, isEnd = (nd.lab === d.dep || nd.lab === d.dest), isCtx = !!nd.ctx;
+            // burn delta to next node (only between fuelled points)
             if (i < n - 1 && nd.fv != null && nodes[i + 1].fv != null) {
                 const dBurn = nd.fv - nodes[i + 1].fv;
                 R("-" + (dBurn / 1000).toFixed(1), spineX - 8, y - step + 16, 7, helv, rgb(0.6, 0.6, 0.66));
             }
             // node marker
-            pg.drawCircle({ x: spineX, y: y + 7, size: isEnd ? 5 : 3.2, color: isEnd ? navy : (isSun ? rgb(0.92, 0.6, 0.15) : gold) });
+            pg.drawCircle({ x: spineX, y: y + 7, size: isEnd ? 5 : (isCtx ? 2.4 : 3.2), color: isEnd ? navy : (isCtx ? rgb(0.62, 0.64, 0.7) : (isSun ? rgb(0.92, 0.6, 0.15) : gold)) });
             // left: aligned time column
-            R(tline(nd.t, nd.oh), 236, y + 4, 11, isEnd ? bold : helv, ink);
+            R(tline(nd.t, nd.oh), 236, y + 4, isCtx ? 9.5 : 11, isEnd ? bold : helv, isCtx ? gray : ink);
             if (nd.note) R(nd.note, 236, y - 9, 7.5, helv, gray);
             // center: label + sub
-            T(nd.lab, 262, y + 2, isEnd ? 17 : 12, isEnd ? bold : bold, isEnd ? navy : (isSun ? rgb(0.78, 0.5, 0.1) : ink));
+            T(nd.lab, 262, y + 2, isEnd ? 17 : (isCtx ? 10 : 12), (isCtx && !isEnd) ? helv : bold, isEnd ? navy : (isCtx ? gray : (isSun ? rgb(0.78, 0.5, 0.1) : ink)));
             if (nd.sub) T(nd.sub, 262, y - 12, 8, helv, gray);
-            // right: fuel on board
-            R(fuel(nd.fv), 556, y, 15, bold, gold);
-            R(nd.fl, 556, y - 13, 7.5, helv, gray);
+            // right: fuel on board (not for context sun rows)
+            if (!isCtx) { R(fuel(nd.fv), 556, y, 15, bold, gold); R(nd.fl, 556, y - 13, 7.5, helv, gray); }
         }
 
-        // ---- daylight bar anchored under the timeline ----
-        const lastY = yOf(n - 1);
-        const barX = 56, barW = 500, barY = Math.max(150, lastY - 74), barH = 22;
-        if (d.depc && d.destc && offM != null && flightMin) {
-            T("DAYLIGHT ALONG THE LEG", barX, barY + barH + 10, 10, bold, navy);
-            const K = 100;
-            for (let s = 0; s < K; s++) {
-                const p = s / (K - 1);
-                const lat = d.depc[0] + (d.destc[0] - d.depc[0]) * p;
-                const lon = d.depc[1] + (d.destc[1] - d.depc[1]) * p;
-                const el = solarElev(lat, lon, d.date, (offM + flightMin * p) % 1440);
-                let col;
-                if (el > 0) col = rgb(1, 0.86, 0.45);
-                else if (el > -6) col = rgb(0.95, 0.6, 0.3);
-                else if (el > -12) col = rgb(0.28, 0.3, 0.55);
-                else col = rgb(0.1, 0.12, 0.3);
-                pg.drawRectangle({ x: barX + barW * p, y: barY, width: barW / K + 0.8, height: barH, color: col });
-            }
-            pg.drawRectangle({ x: barX, y: barY, width: barW, height: barH, borderColor: rgb(0.6, 0.6, 0.65), borderWidth: 0.8 });
-            // mark sun crossings on the bar
-            for (const nd of nodes) {
-                if (nd.sun == null) continue;
-                const x = barX + barW * nd.sun;
-                pg.drawLine({ start: { x, y: barY - 3 }, end: { x, y: barY + barH + 3 }, thickness: 1, color: ink });
-                C(nd.lab === "SUNRISE" ? "SR" : "SS", x, barY + barH + 4, 6.5, bold, ink);
-            }
-            T(d.dep + "  " + locHHMM(offM, offH) + "L", barX, barY - 12, 8, helv, gray);
-            R(locHHMM(onM, destH) + "L  " + d.dest, barX + barW, barY - 12, 8, helv, gray);
-            const key = [["day", rgb(1,0.86,0.45)], ["civil", rgb(0.95,0.6,0.3)], ["twi", rgb(0.28,0.3,0.55)], ["night", rgb(0.1,0.12,0.3)]];
-            let kx = barX + 170;
-            for (const k of key) { pg.drawRectangle({ x: kx, y: barY - 13, width: 9, height: 9, color: k[1] }); T(k[0], kx + 12, barY - 12, 7, helv, gray); kx += 56; }
-            // airport rise/set reference line
-            function rs(code, c) {
-                if (!c) return code + " --/--";
-                const s = sunTimesUTC(c[0], c[1], d.date);
-                const oh = code === d.dep ? offH : destH;
-                const rise = s[0] == null ? "----" : locHHMM(Math.round(s[0]), oh);
-                const set = s[1] == null ? "----" : locHHMM(Math.round(s[1]), oh);
-                return code + " rise " + rise + " set " + set;
-            }
-            C("SUN (local)   " + rs(d.dep, d.depc) + "    ·    " + rs(d.dest, d.destc), W / 2, barY - 30, 8, helv, gray);
-        }
-        C("Times LOCAL / ZULU · fuel x1000 lb on board · T/C, T/D, en-route fuel & sun estimated from the release", W / 2, 54, 7.5, helv, gray);
+        C("Times LOCAL / ZULU · fuel x1000 lb on board · T/C, T/D, fuel & sun times estimated from the release", W / 2, 54, 7.5, helv, gray);
     }
 
     const PDFJS = "vendor/pdf.min.js";
@@ -2739,60 +2665,57 @@ content.addEventListener("click", e => {
     overlay.addEventListener("click", e => { if (e.target === overlay) closeTool(); });
     document.addEventListener("keydown", e => { if (e.key === "Escape") closeTool(); });
 
-    /* ---- drag the plane along the river to reveal the release reader ---- */
+    /* ---- hidden easter egg: fly the plane down the river to reveal the reader ---- */
     (function () {
         const river = document.getElementById("revealRiver");
         const puck  = document.getElementById("rrPuck");
-        const fill  = document.getElementById("rrFill");
-        const hint  = document.getElementById("rrHint");
+        const flow  = document.getElementById("rrFill");
         const btn   = document.getElementById("hlOpen");
-        if (!river || !puck || !btn) return;
-
+        if (!river || !puck || !flow || !btn) return;
         const KEY = "hlRevealed";
-        let p = 0, dragging = false, pid = null, startX = 0, startP = 0;
+        const L = flow.getTotalLength();
+        flow.style.strokeDasharray = L;
+        let p = 0, dragging = false, pid = null;
 
-        const span = () => {
-            const track = river.querySelector(".rr-track").getBoundingClientRect();
-            return Math.max(1, track.width - puck.offsetWidth);
-        };
         function paint() {
-            puck.style.transform = "translateX(" + (p * span()) + "px)";
-            fill.style.width = (p * 100) + "%";
+            flow.style.strokeDashoffset = L * (1 - p);
             if (!river.classList.contains("done")) {
                 const h = 210 - 40 * p, s = 35 + 45 * p, l = 46 + 4 * p;
-                fill.style.background = "hsl(" + h + "," + s + "%," + l + "%)";
-                hint.style.opacity = String(0.55 * (1 - p));
+                flow.style.stroke = "hsl(" + h + "," + s + "%," + l + "%)";
             }
+            const r = river.getBoundingClientRect();
+            const pt = flow.getPointAtLength(p * L);
+            const x = pt.x / 300 * r.width, y = pt.y / 40 * r.height;
+            puck.style.transform = "translate(" + (x - puck.offsetWidth / 2) + "px," + (y - puck.offsetHeight / 2) + "px)";
         }
         function reveal(animate) {
             p = 1; river.classList.add("done");
-            fill.style.background = "#f5c542";
+            flow.style.stroke = "#f5c542";
             paint();
             btn.hidden = false;
             try { sessionStorage.setItem(KEY, "1"); } catch (e) {}
             if (animate) try { btn.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {}
         }
         function settle() {
-            if (p >= 0.88) { reveal(true); return; }
+            if (p >= 0.9) { reveal(true); return; }
             const from = p, t0 = performance.now();
-            (function back(now) {
-                const k = Math.min(1, (now - t0) / 220);
-                p = from * (1 - k); paint();
-                if (k < 1) requestAnimationFrame(back);
-            })(performance.now());
+            (function back(now) { const k = Math.min(1, (now - t0) / 220); p = from * (1 - k); paint(); if (k < 1) requestAnimationFrame(back); })(performance.now());
         }
-
+        function setFromX(clientX) {
+            const r = river.getBoundingClientRect();
+            p = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+            paint();
+        }
         puck.addEventListener("pointerdown", e => {
             if (river.classList.contains("done")) return;
             e.preventDefault(); e.stopPropagation();
-            dragging = true; pid = e.pointerId; startX = e.clientX; startP = p;
+            dragging = true; pid = e.pointerId;
             try { puck.setPointerCapture(pid); } catch (_) {}
         });
         puck.addEventListener("pointermove", e => {
             if (!dragging || e.pointerId !== pid) return;
             e.preventDefault(); e.stopPropagation();
-            p = Math.max(0, Math.min(1, startP + (e.clientX - startX) / span()));
-            paint();
+            setFromX(e.clientX);
         });
         function up(e) {
             if (!dragging || e.pointerId !== pid) return;
@@ -2805,8 +2728,8 @@ content.addEventListener("click", e => {
         puck.addEventListener("click", e => e.stopPropagation());
         puck.addEventListener("keydown", e => {
             if (river.classList.contains("done")) return;
-            if (e.key === "ArrowRight" || e.key === "ArrowUp") { p = Math.min(1, p + 0.1); paint(); e.preventDefault(); }
-            else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { p = Math.max(0, p - 0.1); paint(); e.preventDefault(); }
+            if (e.key === "ArrowRight" || e.key === "ArrowUp") { p = Math.min(1, p + 0.12); paint(); e.preventDefault(); }
+            else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { p = Math.max(0, p - 0.12); paint(); e.preventDefault(); }
             else if (e.key === "Enter" || e.key === " " || e.key === "End") { reveal(true); e.preventDefault(); }
         });
         window.addEventListener("resize", () => { if (!dragging) paint(); });
@@ -2870,9 +2793,10 @@ content.addEventListener("click", e => {
         const file = fileEl.files && fileEl.files[0];
         if (!file) { setStatus("Choose a PDF first."); return; }
 
-        const cats = CATS.filter(c => { const el = document.getElementById(c.id); return el && el.checked; });
+        const wantNotam = !!(document.getElementById("hc_notam") && document.getElementById("hc_notam").checked);
+        const wantWx = !!(document.getElementById("hc_wx") && document.getElementById("hc_wx").checked);
         const terms = termsEl.value.split(",").map(s => s.trim()).filter(Boolean);
-        if (cats.length === 0 && terms.length === 0) { setStatus("Pick at least one category, or type a word to highlight."); return; }
+        if (!wantNotam && !wantWx && terms.length === 0) { setStatus("Pick NOTAMs or Weather, or type a word to underline."); return; }
 
         runBtn.disabled = true;
         try {
@@ -2891,8 +2815,6 @@ content.addEventListener("click", e => {
             // Parse the release once (summary + applicable-NOTAM logic share it)
             let info = null;
             try { info = parseRelease(await extractLines(doc)); } catch (e) { info = null; }
-            const wantNotam = cats.some(c => c.id === "hc_notam");
-            const wantWx = cats.some(c => c.id === "hc_wx");
 
             const MON = { JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11 };
             let depFt = null, arrFt = null;
@@ -2926,6 +2848,13 @@ content.addEventListener("click", e => {
                 if (!outPage) continue;
                 const H = outPage.getHeight();
 
+                const underline = (items, col) => {
+                    let minX = Infinity, maxX = -Infinity, base = 0;
+                    for (const it of items) { minX = Math.min(minX, it.x); maxX = Math.max(maxX, it.x + it.w); base = it.base; }
+                    outPage.drawRectangle({ x: minX - 1, y: base - 2.5, width: (maxX - minX) + 2, height: 1.3, color: rgb(col[0], col[1], col[2]), opacity: 0.92 });
+                    count++;
+                };
+
                 const rowsMap = {};
                 for (const it of content.items) {
                     if (!it.str) continue;
@@ -2939,56 +2868,43 @@ content.addEventListener("click", e => {
                     const items = rowsMap[yKey].sort((a, b) => a.x - b.x);
                     const upLine = items.map(i => i.str).join(" ").replace(/\s+/g, " ").trim().toUpperCase();
 
-                    const lineRect = col => {
-                        let minX = Infinity, maxX = -Infinity, base = 0, fh = 0;
-                        for (const it of items) { minX = Math.min(minX, it.x); maxX = Math.max(maxX, it.x + it.w); base = it.base; fh = Math.max(fh, it.fontH); }
-                        outPage.drawRectangle({ x: minX - 1, y: base - fh * 0.2, width: (maxX - minX) + 2, height: fh, color: rgb(col[0], col[1], col[2]), opacity: 0.4 });
-                        count++;
-                    };
-
-                    let lineDone = false;
-                    if (info && wantNotam && info.dep && info.dest) {
+                    // applicable NOTAMs for departure / destination: green underline if active for our time, grey if not
+                    if (wantNotam && info && info.dep && info.dest) {
                         const code = upLine.slice(0, 4);
                         if ((code === info.dep || code === info.dest) &&
                             /(\d{4}Z\s*-\s*\d{2}[A-Z]{3}\d{2})|(\d{10}\s*-\s*\d{10})/.test(upLine)) {
                             const win = notamWindow(upLine);
-                            let col = [0.72, 0.76, 0.80];
+                            let col = [0.55, 0.57, 0.62];              // grey: not active at our time
                             if (win) {
                                 const ft = code === info.dep ? depFt : arrFt;
-                                if (ft != null && win[0] <= ft + 900000 && win[1] >= ft - 900000) col = [0.52, 0.88, 0.52];
+                                if (ft != null && win[0] <= ft + 900000 && win[1] >= ft - 900000) col = [0.20, 0.68, 0.33]; // green: active
                             }
-                            lineRect(col); lineDone = true;
+                            underline(items, col);
+                            continue;
                         }
                     }
-                    if (!lineDone && info && wantWx && info.dep && info.dest) {
+                    // TAF lines for departure / destination
+                    if (wantWx && info && info.dep && info.dest) {
                         const mt = upLine.match(/^TAF(?:\s+AMD|\s+COR)?\s+([A-Z]{4})\b/);
-                        if (mt && (mt[1] === info.dep || mt[1] === info.dest)) { lineRect([0.56, 0.80, 1.0]); lineDone = true; }
+                        if (mt && (mt[1] === info.dep || mt[1] === info.dest)) { underline(items, [0.20, 0.45, 0.80]); continue; }
                     }
-                    if (lineDone) continue;
-
-                    for (const it of items) {
-                        const str = it.str; if (!str.trim()) continue;
-                        const perChar = it.w / str.length; if (!perChar) continue;
-                        const up = str.toUpperCase();
-                        const matches = [];
-                        for (const cat of cats) {
-                            for (const w of cat.words) {
-                                let idx = up.indexOf(w);
-                                while (idx >= 0) { matches.push([idx, idx + w.length, cat.color]); idx = up.indexOf(w, idx + Math.max(1, w.length)); }
+                    // user-typed extra words
+                    if (terms.length) {
+                        for (const it of items) {
+                            if (!it.str.trim()) continue;
+                            const up = it.str.toUpperCase(), perChar = it.w / it.str.length;
+                            if (!perChar) continue;
+                            for (const term of terms) {
+                                const tu = term.toUpperCase(); let idx = up.indexOf(tu);
+                                while (idx >= 0) {
+                                    outPage.drawRectangle({ x: it.x + perChar * idx, y: it.base - 2.5, width: perChar * tu.length, height: 1.3, color: rgb(0.85, 0.65, 0.1), opacity: 0.95 });
+                                    count++; idx = up.indexOf(tu, idx + Math.max(1, tu.length));
+                                }
                             }
-                        }
-                        for (const term of terms) {
-                            const tu = term.toUpperCase(); let idx = up.indexOf(tu);
-                            while (idx >= 0) { matches.push([idx, idx + term.length, [1, 0.92, 0.2]]); idx = up.indexOf(tu, idx + Math.max(1, term.length)); }
-                        }
-                        for (const mm of matches) {
-                            outPage.drawRectangle({ x: it.x + perChar * mm[0], y: it.base - it.fontH * 0.2, width: perChar * (mm[1] - mm[0]), height: it.fontH, color: rgb(mm[2][0], mm[2][1], mm[2][2]), opacity: 0.42 });
-                            count++;
                         }
                     }
                 }
             }
-
             const sumEl = document.getElementById("hlSummary");
             if (sumEl && sumEl.checked && info && info.cs) {
                 try {
@@ -3009,7 +2925,7 @@ content.addEventListener("click", e => {
             a.remove();
             setTimeout(() => URL.revokeObjectURL(url), 15000);
 
-            setStatus("Done — highlighted " + count + " spot" + (count === 1 ? "" : "s") + ". Check your downloads.");
+            setStatus("Done — underlined " + count + " line" + (count === 1 ? "" : "s") + ". Check your downloads.");
         } catch (err) {
             setStatus("Sorry — couldn't process that PDF (" + (err && err.message ? err.message : err) + "). A scanned or secured PDF may have no selectable text.");
         } finally {
