@@ -73,7 +73,7 @@
 
 * { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; overscroll-behavior: none; }
 
 body {
     margin: 0;
@@ -192,6 +192,7 @@ svg { display: block; }
     height: 100vh;
     overflow-y: auto;
     overflow-x: hidden;
+    overscroll-behavior: contain;
     position: relative;
 
     /* a well-used wooden desk: worn planks, scratches, a coffee ring, darker toward the edges */
@@ -759,6 +760,108 @@ svg { display: block; }
     font-size: 14px;
 }
 .tool-launch:hover { filter: brightness(1.08); }
+.tool-launch[hidden] { display: none; }
+
+body.overlay-lock .content { overflow: hidden !important; }
+
+/* ---- company login session pill (manual marker) ---- */
+.sso-pill {
+    margin: 10px 20px 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(0, 0, 0, .18);
+    background: rgba(255, 255, 255, .5);
+    color: var(--sheet-ink);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.sso-pill .dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: #9aa1ab; flex: none;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, .4);
+}
+.sso-pill.active { background: rgba(214, 247, 220, .72); border-color: rgba(30, 120, 60, .45); }
+.sso-pill.active .dot { background: #2fa84f; }
+.sso-pill.stale  { background: rgba(255, 240, 210, .8); border-color: rgba(170, 120, 20, .5); }
+.sso-pill.stale .dot { background: #e0a020; }
+
+/* ---- drag the plane across the river to reveal the release reader ---- */
+.reveal-river {
+    position: relative;
+    margin: 12px 20px 2px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.rr-track {
+    position: absolute;
+    left: 4px; right: 4px;
+    top: 50%; transform: translateY(-50%);
+    height: 10px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, .18);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, .35);
+    overflow: hidden;
+}
+.rr-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 0;
+    border-radius: 6px;
+    background: #5b7fb0;
+    transition: background .1s linear;
+}
+.rr-dest {
+    position: absolute;
+    right: 3px; top: 50%; transform: translateY(-50%);
+    width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--sheet-ink);
+    opacity: .38;
+    transition: opacity .2s;
+    pointer-events: none;
+}
+.rr-dest svg { width: 24px; height: 24px; }
+.rr-puck {
+    position: absolute;
+    left: 3px; top: 50%;
+    width: 38px; height: 38px;
+    margin-top: -19px;
+    border-radius: 50%;
+    border: none; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--sheet-ink);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .4);
+    cursor: grab;
+    touch-action: none;
+    transform: translateX(0);
+    z-index: 2;
+}
+.rr-puck:active { cursor: grabbing; }
+.rr-puck svg { width: 22px; height: 22px; }
+.rr-hint {
+    position: absolute;
+    left: 50px; right: 36px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .03em;
+    color: var(--sheet-ink);
+    opacity: .55;
+    pointer-events: none;
+    transition: opacity .15s;
+}
+.reveal-river.done .rr-hint,
+.reveal-river.done .rr-dest { opacity: 0; }
 
 .tool-overlay {
     position: fixed;
@@ -768,6 +871,7 @@ svg { display: block; }
     align-items: flex-start;
     justify-content: center;
     overflow: auto;
+    overscroll-behavior: contain;
     padding: 46px 16px;
     background: rgba(10, 8, 18, .6);
 }
@@ -940,7 +1044,7 @@ svg { display: block; }
 /* iPad and up: the sheets start as a pile on the desk — laid on top of
    one another with about an inch of each showing — instead of a tall
    scrolling column. From here they can be dragged around freely. */
-@media (min-width: 768px) {
+@media (min-width: 800px) {
 
     .stack {
         --step: 96px;                       /* ~1 inch of each covered sheet shows */
@@ -1070,7 +1174,7 @@ svg { display: block; }
 
 .grip { display: none; }
 
-@media (min-width: 768px) {
+@media (min-width: 800px) {
 
     .sheet {
         touch-action: none;    /* one finger moves the paper in any direction */
@@ -1427,7 +1531,22 @@ svg { display: block; }
                     <div class="fx-results" id="fxResults"></div>
                 </div>
 
-                <button type="button" class="tool-launch" id="hlOpen">📄 Highlight a Release PDF</button>
+                <button type="button" class="sso-pill" id="ssoPill">
+                    <span class="dot" aria-hidden="true"></span><span class="sso-label">Company login — tap when you sign in</span>
+                </button>
+
+                <div class="reveal-river" id="revealRiver">
+                    <div class="rr-track"><div class="rr-fill" id="rrFill"></div></div>
+                    <span class="rr-dest" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+                    </span>
+                    <button type="button" class="rr-puck" id="rrPuck" aria-label="Slide the plane across the river to open the release reader">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 3.5 15.6 15 12 12.8 8.4 15z" fill="currentColor"/></svg>
+                    </button>
+                    <span class="rr-hint" id="rrHint">slide the plane to the flight to open the release reader</span>
+                </div>
+
+                <button type="button" class="tool-launch" id="hlOpen" hidden>📄 Highlight a Release PDF</button>
 
                 <div class="flight-grid">
                     <div class="preflight-col">
@@ -1996,11 +2115,13 @@ navButtons.forEach((btn, i) => {
         arcade.insertBefore(frame, closeBtn);
         arcade.classList.add("open");
         arcade.setAttribute("aria-hidden", "false");
+        document.body.classList.add("overlay-lock");
     }
 
     function closeArcade() {
         arcade.classList.remove("open");
         arcade.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("overlay-lock");
         const frame = arcade.querySelector("iframe");
         if (frame) frame.remove();                          // unload the game and stop its sound
     }
@@ -2034,7 +2155,7 @@ navButtons.forEach((btn, i) => {
    stays in reach. Drag the bare desk to scroll.
    ========================================================= */
 
-const canDrag = () => window.matchMedia("(min-width: 768px)").matches;
+const canDrag = () => window.matchMedia("(min-width: 800px)").matches;
 
 const EDGE = 52;               // ~half an inch of a sheet always stays on screen
 
@@ -2610,13 +2731,119 @@ content.addEventListener("click", e => {
     const PDFLIB = "vendor/pdf-lib.min.js";
 
     const setStatus = s => { statusEl.textContent = s; };
-    const openTool = () => { overlay.classList.add("open"); overlay.setAttribute("aria-hidden", "false"); };
-    const closeTool = () => { overlay.classList.remove("open"); overlay.setAttribute("aria-hidden", "true"); };
+    const openTool = () => { overlay.classList.add("open"); overlay.setAttribute("aria-hidden", "false"); document.body.classList.add("overlay-lock"); };
+    const closeTool = () => { overlay.classList.remove("open"); overlay.setAttribute("aria-hidden", "true"); document.body.classList.remove("overlay-lock"); };
 
     openBtn.addEventListener("click", openTool);
     closeBtn.addEventListener("click", closeTool);
     overlay.addEventListener("click", e => { if (e.target === overlay) closeTool(); });
     document.addEventListener("keydown", e => { if (e.key === "Escape") closeTool(); });
+
+    /* ---- drag the plane along the river to reveal the release reader ---- */
+    (function () {
+        const river = document.getElementById("revealRiver");
+        const puck  = document.getElementById("rrPuck");
+        const fill  = document.getElementById("rrFill");
+        const hint  = document.getElementById("rrHint");
+        const btn   = document.getElementById("hlOpen");
+        if (!river || !puck || !btn) return;
+
+        const KEY = "hlRevealed";
+        let p = 0, dragging = false, pid = null, startX = 0, startP = 0;
+
+        const span = () => {
+            const track = river.querySelector(".rr-track").getBoundingClientRect();
+            return Math.max(1, track.width - puck.offsetWidth);
+        };
+        function paint() {
+            puck.style.transform = "translateX(" + (p * span()) + "px)";
+            fill.style.width = (p * 100) + "%";
+            if (!river.classList.contains("done")) {
+                const h = 210 - 40 * p, s = 35 + 45 * p, l = 46 + 4 * p;
+                fill.style.background = "hsl(" + h + "," + s + "%," + l + "%)";
+                hint.style.opacity = String(0.55 * (1 - p));
+            }
+        }
+        function reveal(animate) {
+            p = 1; river.classList.add("done");
+            fill.style.background = "#f5c542";
+            paint();
+            btn.hidden = false;
+            try { sessionStorage.setItem(KEY, "1"); } catch (e) {}
+            if (animate) try { btn.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {}
+        }
+        function settle() {
+            if (p >= 0.88) { reveal(true); return; }
+            const from = p, t0 = performance.now();
+            (function back(now) {
+                const k = Math.min(1, (now - t0) / 220);
+                p = from * (1 - k); paint();
+                if (k < 1) requestAnimationFrame(back);
+            })(performance.now());
+        }
+
+        puck.addEventListener("pointerdown", e => {
+            if (river.classList.contains("done")) return;
+            e.preventDefault(); e.stopPropagation();
+            dragging = true; pid = e.pointerId; startX = e.clientX; startP = p;
+            try { puck.setPointerCapture(pid); } catch (_) {}
+        });
+        puck.addEventListener("pointermove", e => {
+            if (!dragging || e.pointerId !== pid) return;
+            e.preventDefault(); e.stopPropagation();
+            p = Math.max(0, Math.min(1, startP + (e.clientX - startX) / span()));
+            paint();
+        });
+        function up(e) {
+            if (!dragging || e.pointerId !== pid) return;
+            e.stopPropagation(); dragging = false;
+            try { puck.releasePointerCapture(pid); } catch (_) {}
+            settle();
+        }
+        puck.addEventListener("pointerup", up);
+        puck.addEventListener("pointercancel", up);
+        puck.addEventListener("click", e => e.stopPropagation());
+        puck.addEventListener("keydown", e => {
+            if (river.classList.contains("done")) return;
+            if (e.key === "ArrowRight" || e.key === "ArrowUp") { p = Math.min(1, p + 0.1); paint(); e.preventDefault(); }
+            else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { p = Math.max(0, p - 0.1); paint(); e.preventDefault(); }
+            else if (e.key === "Enter" || e.key === " " || e.key === "End") { reveal(true); e.preventDefault(); }
+        });
+        window.addEventListener("resize", () => { if (!dragging) paint(); });
+
+        let revealed = false;
+        try { revealed = sessionStorage.getItem(KEY) === "1"; } catch (e) {}
+        if (revealed) reveal(false); else paint();
+    })();
+
+    /* ---- manual company-login session marker ---- */
+    (function () {
+        const pill = document.getElementById("ssoPill");
+        if (!pill) return;
+        const label = pill.querySelector(".sso-label");
+        const KEY = "ssoLoginAt";
+        const WINDOW = 8 * 60;   // minutes — estimated SSO lifetime, shown as an estimate
+        function render() {
+            let at = 0;
+            try { at = +localStorage.getItem(KEY) || 0; } catch (e) {}
+            pill.classList.remove("active", "stale");
+            if (!at) { label.textContent = "Company login — tap when you sign in"; return; }
+            const mins = Math.floor((Date.now() - at) / 60000);
+            const left = WINDOW - mins;
+            if (left <= 0) { pill.classList.add("stale"); label.textContent = "Login may have expired — tap after you sign in"; return; }
+            pill.classList.add("active");
+            const h = Math.floor(left / 60), m = left % 60;
+            label.textContent = "Signed in · ~" + (h ? h + "h " : "") + m + "m left (est)";
+        }
+        pill.addEventListener("pointerdown", e => e.stopPropagation());
+        pill.addEventListener("click", e => {
+            e.stopPropagation();
+            try { localStorage.setItem(KEY, String(Date.now())); } catch (e2) {}
+            render();
+        });
+        render();
+        setInterval(render, 60000);
+    })();
 
     function loadScript(src) {
         return new Promise((res, rej) => {
