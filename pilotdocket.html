@@ -2306,9 +2306,9 @@ content.addEventListener("click", e => {
     const statusEl = document.getElementById("hlStatus");
     if (!openBtn || !overlay) return;
 
-    const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
-    const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-    const PDFLIB = "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
+    const PDFJS = "vendor/pdf.min.js";
+    const PDFJS_WORKER = "vendor/pdf.worker.min.js";
+    const PDFLIB = "vendor/pdf-lib.min.js";
 
     const setStatus = s => { statusEl.textContent = s; };
     const openTool = () => { overlay.classList.add("open"); overlay.setAttribute("aria-hidden", "false"); };
@@ -2482,5 +2482,13 @@ setInterval(() => {
 }, 300000);
 </script>
 
+<script>
+/* Offline support: cache the page, game, desk and PDF libraries on first load */
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+        navigator.serviceWorker.register("sw.js").catch(function () {});
+    });
+}
+</script>
 </body>
 </html>
