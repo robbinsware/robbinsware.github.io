@@ -743,6 +743,80 @@ svg { display: block; }
 }
 .fx-link:hover { background: #fff; }
 
+/* ---- Release Highlighter tool ---- */
+.tool-launch {
+    margin: 12px 20px 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 16px;
+    border: none;
+    border-radius: 11px;
+    cursor: pointer;
+    background: var(--sheet-ink);
+    color: #fff;
+    font-weight: 800;
+    font-size: 14px;
+}
+.tool-launch:hover { filter: brightness(1.08); }
+
+.tool-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    overflow: auto;
+    padding: 46px 16px;
+    background: rgba(10, 8, 18, .6);
+}
+.tool-overlay.open { display: flex; }
+
+.tool-close {
+    position: fixed;
+    top: 14px;
+    right: 16px;
+    z-index: 2;
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    border: 1px solid rgba(255, 255, 255, .4);
+    background: rgba(16, 8, 28, .72);
+    color: #fff;
+    font: 700 18px/1 Arial, sans-serif;
+    cursor: pointer;
+}
+.tool-inner {
+    width: min(620px, 100%);
+    background: #fffdf5;
+    color: #241c38;
+    border-radius: 16px;
+    padding: 26px 26px 30px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
+    font-size: 15px;
+    line-height: 1.5;
+}
+.tool-inner h2 { margin: 0 0 6px; font-size: 22px; }
+.tool-inner p { margin: 0 0 16px; color: #4a4360; font-size: 13px; }
+.tool-inner input[type=file] { display: block; margin-bottom: 16px; font: inherit; max-width: 100%; }
+.hl-controls { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+.hl-controls label { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+#hlTerms { padding: 10px 12px; border: 1px solid #c9c3dd; border-radius: 9px; font: inherit; }
+#hlRun {
+    align-self: flex-start;
+    padding: 11px 20px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    background: #5b21b6;
+    color: #fff;
+    font-weight: 800;
+    font-size: 15px;
+}
+#hlRun:disabled { opacity: .55; cursor: default; }
+#hlStatus { font-size: 13px; color: #4a4360; min-height: 20px; }
+
 @media (min-width: 768px) {
     .flight-grid { flex-direction: row; align-items: flex-start; }
     .flight-grid .links { flex: 1 1 auto; min-width: 0; }
@@ -1350,6 +1424,8 @@ svg { display: block; }
                     <div class="fx-results" id="fxResults"></div>
                 </div>
 
+                <button type="button" class="tool-launch" id="hlOpen">📄 Highlight a Release PDF</button>
+
                 <div class="flight-grid">
                     <div class="preflight-col">
                         <div class="flow-label">Preflight</div>
@@ -1403,6 +1479,22 @@ svg { display: block; }
 <!-- Secret game: revealed by tapping the nav dots orange, purple, orange, purple, orange, white -->
 <div id="arcade" aria-hidden="true">
     <button id="arcade-close" type="button" aria-label="Close game" title="Close">&#10005;</button>
+</div>
+
+<!-- Release Highlighter: client-side PDF highlighting -->
+<div id="hl" class="tool-overlay" aria-hidden="true">
+    <button class="tool-close" id="hlClose" type="button" aria-label="Close">&#10005;</button>
+    <div class="tool-inner">
+        <h2>Release Highlighter</h2>
+        <p>Upload a PDF, choose what to highlight, and download the marked copy. Everything runs in your browser — the file is never uploaded anywhere.</p>
+        <input type="file" id="hlFile" accept="application/pdf">
+        <div class="hl-controls">
+            <label><input type="checkbox" id="hlVowels"> Highlight all vowels (test)</label>
+            <input type="text" id="hlTerms" placeholder="or words/letters to highlight, comma-separated">
+            <button type="button" id="hlRun">Highlight &amp; Download</button>
+        </div>
+        <div id="hlStatus"></div>
+    </div>
 </div>
 
 <script>
@@ -2197,6 +2289,153 @@ content.addEventListener("click", e => {
     toggle.addEventListener("click", () => setPanel(!app.classList.contains("panel-open")));
     if (scrim) scrim.addEventListener("click", () => setPanel(false));
     document.addEventListener("keydown", e => { if (e.key === "Escape") setPanel(false); });
+})();
+
+
+/* =========================================================
+   RELEASE HIGHLIGHTER (runs in the browser; file never uploaded)
+   ========================================================= */
+(function () {
+    const openBtn = document.getElementById("hlOpen");
+    const overlay = document.getElementById("hl");
+    const closeBtn = document.getElementById("hlClose");
+    const fileEl = document.getElementById("hlFile");
+    const vowelsEl = document.getElementById("hlVowels");
+    const termsEl = document.getElementById("hlTerms");
+    const runBtn = document.getElementById("hlRun");
+    const statusEl = document.getElementById("hlStatus");
+    if (!openBtn || !overlay) return;
+
+    const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+    const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const PDFLIB = "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
+
+    const setStatus = s => { statusEl.textContent = s; };
+    const openTool = () => { overlay.classList.add("open"); overlay.setAttribute("aria-hidden", "false"); };
+    const closeTool = () => { overlay.classList.remove("open"); overlay.setAttribute("aria-hidden", "true"); };
+
+    openBtn.addEventListener("click", openTool);
+    closeBtn.addEventListener("click", closeTool);
+    overlay.addEventListener("click", e => { if (e.target === overlay) closeTool(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeTool(); });
+
+    function loadScript(src) {
+        return new Promise((res, rej) => {
+            const s = document.createElement("script");
+            s.src = src;
+            s.onload = res;
+            s.onerror = () => rej(new Error("Could not load " + src));
+            document.head.appendChild(s);
+        });
+    }
+
+    let libsReady = false;
+    async function ensureLibs() {
+        if (libsReady && window.pdfjsLib && window.PDFLib) return;
+        if (!window.pdfjsLib) {
+            await loadScript(PDFJS);
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+        }
+        if (!window.PDFLib) await loadScript(PDFLIB);
+        libsReady = true;
+    }
+
+    async function run() {
+        const file = fileEl.files && fileEl.files[0];
+        if (!file) { setStatus("Choose a PDF first."); return; }
+
+        const vowels = vowelsEl.checked;
+        const terms = termsEl.value.split(",").map(s => s.trim()).filter(Boolean);
+        if (!vowels && terms.length === 0) { setStatus("Tick vowels, or type something to highlight."); return; }
+
+        runBtn.disabled = true;
+        try {
+            setStatus("Loading tools…");
+            await ensureLibs();
+
+            const buf = await file.arrayBuffer();
+            setStatus("Reading the PDF…");
+            const doc = await window.pdfjsLib.getDocument({ data: buf.slice(0) }).promise;
+
+            const PDFDocument = window.PDFLib.PDFDocument;
+            const rgb = window.PDFLib.rgb;
+            const outDoc = await PDFDocument.load(buf.slice(0));
+            const outPages = outDoc.getPages();
+
+            let count = 0;
+            for (let pn = 1; pn <= doc.numPages; pn++) {
+                const page = await doc.getPage(pn);
+                const viewport = page.getViewport({ scale: 1 });
+                const content = await page.getTextContent();
+                const outPage = outPages[pn - 1];
+                if (!outPage) continue;
+                const H = outPage.getHeight();
+
+                for (const item of content.items) {
+                    const str = item.str || "";
+                    if (!str.trim()) continue;
+
+                    const m = window.pdfjsLib.Util.transform(viewport.transform, item.transform);
+                    const fontH = Math.hypot(m[1], m[3]) || Math.abs(item.height) || 10;
+                    const xStart = m[4];
+                    const baseline = H - m[5];
+                    const perChar = (item.width || 0) / str.length;
+                    if (!perChar) continue;
+
+                    const ranges = [];
+                    if (vowels) {
+                        for (let i = 0; i < str.length; i++) {
+                            if ("aeiouAEIOU".indexOf(str[i]) >= 0) ranges.push([i, i + 1]);
+                        }
+                    }
+                    if (terms.length) {
+                        const low = str.toLowerCase();
+                        for (const term of terms) {
+                            const tl = term.toLowerCase();
+                            let idx = low.indexOf(tl);
+                            while (idx >= 0) {
+                                ranges.push([idx, idx + term.length]);
+                                idx = low.indexOf(tl, idx + Math.max(1, term.length));
+                            }
+                        }
+                    }
+
+                    for (let k = 0; k < ranges.length; k++) {
+                        const a = ranges[k][0], b = ranges[k][1];
+                        outPage.drawRectangle({
+                            x: xStart + perChar * a,
+                            y: baseline - fontH * 0.2,
+                            width: perChar * (b - a),
+                            height: fontH,
+                            color: rgb(1, 0.92, 0.2),
+                            opacity: 0.45
+                        });
+                        count++;
+                    }
+                }
+            }
+
+            setStatus("Saving…");
+            const bytes = await outDoc.save();
+            const blob = new Blob([bytes], { type: "application/pdf" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = file.name.replace(/\.pdf$/i, "") + "-highlighted.pdf";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 15000);
+
+            setStatus("Done — highlighted " + count + " spot" + (count === 1 ? "" : "s") + ". Check your downloads.");
+        } catch (err) {
+            setStatus("Sorry — couldn't process that PDF (" + (err && err.message ? err.message : err) + "). A scanned or secured PDF may have no selectable text.");
+        } finally {
+            runBtn.disabled = false;
+        }
+    }
+
+    runBtn.addEventListener("click", run);
 })();
 
 /* Below iPad width: no dragging — lay every sheet back in its pile */
