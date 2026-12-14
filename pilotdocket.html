@@ -764,65 +764,8 @@ svg { display: block; }
 
 body.overlay-lock .content { overflow: hidden !important; }
 
-/* ---- company login session pill (manual marker) ---- */
-.sso-pill {
-    margin: 10px 20px 0;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 7px 12px;
-    border-radius: 999px;
-    border: 1px solid rgba(0, 0, 0, .18);
-    background: rgba(255, 255, 255, .5);
-    color: var(--sheet-ink);
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-}
-.sso-pill .dot {
-    width: 9px; height: 9px; border-radius: 50%;
-    background: #9aa1ab; flex: none;
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, .4);
-}
-.sso-pill.active { background: rgba(214, 247, 220, .72); border-color: rgba(30, 120, 60, .45); }
-.sso-pill.active .dot { background: #2fa84f; }
-.sso-pill.stale  { background: rgba(255, 240, 210, .8); border-color: rgba(170, 120, 20, .5); }
-.sso-pill.stale .dot { background: #e0a020; }
-
-/* ---- hidden easter egg: ride the plane down the river to reveal the reader ---- */
-.reveal-river {
-    position: relative;
-    margin: 10px 20px 2px;
-    height: 46px;
-    -webkit-tap-highlight-color: transparent;
-    user-select: none; -webkit-user-select: none;
-}
-.rr-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.rr-bed  { stroke: var(--ink-d); stroke-opacity: .16; stroke-width: 6; stroke-linecap: round; }
-.rr-flow { stroke: #5b7fb0; stroke-width: 6; stroke-linecap: round; transition: stroke .1s linear; }
-.rr-dest {
-    position: absolute; right: 2px; top: 50%; transform: translateY(-50%);
-    width: 24px; height: 24px;
-    display: flex; align-items: center; justify-content: center;
-    color: var(--ink-d); opacity: .3; transition: opacity .25s; pointer-events: none;
-}
-.rr-dest svg { width: 22px; height: 22px; }
-.rr-puck {
-    position: absolute; left: 0; top: 0;
-    width: 34px; height: 34px; margin: 0; padding: 0; border: none; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    background: var(--sheet-ink); color: #fff;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, .4);
-    cursor: grab; touch-action: none; z-index: 2;
-    transform: translate(0, 0);
-    animation: rrBob 2.6s ease-in-out infinite;
-}
-.rr-puck:active { cursor: grabbing; animation: none; }
-.rr-puck svg { width: 20px; height: 20px; }
-@keyframes rrBob { 0%, 100% { box-shadow: 0 2px 6px rgba(0,0,0,.4); } 50% { box-shadow: 0 2px 11px rgba(255,255,255,.4); } }
-.reveal-river.done .rr-dest { opacity: 0; }
-.reveal-river.done .rr-puck { animation: none; }
+/* the Flight heading is a quiet reveal for the release reader (triple-tap) */
+#flightTitle { -webkit-tap-highlight-color: transparent; }
 
 .tool-overlay {
     position: fixed;
@@ -1481,7 +1424,7 @@ body.overlay-lock .content { overflow: hidden !important; }
                     <span class="sheet-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
                     </span>
-                    <h2>Flight</h2>
+                    <h2 id="flightTitle">Flight</h2>
                 </div>
                 <div class="fxlookup">
                     <form id="fxForm" autocomplete="off">
@@ -1490,23 +1433,6 @@ body.overlay-lock .content { overflow: hidden !important; }
                         <button type="submit">Go</button>
                     </form>
                     <div class="fx-results" id="fxResults"></div>
-                </div>
-
-                <button type="button" class="sso-pill" id="ssoPill">
-                    <span class="dot" aria-hidden="true"></span><span class="sso-label">Company login — tap when you sign in</span>
-                </button>
-
-                <div class="reveal-river" id="revealRiver" aria-hidden="true">
-                    <svg class="rr-svg" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true">
-                        <path class="rr-bed" d="M6 28 C 55 12 95 34 140 22 S 240 14 294 26" fill="none"/>
-                        <path class="rr-flow" id="rrFill" d="M6 28 C 55 12 95 34 140 22 S 240 14 294 26" fill="none"/>
-                    </svg>
-                    <span class="rr-dest" id="rrDest" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
-                    </span>
-                    <button type="button" class="rr-puck" id="rrPuck" aria-label="Fly the plane downriver to open the release reader">
-                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 3.5 15.6 15 12 12.8 8.4 15z" fill="currentColor"/></svg>
-                    </button>
                 </div>
 
                 <button type="button" class="tool-launch" id="hlOpen" hidden>📄 Highlight a Release PDF</button>
@@ -2665,107 +2591,22 @@ content.addEventListener("click", e => {
     overlay.addEventListener("click", e => { if (e.target === overlay) closeTool(); });
     document.addEventListener("keydown", e => { if (e.key === "Escape") closeTool(); });
 
-    /* ---- hidden easter egg: fly the plane down the river to reveal the reader ---- */
+    /* ---- quiet reveal: triple-tap the word "Flight" to show the release reader ---- */
     (function () {
-        const river = document.getElementById("revealRiver");
-        const puck  = document.getElementById("rrPuck");
-        const flow  = document.getElementById("rrFill");
-        const btn   = document.getElementById("hlOpen");
-        if (!river || !puck || !flow || !btn) return;
+        const title = document.getElementById("flightTitle");
+        const btn = document.getElementById("hlOpen");
+        if (!title || !btn) return;
         const KEY = "hlRevealed";
-        const L = flow.getTotalLength();
-        flow.style.strokeDasharray = L;
-        let p = 0, dragging = false, pid = null;
-
-        function paint() {
-            flow.style.strokeDashoffset = L * (1 - p);
-            if (!river.classList.contains("done")) {
-                const h = 210 - 40 * p, s = 35 + 45 * p, l = 46 + 4 * p;
-                flow.style.stroke = "hsl(" + h + "," + s + "%," + l + "%)";
-            }
-            const r = river.getBoundingClientRect();
-            const pt = flow.getPointAtLength(p * L);
-            const x = pt.x / 300 * r.width, y = pt.y / 40 * r.height;
-            puck.style.transform = "translate(" + (x - puck.offsetWidth / 2) + "px," + (y - puck.offsetHeight / 2) + "px)";
-        }
-        function reveal(animate) {
-            p = 1; river.classList.add("done");
-            flow.style.stroke = "#f5c542";
-            paint();
-            btn.hidden = false;
-            try { sessionStorage.setItem(KEY, "1"); } catch (e) {}
-            if (animate) try { btn.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {}
-        }
-        function settle() {
-            if (p >= 0.9) { reveal(true); return; }
-            const from = p, t0 = performance.now();
-            (function back(now) { const k = Math.min(1, (now - t0) / 220); p = from * (1 - k); paint(); if (k < 1) requestAnimationFrame(back); })(performance.now());
-        }
-        function setFromX(clientX) {
-            const r = river.getBoundingClientRect();
-            p = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
-            paint();
-        }
-        puck.addEventListener("pointerdown", e => {
-            if (river.classList.contains("done")) return;
-            e.preventDefault(); e.stopPropagation();
-            dragging = true; pid = e.pointerId;
-            try { puck.setPointerCapture(pid); } catch (_) {}
-        });
-        puck.addEventListener("pointermove", e => {
-            if (!dragging || e.pointerId !== pid) return;
-            e.preventDefault(); e.stopPropagation();
-            setFromX(e.clientX);
-        });
-        function up(e) {
-            if (!dragging || e.pointerId !== pid) return;
-            e.stopPropagation(); dragging = false;
-            try { puck.releasePointerCapture(pid); } catch (_) {}
-            settle();
-        }
-        puck.addEventListener("pointerup", up);
-        puck.addEventListener("pointercancel", up);
-        puck.addEventListener("click", e => e.stopPropagation());
-        puck.addEventListener("keydown", e => {
-            if (river.classList.contains("done")) return;
-            if (e.key === "ArrowRight" || e.key === "ArrowUp") { p = Math.min(1, p + 0.12); paint(); e.preventDefault(); }
-            else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { p = Math.max(0, p - 0.12); paint(); e.preventDefault(); }
-            else if (e.key === "Enter" || e.key === " " || e.key === "End") { reveal(true); e.preventDefault(); }
-        });
-        window.addEventListener("resize", () => { if (!dragging) paint(); });
-
-        let revealed = false;
-        try { revealed = sessionStorage.getItem(KEY) === "1"; } catch (e) {}
-        if (revealed) reveal(false); else paint();
-    })();
-
-    /* ---- manual company-login session marker ---- */
-    (function () {
-        const pill = document.getElementById("ssoPill");
-        if (!pill) return;
-        const label = pill.querySelector(".sso-label");
-        const KEY = "ssoLoginAt";
-        const WINDOW = 8 * 60;   // minutes — estimated SSO lifetime, shown as an estimate
-        function render() {
-            let at = 0;
-            try { at = +localStorage.getItem(KEY) || 0; } catch (e) {}
-            pill.classList.remove("active", "stale");
-            if (!at) { label.textContent = "Company login — tap when you sign in"; return; }
-            const mins = Math.floor((Date.now() - at) / 60000);
-            const left = WINDOW - mins;
-            if (left <= 0) { pill.classList.add("stale"); label.textContent = "Login may have expired — tap after you sign in"; return; }
-            pill.classList.add("active");
-            const h = Math.floor(left / 60), m = left % 60;
-            label.textContent = "Signed in · ~" + (h ? h + "h " : "") + m + "m left (est)";
-        }
-        pill.addEventListener("pointerdown", e => e.stopPropagation());
-        pill.addEventListener("click", e => {
+        function reveal() { btn.hidden = false; try { sessionStorage.setItem(KEY, "1"); } catch (e) {} }
+        try { if (sessionStorage.getItem(KEY) === "1") reveal(); } catch (e) {}
+        let taps = 0, timer = null;
+        title.addEventListener("click", e => {
             e.stopPropagation();
-            try { localStorage.setItem(KEY, String(Date.now())); } catch (e2) {}
-            render();
+            taps++;
+            clearTimeout(timer);
+            timer = setTimeout(() => { taps = 0; }, 900);
+            if (taps >= 3) { taps = 0; clearTimeout(timer); if (btn.hidden) { reveal(); try { btn.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {} } }
         });
-        render();
-        setInterval(render, 60000);
     })();
 
     function loadScript(src) {
@@ -2888,18 +2729,26 @@ content.addEventListener("click", e => {
                         const mt = upLine.match(/^TAF(?:\s+AMD|\s+COR)?\s+([A-Z]{4})\b/);
                         if (mt && (mt[1] === info.dep || mt[1] === info.dest)) { underline(items, [0.20, 0.45, 0.80]); continue; }
                     }
-                    // user-typed extra words
-                    if (terms.length) {
+                    // per-item marks: red under CLOSED inside NOTAMs, plus any user words
+                    if (wantNotam || terms.length) {
                         for (const it of items) {
                             if (!it.str.trim()) continue;
                             const up = it.str.toUpperCase(), perChar = it.w / it.str.length;
                             if (!perChar) continue;
+                            const marks = [];
+                            if (wantNotam) {
+                                for (const w of ["CLOSED", "CLSD"]) {
+                                    let idx = up.indexOf(w);
+                                    while (idx >= 0) { marks.push([idx, w.length, [0.85, 0.12, 0.12], 1.5]); idx = up.indexOf(w, idx + w.length); }
+                                }
+                            }
                             for (const term of terms) {
                                 const tu = term.toUpperCase(); let idx = up.indexOf(tu);
-                                while (idx >= 0) {
-                                    outPage.drawRectangle({ x: it.x + perChar * idx, y: it.base - 2.5, width: perChar * tu.length, height: 1.3, color: rgb(0.85, 0.65, 0.1), opacity: 0.95 });
-                                    count++; idx = up.indexOf(tu, idx + Math.max(1, tu.length));
-                                }
+                                while (idx >= 0) { marks.push([idx, tu.length, [0.85, 0.65, 0.1], 1.3]); idx = up.indexOf(tu, idx + Math.max(1, tu.length)); }
+                            }
+                            for (const mk of marks) {
+                                outPage.drawRectangle({ x: it.x + perChar * mk[0], y: it.base - 2.5, width: perChar * mk[1], height: mk[3], color: rgb(mk[2][0], mk[2][1], mk[2][2]), opacity: 0.95 });
+                                count++;
                             }
                         }
                     }
