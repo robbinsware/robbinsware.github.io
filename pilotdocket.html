@@ -1495,7 +1495,7 @@ html.mode-desk .grip {
 
     </aside>
 
-    <div class="site-ver" aria-hidden="true">v16</div>
+    <div class="site-ver" aria-hidden="true">v17</div>
 
     <aside class="sidebar" id="sidebar">
 
@@ -2740,9 +2740,18 @@ content.addEventListener("click", e => {
             return fuelTOD - descRate * (tf - climbMin - cruiseMin);
         };
 
+        // MTOB (must-take-off-by) time, in minutes, for its own timeline row
+        let mtobMin = null;
+        if (d.mtob && d.mtob.hhmm) { mtobMin = (+d.mtob.hhmm.slice(0, 2)) * 60 + (+d.mtob.hhmm.slice(2)); if (offM != null && mtobMin < offM) mtobMin += 1440; }
+
+        // The airport / SID / TOC / TOD rows are built from the route and flight
+        // level, independent of the OUT/OFF/ON time parse — so if a release's
+        // times don't read cleanly, the places and phases still show (just
+        // without a clock time or fuel figure on that row).
         const nodes = [];
-        if (offM != null) nodes.push({ t: offM, lab: d.dep, sub: (d.sid || "") + (d.firstFix ? " · " + d.firstFix : "") + (d.rwys[d.dep] ? "    RWY " + d.rwys[d.dep] : ""), fv: startFuel, oh: offH });
-        if (offM != null && flightMin) nodes.push({ t: offM + climbMin, lab: "TOP OF CLIMB", sub: "FL" + (d.fl || "---") + (d.ci ? "   ·   CI " + d.ci : ""), fv: fuelTOC, oh: offH, toc: true });
+        if (d.dep) nodes.push({ ord: 1, t: offM, lab: d.dep, sub: (d.sid || "") + (d.firstFix ? " · " + d.firstFix : "") + (d.rwys[d.dep] ? "    RWY " + d.rwys[d.dep] : ""), fv: startFuel, oh: offH });
+        if (d.mtob) nodes.push({ ord: 1.5, t: mtobMin, lab: "MUST T/O BY", mtob: true, day: d.mtob.day, oh: offH });
+        if (d.fl || flightMin) nodes.push({ ord: 2, t: (offM != null && climbMin != null && flightMin) ? offM + climbMin : null, lab: "TOP OF CLIMB", sub: "FL" + (d.fl || "---") + (d.ci ? "   ·   CI " + d.ci : ""), fv: fuelTOC, oh: offH, toc: true });
         if (d.depc && d.destc && flightMin) {
             const steps = 220; let prevEl = solarElev(d.depc[0], d.depc[1], d.date, offM), prevP = 0;
             for (let s = 1; s <= steps; s++) {
@@ -2750,28 +2759,30 @@ content.addEventListener("click", e => {
                 const el = solarElev(lat, lon, d.date, (offM + flightMin * p) % 1440);
                 if ((prevEl < 0 && el >= 0) || (prevEl > 0 && el <= 0)) {
                     const frac = (0 - prevEl) / (el - prevEl), pc = prevP + (p - prevP) * frac, tc = offM + flightMin * pc;
-                    nodes.push({ t: tc, lab: prevEl < 0 ? "SUNRISE" : "SUNSET", sub: "en route", fv: fuelAt(tc - offM), oh: offH + (destH - offH) * pc });
+                    nodes.push({ ord: 3, t: tc, lab: prevEl < 0 ? "SUNRISE" : "SUNSET", sub: "en route", fv: fuelAt(tc - offM), oh: offH + (destH - offH) * pc });
                 }
                 prevEl = el; prevP = p;
             }
         }
-        if (offM != null && flightMin) nodes.push({ t: offM + climbMin + cruiseMin, lab: "TOP OF DESCENT", sub: "from FL" + (d.fl || "---"), fv: fuelTOD, oh: destH });
-        if (onM != null) nodes.push({ t: onM, lab: d.dest, above: (d.lastFix ? d.lastFix + " · " : "") + (d.star || "") + (d.rwys[d.dest] ? "    RWY " + d.rwys[d.dest] : ""), fv: d.fod, oh: destH, arr: true });
+        if (d.fl || flightMin) nodes.push({ ord: 4, t: (offM != null && climbMin != null && cruiseMin != null && flightMin) ? offM + climbMin + cruiseMin : null, lab: "TOP OF DESCENT", sub: "from FL" + (d.fl || "---"), fv: fuelTOD, oh: destH });
+        if (d.dest) nodes.push({ ord: 5, t: onM, lab: d.dest, above: (d.lastFix ? d.lastFix + " · " : "") + (d.star || "") + (d.rwys[d.dest] ? "    RWY " + d.rwys[d.dest] : ""), fv: d.fod, oh: destH, arr: true });
         if (d.depc && offM != null) {
             const s = sunTimesUTC(d.depc[0], d.depc[1], d.date), cand = [];
             if (s[0] != null) cand.push([s[0], "SUNRISE"], [s[0] - 1440, "SUNRISE"]);
             if (s[1] != null) cand.push([s[1], "SUNSET"], [s[1] - 1440, "SUNSET"]);
             let best = null; for (const c of cand) if (c[0] <= offM && (!best || c[0] > best[0])) best = c;
-            if (best) nodes.push({ t: best[0], lab: best[1], sub: "before departure", oh: offH, ctx: true });
+            if (best) nodes.push({ ord: 0, t: best[0], lab: best[1], sub: "before departure", oh: offH, ctx: true });
         }
         if (d.destc && onM != null) {
             const s = sunTimesUTC(d.destc[0], d.destc[1], d.date), cand = [];
             if (s[0] != null) cand.push([s[0], "SUNRISE"], [s[0] + 1440, "SUNRISE"]);
             if (s[1] != null) cand.push([s[1], "SUNSET"], [s[1] + 1440, "SUNSET"]);
             let best = null; for (const c of cand) if (c[0] >= onM && (!best || c[0] < best[0])) best = c;
-            if (best) nodes.push({ t: best[0], lab: best[1], sub: "after arrival", oh: destH, ctx: true });
+            if (best) nodes.push({ ord: 6, t: best[0], lab: best[1], sub: "after arrival", oh: destH, ctx: true });
         }
-        nodes.sort((a, b) => a.t - b.t);
+        // Order by flight phase first, then by clock time within a phase, so the
+        // sequence stays correct even when some rows have no parsed time.
+        nodes.sort((a, b) => (a.ord - b.ord) || ((a.t == null ? 1e9 : a.t) - (b.t == null ? 1e9 : b.t)));
 
         const diffs = d.diffs || { dep: [], enroute: [], dest: [] };
         const enrouteHost = nodes.find(nd => nd.toc) || nodes.find(nd => !nd.ctx);
@@ -2779,10 +2790,8 @@ content.addEventListener("click", e => {
 
         const crew = d.crew || [];
         const jseats = d.jumpseaters || [];
-        const mtobStr = d.mtob ? ("MUST T/O BY " + d.mtob.hhmm.slice(0, 2) + d.mtob.hhmm.slice(2) + "z" + (d.mtob.day ? " (" + d.mtob.day + ")" : "")) : null;
-
         const W = 430, mX = 24, timeL = mX, labelX = mX + 86, fuelR = W - mX;
-        const rowH = nd => nd.ctx ? 16 : ((nd.above ? 12 : 0) + 15 + (nd.sub ? 10 : 0) + diffList(nd).length * 11 + (nd.lab === d.dep && mtobStr ? 11 : 0) + 5);
+        const rowH = nd => nd.ctx ? 16 : nd.mtob ? 15 : ((nd.above ? 12 : 0) + 15 + (nd.sub ? 10 : 0) + diffList(nd).length * 11 + 5);
         let rowsSum = 18; for (const nd of nodes) rowsSum += rowH(nd);   // +18 for the required-fuel line above departure
         let headH = 18 + 24 + 15 + crew.length * 12 + (d.logpages ? 13 : 0) + (d.notReady ? 15 : 0) + 15 + 17 + 16 + 13;
         const bottomH = 58 + jseats.length * 11;
@@ -2873,6 +2882,12 @@ content.addEventListener("click", e => {
                 T(nd.sub, labelX + bold.widthOfTextAtSize(nd.lab, 12) + 8, my, 8, helv, gray);
                 cy -= rowH(nd); continue;
             }
+            if (nd.mtob) {
+                const my = cy - 11;
+                if (nd.t != null) T(tline(nd.t, nd.oh), timeL, my, 9, helv, amber);
+                T(nd.lab + (nd.day ? "  (" + nd.day + ")" : ""), labelX, my, 9.5, bold, amber);
+                cy -= rowH(nd); continue;
+            }
             let yy = cy;
             if (nd.above) { T(nd.above, labelX, yy - 10, 8, helv, gray); yy -= 12; }
             const my = yy - 13;
@@ -2889,7 +2904,6 @@ content.addEventListener("click", e => {
                 }
                 by -= 10;
             }
-            if (isDep && mtobStr) { T(mtobStr, labelX, by, 8.5, bold, amber); by -= 11; }
             for (const dt of diffList(nd)) { T(dt, labelX, by, 8.5, bold, red); by -= 11; }
             cy -= rowH(nd);
         }
