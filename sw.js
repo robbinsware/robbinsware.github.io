@@ -1,7 +1,7 @@
 /* PilotDocket offline service worker.
    Bump CACHE whenever pilotdocket.html, cloudsurf.html, desk-wood.svg or the
    vendored libraries change, so clients pick up the new copies. */
-const CACHE = "pilotdocket-v18";
+const CACHE = "pilotdocket-v19";
 
 const ASSETS = [
     "pilotdocket.html",
