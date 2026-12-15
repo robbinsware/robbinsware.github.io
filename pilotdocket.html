@@ -1495,7 +1495,7 @@ html.mode-desk .grip {
 
     </aside>
 
-    <div class="site-ver" aria-hidden="true">v20</div>
+    <div class="site-ver" aria-hidden="true">v21</div>
 
     <aside class="sidebar" id="sidebar">
 
@@ -2571,7 +2571,7 @@ content.addEventListener("click", e => {
             if (m) {
                 let role = m[1].replace("F/O", "FO");
                 if (/ACM\d|IRO|CMS/.test(role)) role = "CMS";
-                d.crew.push({ role, name: titleCase(m[3]) + " " + titleCase(m[2]), emp: m[4], mtob: m[5] || null, mtobDay: m[6] || null });
+                d.crew.push({ role, name: titleCase(m[3]) + " " + titleCase(m[2]), first: titleCase(m[3]), last: titleCase(m[2]), emp: m[4], mtob: m[5] || null, mtobDay: m[6] || null });
             }
         }
         // must-take-off-by: one for each pilot (crew table) and one for the aircraft (eMR)
@@ -2601,8 +2601,8 @@ content.addEventListener("click", e => {
                 if (/^\s*(TYP\s+STA|EMPNO|NAME\b)/i.test(ln)) continue;
                 if (/^\s*$/.test(ln) || /ACARS|DISPATCH|FLIGHT PLAN|REMARKS|WEIGHT|TOTAL|^\s*CREW/i.test(ln)) break;
                 const m3 = ln.match(/(\d{5,9})\s+([A-Z][A-Z'.\-]+)\/([A-Z][A-Z'.\- ]+)/);
-                if (m3) d.jumpseaters.push({ name: titleCase(m3[3]) + " " + titleCase(m3[2]), emp: m3[1] });
-                else { const m4 = ln.match(/([A-Z][A-Z'.\-]+)\/([A-Z][A-Z'.\- ]+?)\s+(\d{5,9})/); if (m4) d.jumpseaters.push({ name: titleCase(m4[2]) + " " + titleCase(m4[1]), emp: m4[3] }); }
+                if (m3) d.jumpseaters.push({ name: titleCase(m3[3]) + " " + titleCase(m3[2]), first: titleCase(m3[3]), last: titleCase(m3[2]), emp: m3[1] });
+                else { const m4 = ln.match(/([A-Z][A-Z'.\-]+)\/([A-Z][A-Z'.\- ]+?)\s+(\d{5,9})/); if (m4) d.jumpseaters.push({ name: titleCase(m4[2]) + " " + titleCase(m4[1]), first: titleCase(m4[2]), last: titleCase(m4[1]), emp: m4[3] }); }
             }
         }
         // logbook binder pages: first five, last-4 digits, sequential runs collapsed to dots
@@ -2828,6 +2828,14 @@ content.addEventListener("click", e => {
         const T = (s, x, y, sz, f, c) => pg.drawText(String(s == null ? "—" : s), { x, y, size: sz, font: f || helv, color: c || ink });
         const R = (s, rx, y, sz, f, c) => { s = String(s == null ? "—" : s); T(s, rx - (f || helv).widthOfTextAtSize(s, sz), y, sz, f, c); };
         const C = (s, cx, y, sz, f, c) => { s = String(s == null ? "—" : s); T(s, cx - (f || helv).widthOfTextAtSize(s, sz) / 2, y, sz, f, c); };
+        // small "contact" link: opens the contact builder with this person's employee number and name
+        const contactLink = (p, x, y) => {
+            const url = "https://robbinsware.github.io/crewcard.html?emp=" + encodeURIComponent(p.emp) + "&f=" + encodeURIComponent(p.first || "") + "&l=" + encodeURIComponent(p.last || "");
+            const lbl = "contact ›", w = helv.widthOfTextAtSize(lbl, 7);
+            pg.drawText(lbl, { x, y, size: 7, font: helv, color: blue });
+            pg.drawRectangle({ x, y: y - 1.5, width: w, height: 0.6, color: blue });
+            addLink(x - 2, y - 3, w + 4, 11, url);
+        };
         const addLink = (x, y, w, h, url) => {
             try {
                 const ctx = outDoc.context;
@@ -2899,6 +2907,7 @@ content.addEventListener("click", e => {
             const yy = top - 38 - i * 17;
             T(c.role, crX, yy, 9, bold, navy);
             T(c.name, crX + 36, yy, 9.5, helv, ink);
+            contactLink(c, crX + 36 + helv.widthOfTextAtSize(c.name, 9.5) + 8, yy);
             R(c.emp, W - mX, yy, 9, helv, ink);
         });
 
@@ -2949,7 +2958,7 @@ content.addEventListener("click", e => {
         T("Gate", mX, by, 9, bold, navy); mkField("pd_gate", mX + 34, by - 4, 66, 14);
         T("Entry spot", mX + 118, by, 9, bold, navy); mkField("pd_entry", mX + 180, by - 4, 66, 14);
         by -= 18;
-        for (const js of jseats) { T("Jumpseat", mX, by, 8, bold, navy); T(js.name + "   " + js.emp, mX + 52, by, 9, helv, ink); by -= 11; }
+        for (const js of jseats) { T("Jumpseat", mX, by, 8, bold, navy); const jt = js.name + "   " + js.emp; T(jt, mX + 52, by, 9, helv, ink); contactLink(js, mX + 52 + helv.widthOfTextAtSize(jt, 9) + 8, by); by -= 11; }
         C("fuel on board  ·  T/C, T/D, fuel & sun estimated  ·  verify flagged items", W / 2, 14, 6.8, helv, gray);
         if (form) { try { form.updateFieldAppearances(helv); } catch (e) {} }
     }

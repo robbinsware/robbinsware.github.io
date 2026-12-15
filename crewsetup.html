@@ -69,6 +69,10 @@ button, .btn { font: inherit; font-weight: 600; border: 0; border-radius: 10px; 
 button.gold, .btn.gold { background: var(--gold); color: #3b2a00; }
 .btn.drag { cursor: grab; border: 2px dashed #8a5d00; }
 .btns > * { flex: 1 1 auto; }
+[hidden] { display: none !important; }
+.tog { width: 100%; margin-top: 10px; padding: 9px 10px; font-size: 14px; }
+.easy .tog { background: var(--ok); }
+.hard .tog { background: #a86f00; }
 textarea { width: 100%; min-height: 70px; font-size: 11px; display: none; border: 1px solid var(--line); border-radius: 9px; padding: 8px; }
 #bmMsg { min-height: 20px; color: var(--ok); font-size: 14px; }
 
@@ -116,6 +120,7 @@ kbd { font: 12px ui-monospace, Menlo, monospace; background: #eef0f6; border: 1p
                     <li>Brave, Opera, Vivaldi</li>
                 </ul>
                 <small>Windows, Mac or Linux. You need a mouse or trackpad and a visible bookmarks bar.</small>
+                <button type="button" class="tog" data-target="easy" aria-expanded="false">Show easy way</button>
             </div>
             <div class="col hard">
                 <span class="tag">Hard way</span>
@@ -128,12 +133,13 @@ kbd { font: 12px ui-monospace, Menlo, monospace; background: #eef0f6; border: 1p
                     <li>Firefox on Android</li>
                 </ul>
                 <small>Chrome, Edge and Samsung Internet run a bookmark by typing its name in the address bar, and may not work (not tested). Firefox on Android has been reported not to run these bookmarks at all, so use Safari or Chrome instead.</small>
+                <button type="button" class="tog" data-target="hard" aria-expanded="false">Show hard way</button>
             </div>
         </div>
-        <p class="hint">Not sure? If you are holding a phone, take the hard way in Safari. If you are at a computer, take the easy way.</p>
+        <p class="hint">Not sure? If you are holding a phone, take the hard way in Safari. If you are at a computer, take the easy way. Tap the button under your column to show its instructions.</p>
     </section>
 
-    <section class="method easy" id="easy">
+    <section class="method easy" id="easy" hidden>
         <h2><span class="pill">Easy way</span> Drag and drop (computer)</h2>
         <ol>
             <li><b>Show your bookmarks bar.</b> This is the thin strip of bookmarks under the address bar.
@@ -148,7 +154,7 @@ kbd { font: 12px ui-monospace, Menlo, monospace; background: #eef0f6; border: 1p
         <p class="hint">Do not click the button here. It only works from the bookmarks bar, on the phone number page. Then skip down to <b>How to use</b>.</p>
     </section>
 
-    <section class="method hard" id="hard">
+    <section class="method hard" id="hard" hidden>
         <h2><span class="pill">Hard way</span> Copy the code and build the bookmark</h2>
         <p class="hint">Written for Safari on an iPhone. Do this in <b>Safari</b> (the blue compass), not inside another app.</p>
 
@@ -260,6 +266,19 @@ kbd { font: 12px ui-monospace, Menlo, monospace; background: #eef0f6; border: 1p
             $("bmMsg").textContent = "Couldn't copy automatically. Press and hold the code below, choose Select All, then Copy.";
         }
     });
+    /* the Easy way / Hard way buttons show and hide their instructions */
+    function setOpen(id, open) {
+        const sec = $(id), btn = document.querySelector('.tog[data-target="' + id + '"]');
+        sec.hidden = !open;
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+        btn.textContent = (open ? "Hide " : "Show ") + (id === "easy" ? "easy" : "hard") + " way";
+    }
+    document.querySelectorAll(".tog").forEach(b => b.addEventListener("click", () => {
+        const id = b.dataset.target, open = $(id).hidden;
+        setOpen(id, open);
+        if (open) $(id).scrollIntoView({ block: "start", behavior: "smooth" });
+    }));
+    if (location.hash === "#easy" || location.hash === "#hard") setOpen(location.hash.slice(1), true);
     window.__setup = { bookmarkletCode };
 })();
 </script>

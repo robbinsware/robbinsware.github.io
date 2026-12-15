@@ -663,6 +663,16 @@ h3.sub { margin: 18px 0 4px; font-size: 13px; text-transform: uppercase; letter-
 
     try { if (localStorage.getItem("crewSetupDone")) markSetupDone(); } catch (e) { /* ignore */ }
     setPhones([]);
+    // opened from a launch-card link: ?emp=3749607&f=First&l=Last
+    try {
+        const qs = new URLSearchParams(location.search), e = normEmp(qs.get("emp") || "");
+        if (e) {
+            $("emp").value = e;
+            if (qs.get("f")) $("first").value = qs.get("f");
+            if (qs.get("l")) $("last").value = qs.get("l");
+            history.replaceState(null, "", location.pathname + location.hash);
+        }
+    } catch (err) { /* ignore */ }
     refreshFromEmp();
     receiveFromBookmarklet();
 })();
