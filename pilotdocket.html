@@ -171,6 +171,43 @@ svg { display: block; }
     text-decoration: none;
     box-shadow: inset 0 1px 0 rgba(255,240,190,.25), 0 1px 3px rgba(0,0,0,.5);
 }
+
+/* ---- large / small text-size switch ---- */
+.rail-size {
+    flex: none;
+    width: 46px;
+    margin-top: 8px;
+    padding: 6px 0;
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 5px;
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 9px;
+    background: rgba(255,255,255,.06);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.rail-size span { color: rgba(170,178,196,.8); font-weight: 800; line-height: 1; }
+.rail-size span:first-child { font-size: 11px; }
+.rail-size span:last-child { font-size: 17px; }
+html:not(.ui-large) .rail-size span:first-child { color: #e9b949; }
+html.ui-large .rail-size span:last-child { color: #e9b949; }
+
+@media (max-width: 799px) { html:not(.ui-large) { zoom: 1.06; } }
+html.ui-large { zoom: 1.2; }
+
+/* visible build version */
+.site-ver {
+    position: fixed;
+    right: 6px; bottom: 5px;
+    z-index: 60;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    color: rgba(140,150,170,.6);
+    pointer-events: none;
+}
 .rail-pfc:hover { color: #fff3cf; border-color: #a7801f; }
 
 .scrim {
@@ -1375,7 +1412,11 @@ body.overlay-lock .content { overflow: hidden !important; }
 
         <a class="rail-pfc" href="https://pilot.fedex.com/" target="_blank" rel="noopener noreferrer" title="PFC - pilot.fedex.com">PFC</a>
 
+        <button class="rail-size" id="sizeToggle" type="button" aria-label="Toggle text size" title="Text size"><span>A</span><span>A</span></button>
+
     </aside>
+
+    <div class="site-ver" aria-hidden="true">v12</div>
 
     <aside class="sidebar" id="sidebar">
 
@@ -2394,6 +2435,81 @@ content.addEventListener("click", e => {
             }
         }
         if (coords.length) { d.depc = coords[0]; d.destc = coords[coords.length - 1]; }
+
+        // ---- obvious difficulties, tagged by where on the leg you'll deal with them ----
+        const diffs = { dep: [], enroute: [], dest: [] };
+        const rD = d.rwys[d.dep], rA = d.rwys[d.dest], esc = s => (s || "").replace(/[^0-9A-Za-z]/g, "");
+        const MON = { JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11 };
+        let depFt = null, arrFt = null;
+        if (d.off && d.on && d.date) {
+            const d0 = Date.UTC(d.date.getUTCFullYear(), d.date.getUTCMonth(), d.date.getUTCDate());
+            const om = (+d.off.slice(0,2))*60 + (+d.off.slice(2)), nm = (+d.on.slice(0,2))*60 + (+d.on.slice(2));
+            depFt = d0 + om*60000; arrFt = d0 + nm*60000 + (nm < om ? 86400000 : 0);
+        }
+        const winActive = U => {
+            let m = U.match(/(\d{10})\s*-\s*(\d{10})/);
+            let s, e;
+            if (m) { const p = x => Date.UTC(2000 + +x.slice(0,2), +x.slice(2,4)-1, +x.slice(4,6), +x.slice(6,8), +x.slice(8,10)); s = p(m[1]); e = p(m[2]); }
+            else { m = U.match(/(\d{2})([A-Z]{3})(\d{2})\s+(\d{4})Z\s*-\s*(\d{2})([A-Z]{3})(\d{2})\s+(\d{4})Z/);
+                if (m && MON[m[2]] != null && MON[m[6]] != null) { const p = (dd,mo,yy,hhmm) => Date.UTC(2000 + +yy, MON[mo], +dd, +hhmm.slice(0,2), +hhmm.slice(2)); s = p(m[1],m[2],m[3],m[4]); e = p(m[5],m[6],m[7],m[8]); }
+                else return true; }              // no parseable window -> treat as relevant
+            if (depFt == null) return true;
+            return s <= arrFt + 900000 && e >= depFt - 900000;
+        };
+        // a runway is closed only when the runway itself precedes CLOSED, not a "TWY x BTN RWY.." taxiway closure
+        const rwyClosed = (U, rwy) => rwy && new RegExp("\\bRWY\\s+[0-9LRC/]*\\b" + esc(rwy) + "\\b[^\\n]*\\bCLOSED\\b").test(U) && !/\bTWY\b[^\n]*\bBTN\b/.test(U);
+        for (const ln of lines) {
+            const U = ln.toUpperCase();
+            if (/\bCLOSED\b/.test(U) && winActive(U)) {
+                if (rwyClosed(U, rD)) diffs.dep.push("RWY " + rD + " closed");
+                if (rwyClosed(U, rA)) diffs.dest.push("RWY " + rA + " closed");
+            }
+            if (rA && /\bILS\b/.test(U) && new RegExp("RWY\\s*" + esc(rA) + "\\b").test(U) &&
+                /(UNSERVICEABLE|U\/S|UNSVC|UNREL|OTS|UNUSABLE)/.test(U) && winActive(U))
+                diffs.dest.push("ILS RWY " + rA + " U/S");
+        }
+        if (/\bSEV(ERE)?\s+(TURB\w*|TS)\b/.test(full) || /\bEMBD\s+TS\b/.test(full)) diffs.enroute.push("Severe turbulence / TS");
+        else if (/\b(MOD|MDT|MODERATE)\s+(TURB\w*|CHOP)\b/.test(full)) diffs.enroute.push("Moderate turbulence");
+        if (/\b(MEL|CDL)\b[^\n]{0,60}\b(INOP\w*|DEACT\w*|DEFERRED|U\/S|UNSERVICEABLE)\b/.test(full)) diffs.dep.push("MEL / CDL item");
+        // low weather, scoped to the TAF segment that is actually valid at departure / arrival time
+        const lowTok = U => /\b(BKN|OVC)00[0-9]\b/.test(U) || /(^|\s)(1\/4|1\/2|3\/4|1|1 1\/2|2)SM\b/.test(U) || /\bLIFR\b/.test(U);
+        const tafBlock = icao => {
+            if (!icao) return "";
+            const re = new RegExp("^\\s*TAF(\\s+AMD|\\s+COR)?\\s+" + icao + "\\b");
+            const start = lines.findIndex(l => re.test(l));
+            if (start < 0) return "";
+            let block = lines[start];
+            for (let j = start + 1; j < lines.length; j++) {
+                if (/^\s*(FM\d|TEMPO|BECMG|PROB|TX|TN|\d{4}\/\d{4})/.test(lines[j]) || /^\s{2,}\S/.test(lines[j])) block += " " + lines[j];
+                else break;
+            }
+            return block;
+        };
+        const tafLowAt = (block, tEp) => {
+            if (!block || tEp == null) return false;
+            const rD2 = d.date.getUTCDate(), rM = d.date.getUTCMonth(), rY = d.date.getUTCFullYear();
+            const ep = (dd, hh, mm) => { let mo = rM; if (dd < rD2 - 10) mo++; else if (dd > rD2 + 10) mo--; return Date.UTC(rY, mo, dd, hh, mm || 0); };
+            const vm = block.match(/\b(\d{2})(\d{2})\/(\d{2})(\d{2})\b/), baseStart = vm ? ep(+vm[1], +vm[2]) : null;
+            const toks = block.split(/\s+/), segs = []; let cur = { start: baseStart, tempo: false, text: "" };
+            for (let k = 0; k < toks.length; k++) {
+                const m = toks[k].match(/^FM(\d{2})(\d{2})(\d{2})$/);
+                if (m) { segs.push(cur); cur = { start: ep(+m[1], +m[2], +m[3]), tempo: false, text: "" }; }
+                else if (/^(TEMPO|BECMG|PROB\d{2}(TEMPO)?)$/.test(toks[k])) {
+                    const rg = (toks[k + 1] || "").match(/^(\d{2})(\d{2})\/(\d{2})(\d{2})$/); segs.push(cur);
+                    if (rg) { cur = { start: ep(+rg[1], +rg[2]), end: ep(+rg[3], +rg[4]), tempo: true, text: "" }; k++; }
+                    else cur = { start: baseStart, tempo: true, text: "" };
+                } else cur.text += " " + toks[k];
+            }
+            segs.push(cur);
+            let act = "";
+            for (const s of segs.filter(s => !s.tempo && s.start != null).sort((a, b) => a.start - b.start)) if (s.start <= tEp) act = s.text;
+            for (const s of segs) if (s.tempo && s.start != null && s.end != null && tEp >= s.start && tEp <= s.end) act += " " + s.text;
+            return lowTok(act.toUpperCase());
+        };
+        if (tafLowAt(tafBlock(d.dep), depFt)) diffs.dep.push("Low weather");
+        if (tafLowAt(tafBlock(d.dest), arrFt)) diffs.dest.push("Low weather");
+        for (const k in diffs) diffs[k] = [...new Set(diffs[k])];
+        d.diffs = diffs;
         return d;
     }
 
@@ -2454,54 +2570,30 @@ content.addEventListener("click", e => {
         const SF = window.PDFLib.StandardFonts, rgb = window.PDFLib.rgb;
         const helv = await outDoc.embedFont(SF.Helvetica);
         const bold = await outDoc.embedFont(SF.HelveticaBold);
-        const W = 612, H = 792, pg = outDoc.insertPage(0, [W, H]);
-        const navy = rgb(0.12, 0.16, 0.36), gold = rgb(0.72, 0.56, 0.12), ink = rgb(0.12, 0.12, 0.16), gray = rgb(0.45, 0.45, 0.5);
-        const T = (s, x, y, sz, f, c) => pg.drawText(String(s == null ? "—" : s), { x, y, size: sz, font: f || helv, color: c || ink });
-        const C = (s, cx, y, sz, f, c) => { s = String(s == null ? "—" : s); T(s, cx - (f || helv).widthOfTextAtSize(s, sz) / 2, y, sz, f, c); };
-        const R = (s, rx, y, sz, f, c) => { s = String(s == null ? "—" : s); T(s, rx - (f || helv).widthOfTextAtSize(s, sz), y, sz, f, c); };
-
+        const navy = rgb(0.12, 0.16, 0.36), ink = rgb(0.12, 0.12, 0.16), gray = rgb(0.45, 0.45, 0.5), red = rgb(0.80, 0.11, 0.11);
+        const fuel = v => v == null ? "—" : (v / 1000).toFixed(1);
         const MO = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
         const dateStr = String(d.date.getUTCDate()).padStart(2, "0") + " " + MO[d.date.getUTCMonth()] + " " + d.date.getUTCFullYear();
-        const fuel = v => v == null ? "—" : (v / 1000).toFixed(1);
 
-        C("PILOTDOCKET  ·  LEG SUMMARY", W / 2, 752, 9, helv, gray);
-        // call sign box
-        const bw = 210, bx = (W - bw) / 2;
-        pg.drawRectangle({ x: bx, y: 688, width: bw, height: 50, borderColor: navy, borderWidth: 2, color: rgb(0.96, 0.97, 1) });
-        C(d.cs, W / 2, 702, 27, bold, navy);
-        C(dateStr + "   ·   " + (d.dep || "") + " › " + (d.dest || "") + (d.altn ? "  (alt " + d.altn + ")" : ""), W / 2, 670, 10, helv, gray);
-        C("FL" + (d.fl || "---") + "   ·   ETE " + (d.ete || "--:--") + "   ·   burn " + fuel(d.burn) + "   ·   " + (d.equip || "") + " " + (d.acft || ""), W / 2, 656, 9, helv, gray);
-
-        // ---- build the chronological node list (times + fuel at each point) ----
+        // ---- geometry + fuel model ----
         const offH = offsetFor(d, d.dep), destH = offsetFor(d, d.dest);
         const locHHMM = (utc, oh) => minToHHMM(utc + oh * 60);
-        const tline = (utc, oh) => locHHMM(utc, oh) + "L / " + minToHHMM(utc) + "z";
-
+        const tline = (utc, oh) => utc == null ? "" : locHHMM(utc, oh) + "L / " + minToHHMM(utc) + "z";
         let offM = null, onM = null, flightMin = null;
         if (d.off) offM = (+d.off.slice(0, 2)) * 60 + (+d.off.slice(2));
         if (d.on) { onM = (+d.on.slice(0, 2)) * 60 + (+d.on.slice(2)); if (offM != null && onM < offM) onM += 1440; }
         if (offM != null && onM != null) flightMin = onM - offM;
-
         const altFt = d.fl ? (+d.fl) * 100 : 35000;
         let climbMin = Math.round(altFt / 1750), descMin = Math.round(altFt / 1600);
-        if (flightMin) {
-            if (climbMin + descMin > 0.7 * flightMin) {
-                const sc = (0.7 * flightMin) / (climbMin + descMin);
-                climbMin = Math.round(climbMin * sc); descMin = Math.round(descMin * sc);
-            }
-        }
+        if (flightMin && climbMin + descMin > 0.7 * flightMin) { const sc = (0.7 * flightMin) / (climbMin + descMin); climbMin = Math.round(climbMin * sc); descMin = Math.round(descMin * sc); }
         const cruiseMin = flightMin != null ? Math.max(0, flightMin - climbMin - descMin) : null;
-
-        // fuel model (lb): climb burns ~2.1x cruise rate, descent ~0.45x
         const B = (d.tkof != null && d.fod != null) ? (d.tkof - d.fod) : d.burn;
         const startFuel = d.tkof != null ? d.tkof : (d.fod != null && B != null ? d.fod + B : null);
         let climbRate = null, cruiseRate = null, descRate = null, fuelTOC = null, fuelTOD = null;
         if (B != null && flightMin && startFuel != null) {
-            const weighted = climbMin * 2.1 + cruiseMin + descMin * 0.45;
-            const r = weighted > 0 ? B / weighted : 0;
+            const weighted = climbMin * 2.1 + cruiseMin + descMin * 0.45, r = weighted > 0 ? B / weighted : 0;
             climbRate = 2.1 * r; cruiseRate = r; descRate = 0.45 * r;
-            fuelTOC = startFuel - climbRate * climbMin;
-            fuelTOD = fuelTOC - cruiseRate * cruiseMin;
+            fuelTOC = startFuel - climbRate * climbMin; fuelTOD = fuelTOC - cruiseRate * cruiseMin;
         }
         const fuelAt = tf => {
             if (startFuel == null || flightMin == null) return null;
@@ -2510,90 +2602,119 @@ content.addEventListener("click", e => {
             return fuelTOD - descRate * (tf - climbMin - cruiseMin);
         };
 
+        // ---- nodes ----
         const nodes = [];
-        if (offM != null)
-            nodes.push({ t: offM, lab: d.dep, sub: (d.sid ? d.sid : "") + (d.firstFix ? " · " + d.firstFix : "") + (d.rwys[d.dep] ? "    RWY " + d.rwys[d.dep] : ""), fv: startFuel, fl: "takeoff", oh: offH });
-        if (offM != null && flightMin)
-            nodes.push({ t: offM + climbMin, lab: "TOP OF CLIMB", sub: "FL" + (d.fl || "---") + (d.ci ? "   ·   CI " + d.ci : ""), fv: fuelTOC, fl: "at T/C", oh: offH });
-        // sun crossings en route (elevation sign changes along the leg)
+        if (offM != null) nodes.push({ t: offM, lab: d.dep, sub: (d.sid || "") + (d.firstFix ? " · " + d.firstFix : "") + (d.rwys[d.dep] ? "    RWY " + d.rwys[d.dep] : ""), fv: startFuel, oh: offH });
+        if (offM != null && flightMin) nodes.push({ t: offM + climbMin, lab: "TOP OF CLIMB", sub: "FL" + (d.fl || "---") + (d.ci ? "   ·   CI " + d.ci : ""), fv: fuelTOC, oh: offH, toc: true });
         if (d.depc && d.destc && flightMin) {
             const steps = 220; let prevEl = solarElev(d.depc[0], d.depc[1], d.date, offM), prevP = 0;
             for (let s = 1; s <= steps; s++) {
-                const p = s / steps;
-                const lat = d.depc[0] + (d.destc[0] - d.depc[0]) * p;
-                const lon = d.depc[1] + (d.destc[1] - d.depc[1]) * p;
+                const p = s / steps, lat = d.depc[0] + (d.destc[0] - d.depc[0]) * p, lon = d.depc[1] + (d.destc[1] - d.depc[1]) * p;
                 const el = solarElev(lat, lon, d.date, (offM + flightMin * p) % 1440);
                 if ((prevEl < 0 && el >= 0) || (prevEl > 0 && el <= 0)) {
-                    const frac = (0 - prevEl) / (el - prevEl);
-                    const pc = prevP + (p - prevP) * frac;
-                    const tc = offM + flightMin * pc;
-                    nodes.push({ t: tc, lab: prevEl < 0 ? "SUNRISE" : "SUNSET", sub: "en route", fv: fuelAt(tc - offM), fl: "est", oh: offH + (destH - offH) * pc, sun: pc });
+                    const frac = (0 - prevEl) / (el - prevEl), pc = prevP + (p - prevP) * frac, tc = offM + flightMin * pc;
+                    nodes.push({ t: tc, lab: prevEl < 0 ? "SUNRISE" : "SUNSET", sub: "en route", fv: fuelAt(tc - offM), oh: offH + (destH - offH) * pc, sun: true });
                 }
                 prevEl = el; prevP = p;
             }
         }
-        if (offM != null && flightMin)
-            nodes.push({ t: offM + climbMin + cruiseMin, lab: "TOP OF DESCENT", sub: "from FL" + (d.fl || "---"), fv: fuelTOD, fl: "at T/D", oh: destH });
-        if (onM != null)
-            nodes.push({ t: onM, lab: d.dest, above: (d.lastFix ? d.lastFix + " · " : "") + (d.star ? d.star : "") + (d.rwys[d.dest] ? "    RWY " + d.rwys[d.dest] : ""), fv: d.fod, fl: "over dest", oh: destH });
-        // the last sun event before departure and the next one after arrival (context)
+        if (offM != null && flightMin) nodes.push({ t: offM + climbMin + cruiseMin, lab: "TOP OF DESCENT", sub: "from FL" + (d.fl || "---"), fv: fuelTOD, oh: destH });
+        if (onM != null) nodes.push({ t: onM, lab: d.dest, above: (d.lastFix ? d.lastFix + " · " : "") + (d.star || "") + (d.rwys[d.dest] ? "    RWY " + d.rwys[d.dest] : ""), fv: d.fod, oh: destH });
         if (d.depc && offM != null) {
             const s = sunTimesUTC(d.depc[0], d.depc[1], d.date), cand = [];
-            if (s[0] != null) { cand.push([s[0], "SUNRISE"], [s[0] - 1440, "SUNRISE"]); }
-            if (s[1] != null) { cand.push([s[1], "SUNSET"], [s[1] - 1440, "SUNSET"]); }
+            if (s[0] != null) cand.push([s[0], "SUNRISE"], [s[0] - 1440, "SUNRISE"]);
+            if (s[1] != null) cand.push([s[1], "SUNSET"], [s[1] - 1440, "SUNSET"]);
             let best = null; for (const c of cand) if (c[0] <= offM && (!best || c[0] > best[0])) best = c;
             if (best) nodes.push({ t: best[0], lab: best[1], sub: "before departure", oh: offH, ctx: true });
         }
         if (d.destc && onM != null) {
             const s = sunTimesUTC(d.destc[0], d.destc[1], d.date), cand = [];
-            if (s[0] != null) { cand.push([s[0], "SUNRISE"], [s[0] + 1440, "SUNRISE"]); }
-            if (s[1] != null) { cand.push([s[1], "SUNSET"], [s[1] + 1440, "SUNSET"]); }
+            if (s[0] != null) cand.push([s[0], "SUNRISE"], [s[0] + 1440, "SUNRISE"]);
+            if (s[1] != null) cand.push([s[1], "SUNSET"], [s[1] + 1440, "SUNSET"]);
             let best = null; for (const c of cand) if (c[0] >= onM && (!best || c[0] < best[0])) best = c;
             if (best) nodes.push({ t: best[0], lab: best[1], sub: "after arrival", oh: destH, ctx: true });
         }
         nodes.sort((a, b) => a.t - b.t);
 
-        // ---- required fuel at the top of the stack ----
-        const labX = 150, fuelX = 556;
-        pg.drawRectangle({ x: labX - 10, y: 620, width: fuelX - labX + 20, height: 28, color: rgb(0.95, 0.96, 1), borderColor: navy, borderWidth: 1 });
-        T("REQUIRED FUEL", labX, 636, 11, bold, navy);
-        T("minimum on board", labX, 625, 7, helv, gray);
-        R(fuel(d.rqr), fuelX, 630, 19, bold, ink);
-        R("×1000 lb", fuelX, 623, 7, helv, gray);
+        // difficulties attached to a node
+        const diffs = d.diffs || { dep: [], enroute: [], dest: [] };
+        let enrouteHost = nodes.find(nd => nd.toc) || nodes.find(nd => !nd.ctx);
+        const diffList = nd => nd.lab === d.dep ? diffs.dep : nd.lab === d.dest ? diffs.dest : (nd === enrouteHost ? diffs.enroute : []);
 
-        // ---- draw the timeline (chronological, no clock times) ----
-        const topY = 596, spineX = 150, step = 46;
-        const yOf = i => topY - i * step;
-        const n = nodes.length;
-        if (n > 1) pg.drawLine({ start: { x: spineX, y: yOf(0) + 5 }, end: { x: spineX, y: yOf(n - 1) + 5 }, thickness: 1.4, color: rgb(0.78, 0.8, 0.86) });
-        for (let i = 0; i < n; i++) {
-            const nd = nodes[i], y = yOf(i);
-            const isSun = !!nd.sun, isEnd = (nd.lab === d.dep || nd.lab === d.dest), isCtx = !!nd.ctx;
-            // burn delta to next node (only between fuelled points)
-            if (i < n - 1 && nd.fv != null && nodes[i + 1].fv != null) {
-                const dBurn = nd.fv - nodes[i + 1].fv;
-                R("-" + (dBurn / 1000).toFixed(1), fuelX - 2, y - step + 18, 7, helv, rgb(0.6, 0.6, 0.66));
+        // ---- measure, then size the page just large enough ----
+        const W = 430, mX = 26, labelX = mX, fuelValR = mX + 292, timeR = W - mX;
+        const rowH = nd => nd.ctx ? 18 : ((nd.above ? 13 : 0) + 15 + (nd.sub ? 11 : 0) + diffList(nd).length * 11 + 5);
+        let rowsSum = 0; for (const nd of nodes) rowsSum += rowH(nd);
+        const H = 239 + rowsSum;   // 22 top + 111 header + 24 required-fuel + rows + 82 bottom (gate/entry, jumpseat, footer)
+        const pg = outDoc.insertPage(0, [W, H]);
+        const T = (s, x, y, sz, f, c) => pg.drawText(String(s == null ? "—" : s), { x, y, size: sz, font: f || helv, color: c || ink });
+        const R = (s, rx, y, sz, f, c) => { s = String(s == null ? "—" : s); T(s, rx - (f || helv).widthOfTextAtSize(s, sz), y, sz, f, c); };
+        const C = (s, cx, y, sz, f, c) => { s = String(s == null ? "—" : s); T(s, cx - (f || helv).widthOfTextAtSize(s, sz) / 2, y, sz, f, c); };
+
+        // editable fields
+        let form = null; try { form = outDoc.getForm(); } catch (e) { form = null; }
+        const mkField = (name, x, y, w, h) => {
+            pg.drawRectangle({ x, y, width: w, height: h, borderColor: rgb(0.6, 0.62, 0.68), borderWidth: 0.8, color: rgb(1, 1, 1) });   // visible box in any viewer
+            if (!form) return;
+            try { const f = form.createTextField(name); f.setText(""); f.setFontSize(9);
+                f.addToPage(pg, { x, y, width: w, height: h, borderColor: rgb(0.6, 0.62, 0.68), borderWidth: 0.8, backgroundColor: rgb(1, 1, 1) }); } catch (e) {}
+        };
+
+        // ---- header, top-left ----
+        let cy = H - 22;
+        T(dateStr, mX, cy, 10, bold, ink); cy -= 26;
+        T(d.cs, mX, cy, 24, bold, navy); cy -= 16;
+        T((d.dep || "") + " › " + (d.dest || "") + (d.altn ? "   (alt " + d.altn + ")" : ""), mX, cy, 10, helv, gray); cy -= 15;
+        T((d.acft || "") + (d.equip ? "   ·   " + d.equip : "") + (d.ete ? "   ·   ETE " + d.ete : ""), mX, cy, 10, helv, ink); cy -= 20;
+        T("Parking", mX, cy, 8, helv, gray); mkField("pd_parking", mX + 46, cy - 3, 58, 13);
+        T("Bus", mX + 118, cy, 8, helv, gray); mkField("pd_bus", mX + 140, cy - 3, 58, 13); cy -= 16;
+        pg.drawLine({ start: { x: mX, y: cy }, end: { x: W - mX, y: cy }, thickness: 0.8, color: rgb(0.8, 0.82, 0.88) }); cy -= 18;
+
+        // ---- required fuel at the top of the fuel column (no box) ----
+        T("REQUIRED FUEL", labelX, cy, 10, bold, navy);
+        T("minimum on board  ·  ×1000 lb", labelX, cy - 10, 7, helv, gray);
+        R(fuel(d.rqr), fuelValR, cy - 2, 18, bold, ink); cy -= 24;
+
+        // ---- rows (no spine, no dots) ----
+        let prevFv = null;
+        for (const nd of nodes) {
+            const isEnd = (nd.lab === d.dep || nd.lab === d.dest);
+            if (nd.ctx) {
+                const my = cy - 11;
+                T(nd.lab, labelX, my, 10, helv, gray);
+                T(nd.sub, labelX + 62, my, 8, helv, gray);
+                if (nd.t != null) R(tline(nd.t, nd.oh), timeR, my, 9, helv, gray);
+                cy -= rowH(nd); continue;
             }
-            // node marker
-            pg.drawCircle({ x: spineX, y: y + 7, size: isEnd ? 5 : (isCtx ? 2.4 : 3.2), color: isEnd ? navy : (isCtx ? rgb(0.62, 0.64, 0.7) : (isSun ? rgb(0.92, 0.6, 0.15) : gold)) });
-            // procedure line above the airport (STAR for arrival)
-            if (nd.above) T(nd.above, labX + 22, y + 17, 8, helv, gray);
-            // point label
-            T(nd.lab, labX + 22, y + 2, isEnd ? 21 : (isCtx ? 10 : 12), (isCtx && !isEnd) ? helv : bold, isEnd ? navy : (isCtx ? gray : (isSun ? rgb(0.78, 0.5, 0.1) : ink)));
-            // sub line below (SID for departure, FL/CI for T/C, etc.)
-            if (nd.sub) T(nd.sub, labX + 22, y - 12, 8, helv, gray);
-            // flag a non-standard cost index by underlining it (normal is 80)
-            if (nd.lab === "TOP OF CLIMB" && d.ci && d.ci !== "80") {
-                const pre = "FL" + (d.fl || "---") + "   ·   ";
-                const x0 = labX + 22 + helv.widthOfTextAtSize(pre, 8);
-                const cw = helv.widthOfTextAtSize("CI " + d.ci, 8);
-                pg.drawRectangle({ x: x0, y: y - 14.5, width: cw, height: 1.1, color: rgb(0.85, 0.12, 0.12), opacity: 0.95 });
+            let yy = cy;
+            if (nd.above) { T(nd.above, labelX, yy - 10, 8, helv, gray); yy -= 13; }
+            const my = yy - 13;
+            T(nd.lab, labelX, my, isEnd ? 21 : 12, bold, isEnd ? navy : (nd.sun ? rgb(0.78, 0.5, 0.1) : ink));
+            R(tline(nd.t, nd.oh), timeR, my, 9, helv, ink);
+            // fuel + burn in parentheses, right-aligned in the fuel column
+            let bw = 0;
+            if (prevFv != null && nd.fv != null) { const bs = "(-" + ((prevFv - nd.fv) / 1000).toFixed(1) + ")"; R(bs, fuelValR, my, 8.5, helv, gray); bw = helv.widthOfTextAtSize(bs, 8.5) + 4; }
+            R(fuel(nd.fv), fuelValR - bw, my, 13, bold, ink);
+            if (nd.fv != null) prevFv = nd.fv;
+            let by = my - 12;
+            if (nd.sub) {
+                T(nd.sub, labelX, by, 8, helv, gray);
+                if (nd.toc && d.ci && d.ci !== "80") {
+                    const pre = "FL" + (d.fl || "---") + "   ·   ", x0 = labelX + helv.widthOfTextAtSize(pre, 8), cw = helv.widthOfTextAtSize("CI " + d.ci, 8);
+                    pg.drawRectangle({ x: x0, y: by - 2.5, width: cw, height: 1.1, color: red, opacity: 0.95 });
+                }
+                by -= 11;
             }
-            // fuel on board (black), not for context sun rows
-            if (!isCtx) { R(fuel(nd.fv), fuelX, y, 15, bold, ink); R(nd.fl, fuelX, y - 13, 7.5, helv, gray); }
+            for (const dt of diffList(nd)) { T("! " + dt, labelX + 6, by, 8.5, bold, red); by -= 11; }
+            cy -= rowH(nd);
         }
 
-        C("Fuel x1000 lb on board · T/C, T/D, en-route fuel & sun estimated from the release", W / 2, 54, 7.5, helv, gray);
+        // ---- editable fields + footer, bottom-left ----
+        T("Gate", mX, 64, 9, bold, navy); mkField("pd_gate", mX + 32, 60, 72, 15);
+        T("Entry spot", mX + 122, 64, 9, bold, navy); mkField("pd_entry", mX + 184, 60, W - mX - (mX + 184), 15);
+        T("Jumpseat", mX, 42, 9, bold, navy); mkField("pd_jumpseat", mX + 54, 38, W - mX - (mX + 54), 15);
+        C("fuel ×1000 lb on board  ·  burns in ( )  ·  T/C, T/D, fuel & sun estimated  ·  ! = verify", W / 2, 16, 6.8, helv, gray);
+        if (form) { try { form.updateFieldAppearances(helv); } catch (e) {} }
     }
 
     const PDFJS = "vendor/pdf.min.js";
@@ -2608,6 +2729,21 @@ content.addEventListener("click", e => {
     closeBtn.addEventListener("click", closeTool);
     overlay.addEventListener("click", e => { if (e.target === overlay) closeTool(); });
     document.addEventListener("keydown", e => { if (e.key === "Escape") closeTool(); });
+
+    /* ---- large / small text-size switch (persisted) ---- */
+    (function () {
+        const btn = document.getElementById("sizeToggle");
+        if (!btn) return;
+        const KEY = "uiSize";
+        const apply = v => document.documentElement.classList.toggle("ui-large", v === "large");
+        let v = "small"; try { v = localStorage.getItem(KEY) || "small"; } catch (e) {}
+        apply(v);
+        btn.addEventListener("click", () => {
+            v = document.documentElement.classList.contains("ui-large") ? "small" : "large";
+            apply(v);
+            try { localStorage.setItem(KEY, v); } catch (e) {}
+        });
+    })();
 
     /* ---- quiet reveal: triple-tap the word "Flight" to show the release reader ---- */
     (function () {
@@ -2656,6 +2792,10 @@ content.addEventListener("click", e => {
         const wantWx = !!(document.getElementById("hc_wx") && document.getElementById("hc_wx").checked);
         const terms = termsEl.value.split(",").map(s => s.trim()).filter(Boolean);
         if (!wantNotam && !wantWx && terms.length === 0) { setStatus("Pick NOTAMs or Weather, or type a word to underline."); return; }
+
+        // open the tab now, inside the tap, so iOS treats it as user-initiated (the gesture expires after awaits)
+        let previewWin = null;
+        try { previewWin = window.open("", "_blank"); } catch (e) { previewWin = null; }
 
         runBtn.disabled = true;
         try {
@@ -2804,8 +2944,9 @@ content.addEventListener("click", e => {
             const bytes = await outDoc.save();
             const blob = new Blob([bytes], { type: "application/pdf" });
             const url = URL.createObjectURL(blob);
-            const win = window.open(url, "_blank");          // open the highlighted release in a new tab
-            if (!win) {                                       // popup blocked -> fall back to a download
+            let opened = false;
+            if (previewWin) { try { previewWin.location.href = url; opened = !previewWin.closed; } catch (e) { opened = false; } }
+            if (!opened) {                                     // tab blocked/closed -> fall back to a download
                 const a = document.createElement("a");
                 a.href = url;
                 a.download = file.name.replace(/\.pdf$/i, "") + "-highlighted.pdf";
@@ -2813,8 +2954,9 @@ content.addEventListener("click", e => {
             }
             setTimeout(() => URL.revokeObjectURL(url), 60000);
 
-            setStatus("Done — underlined " + count + " line" + (count === 1 ? "" : "s") + (win ? " — opened in a new tab." : ". Check your downloads."));
+            setStatus("Done — underlined " + count + " line" + (count === 1 ? "" : "s") + (opened ? " — opened in a new tab." : ". Check your downloads."));
         } catch (err) {
+            if (previewWin) { try { previewWin.close(); } catch (e) {} }
             setStatus("Sorry — couldn't process that PDF (" + (err && err.message ? err.message : err) + "). A scanned or secured PDF may have no selectable text.");
         } finally {
             runBtn.disabled = false;
