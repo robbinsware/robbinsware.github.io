@@ -137,6 +137,23 @@ input[type=range] { width: 100%; }
 
 <main>
 
+    <details class="card" id="bmBox">
+        <summary style="cursor:pointer;font-weight:700;color:var(--navy)">One-tap setup (do this once)</summary>
+        <p class="hint" style="margin-top:8px">A bookmark that reads the directory page for you, including the photo, then brings you back here with everything filled in. No copying and pasting.</p>
+        <ol style="margin:6px 0 0;padding-left:20px;font-size:14px">
+            <li style="margin-bottom:6px">Tap <b>Copy bookmark code</b> below.</li>
+            <li style="margin-bottom:6px">In Safari, tap Share, then <b>Add Bookmark</b>, and name it <b>Crew Contact</b>. Save it.</li>
+            <li style="margin-bottom:6px">Open your Bookmarks, tap <b>Edit</b>, tap Crew Contact, and replace its address with the copied code. Tap Done.</li>
+            <li style="margin-bottom:6px">Open someone's <b>Phone Number Inquiry</b> page on pilot.fedex.com, then tap Bookmarks and <b>Crew Contact</b>.</li>
+        </ol>
+        <div class="btns">
+            <button id="bmCopy" type="button" class="gold">Copy bookmark code</button>
+            <a id="bmLink" class="btn alt" href="#" onclick="return false" title="On a computer, drag this to your bookmarks bar">Crew Contact (drag me)</a>
+        </div>
+        <p id="bmMsg" class="hint" style="margin-top:8px"></p>
+        <textarea id="bmCode" readonly style="display:none;min-height:70px;font-size:11px"></textarea>
+    </details>
+
     <section class="card">
         <h2><span class="n">1</span> Employee number</h2>
         <p class="hint">Leading zeros are dropped, like the shortcut does (03749607 becomes 3749607).</p>
@@ -248,24 +265,65 @@ input[type=range] { width: 100%; }
     }
 
     /* ---------- parse the pasted directory text ---------- */
-    const PHONE_RE = /(?:\+?1[\s.\-]?)?\(?([2-9]\d{2})\)?[\s.\-]?(\d{3})[\s.\-]?(\d{4})(?!\d)/g;
+    const PHONE_RE = /(?:\+?1[\s.\-]?)?\(?([2-9]\d{2})\)?[\s.\-]?(\d{3})[\s.\-]?(\d{4})(?!\d)(?:[ \t]+([A-Z]{3,8})\b)?/g;
+    const STATES = new Set("AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC".split(" "));
 
-    function parseDirectory(text) {
-        const out = { last: "", first: "", phones: [] };
+    /* phones in a stretch of text, with the label the directory prints after each ("CELL", "HOME" ...) */
+    function findPhones(str) {
+        const out = [], seen = new Set();
+        let p;
+        PHONE_RE.lastIndex = 0;
+        while ((p = PHONE_RE.exec(str))) {
+            const num = "(" + p[1] + ") " + p[2] + "-" + p[3];
+            if (!seen.has(num)) { seen.add(num); out.push({ num: num, label: p[4] || "" }); }
+        }
+        return out;
+    }
+
+    /* directory label -> vCard phone type */
+    function phoneType(label) {
+        if (/^(HOME|RES)/.test(label)) return "HOME";
+        if (/^(WORK|OFFICE|BUS)/.test(label)) return "WORK";
+        return "CELL";
+    }
+
+    /* The directory table row looks like:
+         ROBBINS, JOHNATHAN (3749607)<tab>MEM 67F<tab>(253) 223-0919 CELL<tab><tab>(202) 814-9194 LAST
+       i.e. NAME (employee number), base/seat, then the phone columns in order.
+       The rest of the page (PAC phone lines, menus) is ignored. */
+    const ROW = /^([A-Z][A-Z'’.\-]+(?: [A-Z][A-Z'’.\-]+){0,3})\s*,\s*([A-Z][A-Z'’\-]+)(?: [A-Z]\.?)?\s*\(\s*(\d{5,8})\s*\)(.*)$/;
+
+    function parseDirectory(text, wantEmp) {
+        const out = { last: "", first: "", emp: "", seat: "", phones: [], row: false };
         if (!text) return out;
-
-        /* "LAST, FIRST ..." : same layout the shortcut splits on the comma */
         const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 
-        /* all-caps ("PAUMIER, PATRICK") is how the directory prints it; Title Case is the fallback.
-           A state code after the comma ("MEMPHIS, TN") is an address, not a name. */
-        const STATES = new Set("AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC".split(" "));
-        const CAPS  = "([A-Z][A-Z'\u2019.\\-]+(?:[ ][A-Z][A-Z'\u2019.\\-]+){0,3})\\s*,\\s*([A-Z][A-Z'\u2019\\-]+)";
-        const TITLE = "([A-Z][a-z'\u2019.\\-]+(?:[ ][A-Z][a-z'\u2019.\\-]+){0,3})\\s*,\\s*([A-Z][a-z'\u2019\\-]+)";
+        /* 1. the person's own row (the one matching the typed employee number if there are several) */
+        const rows = [];
+        for (const l of lines) {
+            const m = l.match(ROW);
+            if (m) rows.push(m);
+        }
+        const hit = rows.find(m => wantEmp && normEmp(m[3]) === wantEmp) || rows[0];
+        if (hit) {
+            out.row = true;
+            out.last = titleCase(hit[1]);
+            out.first = titleCase(hit[2]);
+            out.emp = normEmp(hit[3]);
+            const rest = hit[4];
+            const seat = rest.match(/^\s*([A-Z]{3}\s+[A-Z0-9]{2,4})\b/);
+            if (seat) out.seat = seat[1].replace(/\s+/, " ");
+            out.phones = findPhones(rest);
+            return out;
+        }
 
+        /* 2. no table row: a loose "LAST, FIRST" name (all-caps preferred, Title Case second;
+              "MEMPHIS, TN" is an address, not a name) and every phone number in the text */
+        const CAPS  = "([A-Z][A-Z'’.\\-]+(?:[ ][A-Z][A-Z'’.\\-]+){0,3})\\s*,\\s*([A-Z][A-Z'’\\-]+)";
+        const TITLE = "([A-Z][a-z'’.\\-]+(?:[ ][A-Z][a-z'’.\\-]+){0,3})\\s*,\\s*([A-Z][a-z'’\\-]+)";
         function find(src) {
             const anchored = new RegExp("^" + src), loose = new RegExp(src, "g");
-            for (const l of lines) {                    // a line that starts with the name wins
+            for (const l of lines) {
                 const m = l.replace(/^[^:,]{0,20}:\s*/, "").match(anchored);
                 if (m && !STATES.has(m[2])) return m;
             }
@@ -274,18 +332,8 @@ input[type=range] { width: 100%; }
             return null;
         }
         const m = find(CAPS) || find(TITLE);
-        if (m) {
-            out.last = titleCase(m[1]);
-            out.first = titleCase(m[2]);
-        }
-
-        const seen = new Set();
-        let p;
-        PHONE_RE.lastIndex = 0;
-        while ((p = PHONE_RE.exec(text))) {
-            const f = "(" + p[1] + ") " + p[2] + "-" + p[3];
-            if (!seen.has(f)) { seen.add(f); out.phones.push(f); }
-        }
+        if (m) { out.last = titleCase(m[1]); out.first = titleCase(m[2]); }
+        out.phones = findPhones(text);
         return out;
     }
 
@@ -305,30 +353,50 @@ input[type=range] { width: 100%; }
     }
 
     function applyParsed() {
-        const r = parseDirectory($("paste").value);
+        const typed = normEmp($("emp").value);
+        const r = parseDirectory($("paste").value, typed);
+
+        if (r.emp && !typed) { $("emp").value = r.emp; refreshFromEmp(); }   // the row tells us the number
         if (!touched.last)  $("last").value  = r.last;
         if (!touched.first) $("first").value = r.first;
 
         const alt = $("phoneAlt");
         alt.innerHTML = "";
         if (r.phones.length > 1) {
-            r.phones.forEach(p => { const o = document.createElement("option"); o.value = p; o.textContent = p; alt.appendChild(o); });
+            r.phones.forEach(p => {
+                const o = document.createElement("option");
+                o.value = p.num; o.dataset.type = phoneType(p.label);
+                o.textContent = p.num + (p.label ? "  ·  " + p.label : "");
+                alt.appendChild(o);
+            });
             alt.style.display = "block";
         } else {
             alt.style.display = "none";
         }
-        if (!touched.phone) $("phone").value = r.phones[0] || "";
+        if (!touched.phone) {
+            $("phone").value = r.phones[0] ? r.phones[0].num : "";
+            if (r.phones[0]) $("phoneType").value = phoneType(r.phones[0].label);
+        }
 
-        if ($("paste").value.trim()) {
-            if (r.last || r.first) setStatus("Name and number read from the text. Please check them below.", "ok");
-            else setStatus("Couldn't find a \"LAST, FIRST\" name in that text. Type the name below.", "bad");
+        if (!$("paste").value.trim()) return;
+        if (r.emp && typed && r.emp !== typed) {
+            setStatus("That text is for employee " + r.emp + ", not " + typed + ". Check you pasted the right page.", "bad");
+        } else if (r.last || r.first) {
+            const extra = r.phones.length > 1 ? " Pick another number below if you want it." : "";
+            setStatus("Name and number read from the text. Please check them below." + extra, "ok");
+        } else {
+            setStatus("Couldn't find a \"LAST, FIRST\" name in that text. Type the name below.", "bad");
         }
     }
 
     ["first", "last", "phone", "email", "url", "notes"].forEach(id => {
         $(id).addEventListener("input", () => { touched[id] = true; });
     });
-    $("phoneAlt").addEventListener("change", e => { $("phone").value = e.target.value; touched.phone = true; });
+    $("phoneAlt").addEventListener("change", e => {
+        $("phone").value = e.target.value; touched.phone = true;
+        const o = e.target.selectedOptions[0];
+        if (o && o.dataset.type) $("phoneType").value = o.dataset.type;
+    });
     $("emp").addEventListener("input", refreshFromEmp);
     $("paste").addEventListener("input", applyParsed);
     $("clearBtn").addEventListener("click", () => {
@@ -381,6 +449,14 @@ input[type=range] { width: 100%; }
                     i.onload = () => res(i); i.onerror = rej; i.src = u;
                 });
             }
+            await setPhoto(img, true);
+            setStatus("Photo loaded. Drag it so the face is centered.", "ok");
+        } catch (e) {
+            setStatus("That image couldn't be read.", "bad");
+        }
+    }
+
+    async function setPhoto(img, detect) {
             P.img = img;
             P.iw = img.width; P.ih = img.height;
             P.zoom = 1; P.cx = .5; P.cy = P.ih > P.iw ? .4 : .5;
@@ -389,7 +465,7 @@ input[type=range] { width: 100%; }
             $("usePhoto").checked = true;
 
             /* Chrome/Android can find the face; elsewhere you drag it into place */
-            if (window.FaceDetector) {
+            if (detect && window.FaceDetector) {
                 try {
                     const faces = await new FaceDetector({ fastMode: true, maxDetectedFaces: 3 }).detect(img);
                     if (faces.length) {
@@ -402,10 +478,6 @@ input[type=range] { width: 100%; }
                 } catch (e) { /* fall back to the default crop */ }
             }
             drawCrop();
-            setStatus("Photo loaded. Drag it so the face is centered.", "ok");
-        } catch (e) {
-            setStatus("That image couldn't be read.", "bad");
-        }
     }
 
     $("file").addEventListener("change", e => { const f = e.target.files[0]; if (f) loadPhoto(f); });
@@ -534,10 +606,78 @@ input[type=range] { width: 100%; }
         }
     });
 
+    /* ---------- one-tap bookmarklet ----------
+       Runs on the pilot.fedex.com "Phone Number Inquiry" page, inside your signed-in session, so it can
+       read that page and the photo (this page can't). It sends both back here in the address
+       fragment, which stays in the browser and is never sent to any server. */
+    function bookmarkletCode() {
+        const card = location.origin + location.pathname;
+        return "javascript:void((async()=>{try{" +
+            "var T=document.body.innerText||'',i=T.indexOf('Phone Number Inquiry');" +
+            "if(i>=0)T=T.slice(i);T=T.slice(0,4000);" +
+            "var m=T.match(/\\(\\s*(\\d{5,8})\\s*\\)/);" +
+            "if(!m)m=location.href.match(/webphi\\x3f(\\d+)/);" +
+            "var e='',p='';if(m)e=String(parseInt(m[1],10));" +
+            "if(e){try{var r=await fetch('/cisbws/hr/b2b/rs/idm/picture/'+e,{credentials:'include'});" +
+            "if(r.ok){var b=await createImageBitmap(await r.blob()),s=Math.min(b.width,b.height)," +
+            "c=document.createElement('canvas');c.width=c.height=240;" +
+            "var y=Math.max(0,Math.min(b.height-s,b.height*.4-s/2));" +
+            "c.getContext('2d').drawImage(b,(b.width-s)/2,y,s,s,0,0,240,240);" +
+            "p=c.toDataURL('image/jpeg',.75).split(',')[1].replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'')}}catch(x){}}" +
+            "location.href='" + card + "\\x23t='+encodeURIComponent(T)+(p&&'&p='+p)" +
+            "}catch(x){alert('Crew contact bookmark failed: '+x.message)}})())";
+    }
+
+    function receiveFromBookmarklet() {
+        const h = location.hash.slice(1);
+        if (!h) return;
+        const q = {};
+        h.split("&").forEach(kv => { const i = kv.indexOf("="); if (i > 0) q[kv.slice(0, i)] = kv.slice(i + 1); });
+        if (q.t === undefined && q.p === undefined) return;
+        try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* keep going */ }   // drop it from the address bar
+        if (q.t) {
+            try { $("paste").value = decodeURIComponent(q.t); } catch (e) { $("paste").value = q.t; }
+            applyParsed();
+        }
+        const done = () => {
+            const ok = $("first").value || $("last").value;
+            setStatus(ok ? "Read from the directory page. Check the details below, then tap Create contact."
+                         : "The page text came through, but no name was found. Type the name below.", ok ? "ok" : "bad");
+            $("create").scrollIntoView({ block: "center" });
+        };
+        if (q.p) {
+            let b = q.p.replace(/-/g, "+").replace(/_/g, "/");
+            while (b.length % 4) b += "=";
+            const img = new Image();
+            img.onload = () => { setPhoto(img, false).then(done); };
+            img.onerror = done;
+            img.src = "data:image/jpeg;base64," + b;
+        } else {
+            done();
+        }
+    }
+
+    (function setupBookmarklet() {
+        const code = bookmarkletCode();
+        $("bmLink").href = code;
+        $("bmCode").value = code;
+        $("bmCopy").addEventListener("click", async () => {
+            try {
+                await navigator.clipboard.writeText(code);
+                $("bmMsg").textContent = "Copied. Now follow steps 2 to 4.";
+            } catch (e) {
+                $("bmCode").style.display = "block";
+                $("bmCode").select();
+                $("bmMsg").textContent = "Couldn't copy automatically. Press and hold the code below, choose Select All, then Copy.";
+            }
+        });
+    })();
+
     /* test hooks (harmless in normal use) */
-    window.__crew = { parseDirectory, buildVcf, normEmp, urls, titleCase };
+    window.__crew = { parseDirectory, buildVcf, normEmp, urls, titleCase, bookmarkletCode };
 
     refreshFromEmp();
+    receiveFromBookmarklet();
 })();
 </script>
 </body>
