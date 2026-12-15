@@ -125,6 +125,18 @@ input[type=range] { width: 100%; }
 
 .foot { font-size: 12.5px; color: var(--muted); margin: 4px 4px 0; }
 .foot b { color: var(--ink); }
+
+details.card > summary { cursor: pointer; font-weight: 700; color: var(--navy); font-size: 15.5px; }
+.part { margin: 16px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--navy); border-top: 1px solid var(--line); padding-top: 12px; }
+.steps { margin: 4px 0 6px; padding-left: 22px; font-size: 14.5px; }
+.steps li { margin-bottom: 8px; }
+h3.sub { margin: 18px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.draft { display: flex; gap: 12px; align-items: center; padding: 12px; margin: 8px 0 2px; background: #f5f7fc; border: 1px dashed #aeb9d3; border-radius: 12px; }
+#thumb { flex: none; width: 64px; height: 64px; border-radius: 50%; background: #d9deea; border: 1px solid var(--line); }
+.pv { min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+.pvName { font-weight: 700; font-size: 17px; }
+.pvName.empty { color: var(--muted); font-weight: 400; }
+.pv #pvOrg { color: var(--navy); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -137,14 +149,20 @@ input[type=range] { width: 100%; }
 
 <main>
 
-    <details class="card" id="bmBox">
-        <summary style="cursor:pointer;font-weight:700;color:var(--navy)">One-tap setup (do this once)</summary>
-        <p class="hint" style="margin-top:8px">A bookmark that reads the directory page for you, including the photo, then brings you back here with everything filled in. No copying and pasting.</p>
-        <ol style="margin:6px 0 0;padding-left:20px;font-size:14px">
-            <li style="margin-bottom:6px">Tap <b>Copy bookmark code</b> below.</li>
-            <li style="margin-bottom:6px">In Safari, tap Share, then <b>Add Bookmark</b>, and name it <b>Crew Contact</b>. Save it.</li>
-            <li style="margin-bottom:6px">Open your Bookmarks, tap <b>Edit</b>, tap Crew Contact, and replace its address with the copied code. Tap Done.</li>
-            <li style="margin-bottom:6px">Open someone's <b>Phone Number Inquiry</b> page on pilot.fedex.com, then tap Bookmarks and <b>Crew Contact</b>.</li>
+    <details class="card" id="bmBox" open>
+        <summary>One-time setup: add a "Crew Contact" button to Safari</summary>
+
+        <p class="hint" style="margin-top:8px">
+            <b>What this does.</b> You make one special bookmark in Safari. Later, when you are looking at a pilot's phone number page, you tap that bookmark and it sends their name, phone number and photo to this page. You never have to type or copy anything.
+        </p>
+        <p class="hint">
+            <b>You only do this once</b>, and it takes about two minutes. You need your iPhone, the Safari app (the blue compass), and to be signed in to pilot.fedex.com.
+        </p>
+
+        <h3 class="part">Part A &ndash; Copy the code</h3>
+        <ol class="steps" start="1">
+            <li>Make sure you are reading this page in <b>Safari</b>.</li>
+            <li>Tap the yellow <b>Copy bookmark code</b> button below. A small note will say <i>Copied</i>. That is all you will see. The code is now saved on your phone, the same as when you copy text.</li>
         </ol>
         <div class="btns">
             <button id="bmCopy" type="button" class="gold">Copy bookmark code</button>
@@ -152,11 +170,43 @@ input[type=range] { width: 100%; }
         </div>
         <p id="bmMsg" class="hint" style="margin-top:8px"></p>
         <textarea id="bmCode" readonly style="display:none;min-height:70px;font-size:11px"></textarea>
+
+        <h3 class="part">Part B &ndash; Save a bookmark</h3>
+        <ol class="steps" start="3">
+            <li>Tap the <b>Share</b> button. It is the square with an arrow pointing up, in the bar at the bottom of the screen.</li>
+            <li>Scroll down the list of choices and tap <b>Add Bookmark</b>.</li>
+            <li>Change the name to <b>Crew Contact</b>. Leave everything else alone, then tap <b>Save</b> in the top right corner.</li>
+        </ol>
+
+        <h3 class="part">Part C &ndash; Swap in the copied code</h3>
+        <p class="hint" style="margin:0 0 6px">This is the only tricky part. Right now the bookmark just goes to this page. You are going to change it so it runs the code you copied.</p>
+        <ol class="steps" start="6">
+            <li>Tap the <b>Bookmarks</b> button. It looks like an open book and is in the bar at the bottom of Safari.</li>
+            <li>Tap <b>Edit</b> in the bottom right corner. If you don't see <i>Crew Contact</i>, tap the <b>Favorites</b> folder first.</li>
+            <li>Tap <b>Crew Contact</b>. You will see two boxes: <b>Name</b> and <b>Address</b>.</li>
+            <li>Tap inside the <b>Address</b> box. Tap the small gray <b>x</b> at the right of the box to erase what is there.</li>
+            <li>Press and hold your finger inside the empty box until a small menu appears, then tap <b>Paste</b>. A long line starting with <b>javascript:</b> will appear. That is the code.</li>
+            <li>Tap <b>Done</b> in the top right, then tap <b>Done</b> once more to leave Edit.</li>
+        </ol>
+
+        <h3 class="part">Part D &ndash; Use it</h3>
+        <ol class="steps" start="12">
+            <li>Go to pilot.fedex.com and open the crew member's <b>Phone Number Inquiry</b> page. This is the page that shows their name, base and phone numbers in one row. Shortcut: type their employee number in box 1 below, then tap <b>Open directory entry</b>.</li>
+            <li>While that page is showing, tap the <b>Bookmarks</b> button, then tap <b>Crew Contact</b>.</li>
+            <li>You will land back on this page with the draft card filled in. Look it over, then tap <b>Create contact</b>.</li>
+        </ol>
+
+        <h3 class="part">If something goes wrong</h3>
+        <ul class="steps">
+            <li><b>Nothing happens when I tap Crew Contact.</b> Make sure the page on screen is the Phone Number Inquiry page showing the person's name and numbers, not a menu or home page.</li>
+            <li><b>I can't find Crew Contact in Bookmarks.</b> Look inside the Favorites folder.</li>
+            <li><b>The Address box didn't take the code.</b> Go back to Part A, tap Copy bookmark code again, and repeat steps 9 and 10.</li>
+        </ul>
     </details>
 
     <section class="card">
         <h2><span class="n">1</span> Employee number</h2>
-        <p class="hint">Leading zeros are dropped, like the shortcut does (03749607 becomes 3749607).</p>
+        <p class="hint">Leading zeros are dropped, like the shortcut does (03749607 becomes 3749607). The bookmark fills this in for you, so you only need it here to open the pages.</p>
         <input id="emp" class="big" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Employee number">
         <div class="btns">
             <a id="openPhone" class="btn alt disabled" target="_blank" rel="noopener noreferrer">Open directory entry</a>
@@ -165,19 +215,23 @@ input[type=range] { width: 100%; }
         <p class="hint" style="margin-top:10px">These open in a new tab on pilot.fedex.com, so you need to be signed in there.</p>
     </section>
 
-    <section class="card">
-        <h2><span class="n">2</span> Directory text</h2>
-        <p class="hint">On the directory page choose Select All, then Copy, then paste it here. The name and phone number are picked out for you.</p>
-        <textarea id="paste" placeholder="Paste the directory page text here"></textarea>
-        <div class="btns">
-            <button id="pasteBtn" class="alt" type="button">Paste from clipboard</button>
-            <button id="clearBtn" class="alt" type="button">Clear</button>
-        </div>
-    </section>
+    <section class="card" id="draftCard">
+        <h2><span class="n">2</span> Draft contact card <span style="font-weight:400;color:var(--muted)">(review before saving)</span></h2>
+        <p class="hint">The Crew Contact bookmark fills this in. Fix anything that looks wrong, then tap Create contact.</p>
+        <textarea id="paste" hidden aria-hidden="true"></textarea>
 
-    <section class="card">
-        <h2><span class="n">3</span> Photo <span style="font-weight:400;color:var(--muted)">(optional)</span></h2>
-        <p class="hint">On the photo page, press and hold the picture and choose Copy or Save, then choose or paste it here. A screenshot of the page works too: drag to center the face, and use the slider to zoom.</p>
+        <div class="draft">
+            <canvas id="thumb" width="72" height="72"></canvas>
+            <div class="pv">
+                <div id="pvName" class="pvName empty">No name yet</div>
+                <div id="pvOrg"></div>
+                <div id="pvPhone"></div>
+                <div id="pvEmail"></div>
+            </div>
+        </div>
+
+        <h3 class="sub">Photo <span style="text-transform:none;letter-spacing:0">(optional)</span></h3>
+        <p class="hint" style="margin-top:0">The bookmark brings the photo too. To use a different one, choose or paste an image. Drag it to center the face, and use the slider to zoom.</p>
         <input id="file" type="file" accept="image/*">
         <div class="btns">
             <button id="pastePhoto" class="alt" type="button">Paste photo from clipboard</button>
@@ -189,14 +243,14 @@ input[type=range] { width: 100%; }
             <label class="chk" style="justify-content:center"><input id="usePhoto" type="checkbox" checked> Include photo on the card</label>
             <div class="btns"><button id="rmPhoto" class="alt" type="button">Remove photo</button></div>
         </div>
-    </section>
 
-    <section class="card">
-        <h2><span class="n">4</span> Check and create</h2>
+        <h3 class="sub">Details</h3>
         <div class="row2">
             <div><label for="first">First name</label><input id="first" type="text" autocapitalize="words" autocomplete="off"></div>
             <div><label for="last">Last name</label><input id="last" type="text" autocapitalize="words" autocomplete="off"></div>
         </div>
+        <label for="company">Company</label>
+        <input id="company" type="text" autocomplete="off">
         <label for="phone">Phone</label>
         <div class="row2" style="grid-template-columns: 1fr 120px">
             <input id="phone" type="tel" autocomplete="off">
@@ -222,7 +276,7 @@ input[type=range] { width: 100%; }
         <div id="status" role="status" aria-live="polite"></div>
     </section>
 
-    <p class="foot">Everything happens in this page. Nothing you type or paste is uploaded or stored anywhere. <b>Create contact</b> opens the card so you can tap Add to Contacts. If your phone only saves the file, open it from Downloads.</p>
+    <p class="foot">Everything happens in this page. Nothing you type or the bookmark sends is uploaded or stored anywhere. <b>Create contact</b> opens the card so you can tap Add to Contacts. If your phone only saves the file, open it from Downloads.</p>
 
 </main>
 
@@ -350,7 +404,21 @@ input[type=range] { width: 100%; }
         if (!touched.email) $("email").value = u ? u.email : "";
         if (!touched.url)   $("url").value   = u ? u.cal : "";
         if (!touched.notes) $("notes").value = "AutoBuilt " + today();
+        if (!touched.company) $("company").value = n ? "FedEx - " + n : "";
+        renderPreview();
     }
+
+    /* the draft card at the top of the review block */
+    function renderPreview() {
+        const name = ($("first").value + " " + $("last").value).trim();
+        $("pvName").textContent = name || "No name yet";
+        $("pvName").classList.toggle("empty", !name);
+        $("pvOrg").textContent = $("company").value;
+        $("pvPhone").textContent = $("phone").value;
+        $("pvEmail").textContent = $("email").value;
+    }
+    document.addEventListener("input", renderPreview);
+    document.addEventListener("change", renderPreview);
 
     function applyParsed() {
         const typed = normEmp($("emp").value);
@@ -378,6 +446,7 @@ input[type=range] { width: 100%; }
             if (r.phones[0]) $("phoneType").value = phoneType(r.phones[0].label);
         }
 
+        renderPreview();
         if (!$("paste").value.trim()) return;
         if (r.emp && typed && r.emp !== typed) {
             setStatus("That text is for employee " + r.emp + ", not " + typed + ". Check you pasted the right page.", "bad");
@@ -389,7 +458,7 @@ input[type=range] { width: 100%; }
         }
     }
 
-    ["first", "last", "phone", "email", "url", "notes"].forEach(id => {
+    ["first", "last", "company", "phone", "email", "url", "notes"].forEach(id => {
         $(id).addEventListener("input", () => { touched[id] = true; });
     });
     $("phoneAlt").addEventListener("change", e => {
@@ -398,24 +467,6 @@ input[type=range] { width: 100%; }
         if (o && o.dataset.type) $("phoneType").value = o.dataset.type;
     });
     $("emp").addEventListener("input", refreshFromEmp);
-    $("paste").addEventListener("input", applyParsed);
-    $("clearBtn").addEventListener("click", () => {
-        $("paste").value = "";
-        ["first", "last", "phone"].forEach(id => { $(id).value = ""; touched[id] = false; });
-        $("phoneAlt").style.display = "none";
-        setStatus("");
-    });
-    $("pasteBtn").addEventListener("click", async () => {
-        try {
-            const t = await navigator.clipboard.readText();
-            if (!t) { setStatus("The clipboard is empty.", "bad"); return; }
-            $("paste").value = t;
-            applyParsed();
-        } catch (e) {
-            setStatus("Your browser blocked clipboard access. Press and hold in the box and choose Paste.", "bad");
-        }
-    });
-
     /* ---------- photo: load, auto-center, drag + zoom ---------- */
     const crop = $("crop"), cx2d = crop.getContext("2d");
     const P = { img: null, iw: 0, ih: 0, cx: .5, cy: .4, zoom: 1 };
@@ -430,11 +481,13 @@ input[type=range] { width: 100%; }
     }
 
     function drawCrop() {
-        cx2d.fillStyle = "#d9deea";
-        cx2d.fillRect(0, 0, crop.width, crop.height);
+        const th = $("thumb").getContext("2d");
+        cx2d.fillStyle = "#d9deea"; cx2d.fillRect(0, 0, crop.width, crop.height);
+        th.fillStyle = "#d9deea";   th.fillRect(0, 0, 72, 72);
         if (!P.img) return;
         const r = srcRect();
         cx2d.drawImage(P.img, r.sx, r.sy, r.side, r.side, 0, 0, crop.width, crop.height);
+        th.drawImage(P.img, r.sx, r.sy, r.side, r.side, 0, 0, 72, 72);
     }
 
     async function loadPhoto(file) {
@@ -549,6 +602,8 @@ input[type=range] { width: 100%; }
         const L = ["BEGIN:VCARD", "VERSION:3.0"];
         L.push("N:" + esc(last) + ";" + esc(first) + ";;;");
         L.push("FN:" + esc((first + " " + last).trim()));
+        const org = $("company").value.trim();
+        if (org) L.push("ORG:" + esc(org));
         const phone = $("phone").value.trim();
         if (phone) L.push("TEL;TYPE=" + $("phoneType").value + ",VOICE:" + esc(phone));
         const email = $("email").value.trim();
@@ -643,7 +698,10 @@ input[type=range] { width: 100%; }
             const ok = $("first").value || $("last").value;
             setStatus(ok ? "Read from the directory page. Check the details below, then tap Create contact."
                          : "The page text came through, but no name was found. Type the name below.", ok ? "ok" : "bad");
-            $("create").scrollIntoView({ block: "center" });
+            renderPreview();
+            try { localStorage.setItem("crewSetupDone", "1"); } catch (e) { /* ignore */ }
+            $("bmBox").open = false;
+            $("draftCard").scrollIntoView({ block: "start" });
         };
         if (q.p) {
             let b = q.p.replace(/-/g, "+").replace(/_/g, "/");
@@ -676,6 +734,7 @@ input[type=range] { width: 100%; }
     /* test hooks (harmless in normal use) */
     window.__crew = { parseDirectory, buildVcf, normEmp, urls, titleCase, bookmarkletCode };
 
+    try { if (localStorage.getItem("crewSetupDone")) $("bmBox").open = false; } catch (e) { /* ignore */ }
     refreshFromEmp();
     receiveFromBookmarklet();
 })();
