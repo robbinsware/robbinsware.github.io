@@ -83,6 +83,7 @@ textarea { width: 100%; min-height: 70px; font-size: 11px; display: none; border
 .trouble h2 { color: #a23a15; }
 .trouble li b { color: #a23a15; }
 
+.note { background: #fff6d6; border: 1px solid #e2c27a; border-radius: 10px; padding: 9px 11px; font-size: 14px; }
 .foot { font-size: 12.5px; color: var(--muted); margin: 4px 4px 0; }
 .foot b { color: var(--ink); }
 kbd { font: 12px ui-monospace, Menlo, monospace; background: #eef0f6; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
@@ -136,11 +137,13 @@ kbd { font: 12px ui-monospace, Menlo, monospace; background: #eef0f6; border: 1p
                 <button type="button" class="tog" data-target="hard" aria-expanded="false">Show hard way</button>
             </div>
         </div>
+        <p class="note"><b>Important:</b> do the setup on the same device you plan to use it on. A bookmark made on your computer does not appear on your phone, and the other way around. If you want it on both, do the setup once on each.</p>
         <p class="hint">Not sure? If you are holding a phone, take the hard way in Safari. If you are at a computer, take the easy way. Tap the button under your column to show its instructions.</p>
     </section>
 
     <section class="method easy" id="easy" hidden>
         <h2><span class="pill">Easy way</span> Drag and drop (computer)</h2>
+        <p class="note">Do this on the computer you will use it on.</p>
         <ol>
             <li><b>Show your bookmarks bar.</b> This is the thin strip of bookmarks under the address bar.
                 <ul>
@@ -156,6 +159,7 @@ kbd { font: 12px ui-monospace, Menlo, monospace; background: #eef0f6; border: 1p
 
     <section class="method hard" id="hard" hidden>
         <h2><span class="pill">Hard way</span> Copy the code and build the bookmark</h2>
+        <p class="note">Do this on the phone or tablet you will use it on.</p>
         <p class="hint">Written for Safari on an iPhone. Do this in <b>Safari</b> (the blue compass), not inside another app.</p>
 
         <h3>Step 1 &ndash; Copy the code</h3>
@@ -242,11 +246,10 @@ kbd { font: 12px ui-monospace, Menlo, monospace; background: #eef0f6; border: 1p
             "if(!m)m=location.href.match(/webphi\\x3f(\\d+)/);" +
             "var e='',p='';if(m)e=String(parseInt(m[1],10));" +
             "if(e){try{var r=await fetch('/cisbws/hr/b2b/rs/idm/picture/'+e,{credentials:'include'});" +
-            "if(r.ok){var b=await createImageBitmap(await r.blob()),s=Math.min(b.width,b.height)," +
-            "c=document.createElement('canvas');c.width=c.height=240;" +
-            "var y=Math.max(0,Math.min(b.height-s,b.height*.4-s/2));" +
-            "c.getContext('2d').drawImage(b,(b.width-s)/2,y,s,s,0,0,240,240);" +
-            "p=c.toDataURL('image/jpeg',.75).split(',')[1].replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'')}}catch(x){}}" +
+            "if(r.ok){var b=await createImageBitmap(await r.blob()),k=Math.min(1,420/Math.max(b.width,b.height))," +
+            "c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);" +
+            "c.getContext('2d').drawImage(b,0,0,c.width,c.height);" +
+            "p=c.toDataURL('image/jpeg',.78).split(',')[1].replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'')}}catch(x){}}" +
             "location.href='" + card + "\\x23t='+encodeURIComponent(T)+(p&&'&p='+p)" +
             "}catch(x){alert('Crew contact bookmark failed: '+x.message)}})())";
     }
