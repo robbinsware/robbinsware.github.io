@@ -1000,8 +1000,10 @@ body.overlay-lock .content { overflow: hidden !important; }
         right: 28px;
         width: auto;
         min-height: 0;
-        height: calc(100vh  - var(--pin) - 2 * var(--step) - 40px);
-        height: calc(100dvh - var(--pin) - 2 * var(--step) - 40px);
+        height: calc(100vh  - var(--pin) - var(--step) - 20px);
+        height: calc(100dvh - var(--pin) - var(--step) - 20px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
     }
 
     .sheet:last-child { min-height: 0; }
@@ -1416,7 +1418,7 @@ body.overlay-lock .content { overflow: hidden !important; }
 
     </aside>
 
-    <div class="site-ver" aria-hidden="true">v13</div>
+    <div class="site-ver" aria-hidden="true">v14</div>
 
     <aside class="sidebar" id="sidebar">
 
@@ -1688,9 +1690,10 @@ renderLinks("preflightFlow", LINKS.preflight, "step");
             const fr = j && j.response && j.response.flightroute;
             if (fr && fr.origin && fr.destination) {
                 const o = fr.origin, d = fr.destination;
+                const sv = chip("https://skyvector.com/?chart=304&fpl=" + encodeURIComponent((o.icao_code || o.iata_code || "") + " " + (d.icao_code || d.iata_code || "")), "Route on SkyVector (World VFR)");
                 out.innerHTML =
                     '<div class="fx-route">' + esc(o.iata_code || o.icao_code) + " → " + esc(d.iata_code || d.icao_code) + "</div>" +
-                    '<div>' + fa + "</div>" +
+                    '<div>' + fa + "  " + sv + "</div>" +
                     '<div class="fx-apts">' +
                         '<div class="fx-col"><div class="fx-h">Origin</div>' + airportLinks(o) + "</div>" +
                         '<div class="fx-col"><div class="fx-h">Destination</div>' + airportLinks(d) + "</div>" +
@@ -2478,16 +2481,52 @@ content.addEventListener("click", e => {
             diffs.dep.push("MEL " + melM[1] + " " + desc); d.hasMel = true;
         } else if (/\b(MEL|CDL)\b[^\n]{0,60}\b(INOP\w*|DEACT\w*|DEFERRED)\b/.test(full)) { diffs.dep.push("MEL / CDL item"); d.hasMel = true; }
         // jumpseaters listed on the release (usually none)
+        const titleCase = s => (s || "").toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()).trim();
+        // operating crew: "CAPT : LAST FIRST  <lndgs> Y/Y  <empno>  <MTOB>/<day>"
+        d.crew = [];
+        for (const ln of lines) {
+            const m = ln.match(/^\s*(CAPT|F\/O|FO|ACM\d|IRO|CMS)\s*:\s*([A-Z][A-Z'.\-]+)\s+([A-Z][A-Z'.\- ]+?)\s+\d+\s+[A-Z]\/[A-Z]\s+(\d{6,9})(?:\s+(\d{4})\/(\d{1,2}))?/);
+            if (m) {
+                let role = m[1].replace("F/O", "FO");
+                if (/ACM\d|IRO|CMS/.test(role)) role = "CMS";
+                d.crew.push({ role, name: titleCase(m[3]) + " " + titleCase(m[2]), emp: m[4], mtob: m[5] || null, mtobDay: m[6] || null });
+            }
+        }
+        // the more restrictive (earliest) must-take-off-by among the crew
+        d.mtob = null;
+        for (const c of d.crew) {
+            if (!c.mtob) continue;
+            const key = (c.mtobDay ? c.mtobDay.padStart(2, "0") : "99") + c.mtob;
+            if (!d.mtob || key < d.mtob.key) d.mtob = { key, hhmm: c.mtob, day: c.mtobDay };
+        }
+        // jumpseaters: "<empno> LAST/FIRST" -> First Last + empno, one each
         d.jumpseaters = [];
         const jsIdx = lines.findIndex(l => /JUMP\s?SEAT/i.test(l));
         if (jsIdx >= 0) {
             for (let j = jsIdx + 1; j < Math.min(jsIdx + 12, lines.length); j++) {
                 const ln = lines[j];
                 if (/^\s*(TYP\s+STA|EMPNO|NAME\b)/i.test(ln)) continue;
-                if (/^\s*$/.test(ln) || /ACARS|DISPATCH|FLIGHT PLAN|REMARKS|WEIGHT|TOTAL|CREW/i.test(ln)) break;
-                const m2 = ln.match(/\b\d{5,7}\s+([A-Z][A-Z' .\/-]{2,})/);
-                if (m2) d.jumpseaters.push(m2[1].replace(/\s+/g, " ").trim());
+                if (/^\s*$/.test(ln) || /ACARS|DISPATCH|FLIGHT PLAN|REMARKS|WEIGHT|TOTAL|^\s*CREW/i.test(ln)) break;
+                const m3 = ln.match(/(\d{5,9})\s+([A-Z][A-Z'.\-]+)\/([A-Z][A-Z'.\- ]+)/);
+                if (m3) d.jumpseaters.push({ name: titleCase(m3[3]) + " " + titleCase(m3[2]), emp: m3[1] });
+                else { const m4 = ln.match(/([A-Z][A-Z'.\-]+)\/([A-Z][A-Z'.\- ]+?)\s+(\d{5,9})/); if (m4) d.jumpseaters.push({ name: titleCase(m4[2]) + " " + titleCase(m4[1]), emp: m4[3] }); }
             }
+        }
+        // logbook binder pages: first five, last-4 digits, sequential runs collapsed to dots
+        d.logpages = "";
+        const lbIdx = lines.findIndex(l => /pages should be in the logbook binder/i.test(l));
+        if (lbIdx >= 0 && lines[lbIdx + 1]) {
+            const nums = lines[lbIdx + 1].trim().split(/\s+/).filter(x => /^\d{5,}$/.test(x)).map(n => n.slice(-4));
+            const five = nums.slice(0, 5), out = [];
+            for (let i = 0; i < five.length; i++) out.push(i > 0 && +five[i] === +five[i - 1] + 1 ? "." : five[i]);
+            d.logpages = out.join(" ");
+        }
+        // flight-ready status from the eMR / airworthiness release
+        d.notReady = false;
+        const emrIdx = lines.findIndex(l => /Maintenance Release|Airworthiness Release/i.test(l));
+        if (emrIdx >= 0) {
+            const chunk = lines.slice(emrIdx, emrIdx + 16).join(" ").replace(/\s+/g, "").toUpperCase();
+            if (/NOTFLIGHTREADY|NOTFLTREADY|NOTREADY|AIRCRAFTNOTREADY/.test(chunk) || !/FLIGHTREADY/.test(chunk)) d.notReady = true;
         }
         // low weather, scoped to the TAF segment that is actually valid at departure / arrival time
         const lowTok = U => /\b(BKN|OVC)00[0-9]\b/.test(U) || /(^|\s)(1\/4|1\/2|3\/4|1|1 1\/2|2)SM\b/.test(U) || /\bLIFR\b/.test(U);
@@ -2588,7 +2627,7 @@ content.addEventListener("click", e => {
         const SF = window.PDFLib.StandardFonts, rgb = window.PDFLib.rgb, PDFName = window.PDFLib.PDFName, PDFString = window.PDFLib.PDFString;
         const helv = await outDoc.embedFont(SF.Helvetica);
         const bold = await outDoc.embedFont(SF.HelveticaBold);
-        const navy = rgb(0.12, 0.16, 0.36), ink = rgb(0.12, 0.12, 0.16), gray = rgb(0.45, 0.45, 0.5), red = rgb(0.80, 0.11, 0.11), blue = rgb(0.12, 0.33, 0.72);
+        const navy = rgb(0.12, 0.16, 0.36), ink = rgb(0.12, 0.12, 0.16), gray = rgb(0.45, 0.45, 0.5), red = rgb(0.80, 0.11, 0.11), blue = rgb(0.12, 0.33, 0.72), amber = rgb(0.80, 0.52, 0.06);
         const fuel = v => v == null ? "—" : (v / 1000).toFixed(1);
         const MO = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
         const dateStr = String(d.date.getUTCDate()).padStart(2, "0") + " " + MO[d.date.getUTCMonth()] + " " + d.date.getUTCFullYear();
@@ -2629,7 +2668,7 @@ content.addEventListener("click", e => {
                 const el = solarElev(lat, lon, d.date, (offM + flightMin * p) % 1440);
                 if ((prevEl < 0 && el >= 0) || (prevEl > 0 && el <= 0)) {
                     const frac = (0 - prevEl) / (el - prevEl), pc = prevP + (p - prevP) * frac, tc = offM + flightMin * pc;
-                    nodes.push({ t: tc, lab: prevEl < 0 ? "SUNRISE" : "SUNSET", sub: "en route", fv: fuelAt(tc - offM), oh: offH + (destH - offH) * pc, sun: true });
+                    nodes.push({ t: tc, lab: prevEl < 0 ? "SUNRISE" : "SUNSET", sub: "en route", fv: fuelAt(tc - offM), oh: offH + (destH - offH) * pc });
                 }
                 prevEl = el; prevP = p;
             }
@@ -2656,29 +2695,32 @@ content.addEventListener("click", e => {
         const enrouteHost = nodes.find(nd => nd.toc) || nodes.find(nd => !nd.ctx);
         const diffList = nd => nd.lab === d.dep ? diffs.dep : nd.lab === d.dest ? diffs.dest : (nd === enrouteHost ? diffs.enroute : []);
 
+        const crew = d.crew || [];
+        const jseats = d.jumpseaters || [];
+        const mtobStr = d.mtob ? ("MUST T/O BY " + d.mtob.hhmm.slice(0, 2) + d.mtob.hhmm.slice(2) + "z" + (d.mtob.day ? " (" + d.mtob.day + ")" : "")) : null;
+
         const W = 430, mX = 24, timeL = mX, labelX = mX + 86, fuelR = W - mX;
-        const jnames = (d.jumpseaters && d.jumpseaters.length) ? d.jumpseaters.join(", ") : "";
-        const rowH = nd => nd.ctx ? 18 : ((nd.above ? 13 : 0) + 15 + (nd.sub ? 11 : 0) + diffList(nd).length * 11 + 5);
-        let rowsSum = 0; for (const nd of nodes) rowsSum += rowH(nd);
-        const bottomH = jnames ? 74 : 58;
-        const H = 151 + rowsSum + bottomH;
+        const rowH = nd => nd.ctx ? 16 : ((nd.above ? 12 : 0) + 15 + (nd.sub ? 10 : 0) + diffList(nd).length * 11 + (nd.lab === d.dep && mtobStr ? 11 : 0) + 5);
+        let rowsSum = 18; for (const nd of nodes) rowsSum += rowH(nd);   // +18 for the required-fuel line above departure
+        let headH = 18 + 24 + 15 + crew.length * 12 + (d.logpages ? 13 : 0) + (d.notReady ? 15 : 0) + 15 + 17 + 16 + 13;
+        const bottomH = 58 + jseats.length * 11;
+        const H = headH + rowsSum + bottomH;
         const pg = outDoc.insertPage(0, [W, H]);
         const T = (s, x, y, sz, f, c) => pg.drawText(String(s == null ? "—" : s), { x, y, size: sz, font: f || helv, color: c || ink });
         const R = (s, rx, y, sz, f, c) => { s = String(s == null ? "—" : s); T(s, rx - (f || helv).widthOfTextAtSize(s, sz), y, sz, f, c); };
         const C = (s, cx, y, sz, f, c) => { s = String(s == null ? "—" : s); T(s, cx - (f || helv).widthOfTextAtSize(s, sz) / 2, y, sz, f, c); };
-        let svLink = null;   // added at the very end so field widgets populate /Annots first
         const addLink = (x, y, w, h, url) => {
             try {
                 const ctx = outDoc.context;
                 const annot = ctx.obj({ Type: PDFName.of("Annot"), Subtype: PDFName.of("Link"), Rect: [x, y, x + w, y + h], Border: [0, 0, 0], A: ctx.obj({ Type: PDFName.of("Action"), S: PDFName.of("URI"), URI: PDFString.of(url) }) });
                 const ref = ctx.register(annot);
-                if (pg.node.addAnnot) pg.node.addAnnot(ref);
-                else { const a = pg.node.Annots(); if (a) a.push(ref); else pg.node.set(PDFName.of("Annots"), ctx.obj([ref])); }
+                let a = pg.node.Annots(); if (!a) { a = ctx.obj([]); pg.node.set(PDFName.of("Annots"), a); }
+                a.push(ref);
             } catch (e) {}
         };
 
         let form = null; try { form = outDoc.getForm(); } catch (e) { form = null; }
-        if (form) {   // give the AcroForm a default font + appearance so fields can render
+        if (form) {
             try {
                 const acro = form.acroForm.dict, ctx = outDoc.context;
                 let dr = acro.get(PDFName.of("DR")); if (!dr || !dr.set) { dr = ctx.obj({}); acro.set(PDFName.of("DR"), dr); }
@@ -2693,9 +2735,10 @@ content.addEventListener("click", e => {
             try {
                 const f = form.createTextField(name);
                 try { f.acroField.setDefaultAppearance("/Helv 10 Tf 0 g"); } catch (e) {}
+                try { if (window.PDFLib.TextAlignment) f.setAlignment(window.PDFLib.TextAlignment.Center); else f.acroField.dict.set(PDFName.of("Q"), outDoc.context.obj(1)); } catch (e) { try { f.acroField.dict.set(PDFName.of("Q"), outDoc.context.obj(1)); } catch (e2) {} }
                 f.setText(""); f.setFontSize(10);
                 f.addToPage(pg, { x, y, width: w, height: h, borderColor: rgb(0.55, 0.58, 0.66), borderWidth: 0.8, backgroundColor: rgb(1, 1, 1) });
-                try {   // numeric format -> number pad on viewers that honor it
+                try {
                     const dict = f.acroField.dict, ctx = dict.context, aa = ctx.obj({});
                     aa.set(PDFName.of("K"), ctx.obj({ S: PDFName.of("JavaScript"), JS: PDFString.of('AFNumber_Keystroke(0,1,0,0,"",true);') }));
                     aa.set(PDFName.of("F"), ctx.obj({ S: PDFName.of("JavaScript"), JS: PDFString.of('AFNumber_Format(0,1,0,0,"",true);') }));
@@ -2704,70 +2747,79 @@ content.addEventListener("click", e => {
             } catch (e) {}
         };
 
-        let cy = H - 20;
+        // ---- header ----
+        let cy = H - 18;
         T(dateStr, mX, cy, 10, bold, ink);
-        C(d.cs, W / 2, cy - 2, 22, bold, navy);
-        if (d.hasMel) { const cw = bold.widthOfTextAtSize(d.cs, 22); pg.drawRectangle({ x: W / 2 - cw / 2, y: cy - 6, width: cw, height: 1.4, color: red }); }
-        cy -= 26;
-        T((d.dep || "") + " › " + (d.dest || "") + (d.altn ? "   (alt " + d.altn + ")" : ""), mX, cy, 10, helv, gray); cy -= 15;
-        T((d.acft || "") + (d.equip ? "   ·   " + d.equip : "") + (d.ete ? "   ·   ETE " + d.ete : ""), mX, cy, 10, helv, ink); cy -= 16;
+        // SkyVector globe icon (top-right), links to the route on World VFR
         const svRoute = ((d.dep || "") + " " + (d.route || "") + " " + (d.dest || "")).replace(/\s+/g, " ").trim();
         if (svRoute) {
             const svUrl = "https://skyvector.com/?chart=304&fpl=" + encodeURIComponent(svRoute);
-            const label = "» Route on SkyVector (World VFR)";
-            T(label, mX, cy, 9, bold, blue);
-            const lw = bold.widthOfTextAtSize(label, 9);
-            pg.drawLine({ start: { x: mX, y: cy - 2 }, end: { x: mX + lw, y: cy - 2 }, thickness: 0.6, color: blue });
-            svLink = [mX, cy - 3, lw, 12, svUrl];
+            const ix = W - mX - 15, iy = cy + 3, ir = 7;
+            pg.drawCircle({ x: ix, y: iy, size: ir, borderColor: blue, borderWidth: 1.1, color: rgb(0.90, 0.94, 1) });
+            pg.drawEllipse({ x: ix, y: iy, xScale: 3, yScale: ir, borderColor: blue, borderWidth: 0.6 });
+            pg.drawLine({ start: { x: ix - ir, y: iy }, end: { x: ix + ir, y: iy }, thickness: 0.6, color: blue });
+            T("SkyVector", W - mX - 15 - ir - 2 - helv.widthOfTextAtSize("SkyVector", 7), cy, 7, helv, blue);
+            addLink(W - mX - 15 - ir - 2 - helv.widthOfTextAtSize("SkyVector", 7), cy - 3, helv.widthOfTextAtSize("SkyVector", 7) + 20, 14, svUrl);
         }
-        cy -= 18;
-        T("Parking", mX, cy, 8, helv, gray); mkField("pd_parking", mX + 46, cy - 3, 66, 14);
-        T("Bus", mX + 128, cy, 8, helv, gray); mkField("pd_bus", mX + 150, cy - 3, 66, 14); cy -= 17;
-        pg.drawLine({ start: { x: mX, y: cy }, end: { x: W - mX, y: cy }, thickness: 0.8, color: rgb(0.8, 0.82, 0.88) }); cy -= 18;
+        C(d.cs, W / 2, cy - 2, 20, bold, navy);
+        if (d.hasMel) { const cw = bold.widthOfTextAtSize(d.cs, 20); pg.drawRectangle({ x: W / 2 - cw / 2, y: cy - 6, width: cw, height: 1.4, color: red }); }
+        cy -= 24;
+        C((d.dep || "") + " › " + (d.dest || "") + (d.altn ? "  (alt " + d.altn + ")" : "") + (d.ete ? "    ETE " + d.ete : ""), W / 2, cy, 10, helv, gray); cy -= 16;
+        for (const c of crew) {
+            T(c.role, mX, cy, 9, bold, navy);
+            T(c.name + "   " + c.emp + (c.mtob ? "    MTOB " + c.mtob + "/" + (c.mtobDay || "") : ""), mX + 26, cy, 9, helv, ink);
+            cy -= 12;
+        }
+        if (d.logpages) { T("Logbook", mX, cy, 8, bold, navy); T(d.logpages, mX + 46, cy, 8.5, helv, ink); cy -= 13; }
+        if (d.notReady) { T("AIRCRAFT NOT FLIGHT READY (see eMR)", mX, cy, 9.5, bold, red); cy -= 15; }
+        T("Bus", mX, cy, 8, helv, gray); mkField("pd_bus", mX + 36, cy - 3, 66, 14); cy -= 17;
+        T("Parking", mX, cy, 8, helv, gray); mkField("pd_parking", mX + 36, cy - 3, 66, 14); cy -= 16;
+        T("Tail", mX, cy, 8, helv, gray); T(d.acft || "", mX + 36, cy, 10, bold, ink); T((d.equip || ""), mX + 110, cy, 9, helv, gray); cy -= 13;
+        pg.drawLine({ start: { x: mX, y: cy }, end: { x: W - mX, y: cy }, thickness: 0.8, color: rgb(0.8, 0.82, 0.88) }); cy -= 16;
 
-        T("REQUIRED FUEL", labelX, cy, 11, bold, navy);
-        R(fuel(d.rqr), fuelR, cy, 13, bold, ink); cy -= 22;
-
-        let prevFv = null;
+        // ---- timeline (required fuel sits just above the departure) ----
+        let reqDrawn = false;
         for (const nd of nodes) {
-            const isEnd = (nd.lab === d.dep || nd.lab === d.dest);
+            const isDep = nd.lab === d.dep;
+            if (isDep && !reqDrawn) {
+                T("REQUIRED FUEL", labelX, cy - 11, 10, bold, navy); R(fuel(d.rqr), fuelR, cy - 11, 12, bold, navy); cy -= 20; reqDrawn = true;
+            }
             if (nd.ctx) {
                 const my = cy - 11;
                 if (nd.t != null) T(tline(nd.t, nd.oh), timeL, my, 9, helv, gray);
-                T(nd.lab, labelX, my, 10, helv, gray);
-                T(nd.sub, labelX + 62, my, 8, helv, gray);
+                T(nd.lab, labelX, my, 12, bold, navy);
+                T(nd.sub, labelX + bold.widthOfTextAtSize(nd.lab, 12) + 8, my, 8, helv, gray);
                 cy -= rowH(nd); continue;
             }
             let yy = cy;
-            if (nd.above) { T(nd.above, labelX, yy - 10, 8, helv, gray); yy -= 13; }
+            if (nd.above) { T(nd.above, labelX, yy - 10, 8, helv, gray); yy -= 12; }
             const my = yy - 13;
             if (nd.t != null) T(tline(nd.t, nd.oh), timeL, my, 9, helv, ink);
-            T(nd.lab, labelX, my, isEnd ? 21 : 12, bold, isEnd ? navy : (nd.sun ? rgb(0.78, 0.5, 0.1) : ink));
-            let bw = 0;
-            if (prevFv != null && nd.fv != null) { const bs = "(-" + ((prevFv - nd.fv) / 1000).toFixed(1) + ")"; R(bs, fuelR, my, 8.5, helv, gray); bw = helv.widthOfTextAtSize(bs, 8.5) + 4; }
-            const fs = fuel(nd.fv); R(fs, fuelR - bw, my, 13, bold, ink);
-            if (nd.arr && nd.fv != null && nd.fv < 10000) { const fw = bold.widthOfTextAtSize(fs, 13); pg.drawRectangle({ x: fuelR - bw - fw, y: my - 2.5, width: fw, height: 1.4, color: red }); }
-            if (nd.fv != null) prevFv = nd.fv;
-            let by = my - 12;
+            T(nd.lab, labelX, my, 12, bold, navy);
+            const fs = fuel(nd.fv); R(fs, fuelR, my, 12, bold, navy);
+            if (nd.arr && nd.fv != null && nd.fv < 10000) { const fw = bold.widthOfTextAtSize(fs, 12); pg.drawRectangle({ x: fuelR - fw, y: my - 2.5, width: fw, height: 1.4, color: red }); }
+            let by = my - 11;
             if (nd.sub) {
                 T(nd.sub, labelX, by, 8, helv, gray);
                 if (nd.toc && d.ci && d.ci !== "80") {
                     const pre = "FL" + (d.fl || "---") + "   ·   ", x0 = labelX + helv.widthOfTextAtSize(pre, 8), cw = helv.widthOfTextAtSize("CI " + d.ci, 8);
                     pg.drawRectangle({ x: x0, y: by - 2.5, width: cw, height: 1.1, color: red, opacity: 0.95 });
                 }
-                by -= 11;
+                by -= 10;
             }
-            for (const dt of diffList(nd)) { T("! " + dt, labelX + 6, by, 8.5, bold, red); by -= 11; }
+            if (isDep && mtobStr) { T(mtobStr, labelX, by, 8.5, bold, amber); by -= 11; }
+            for (const dt of diffList(nd)) { T(dt, labelX, by, 8.5, bold, red); by -= 11; }
             cy -= rowH(nd);
         }
 
-        const gRow = jnames ? 54 : 40;
-        T("Gate", mX, gRow + 4, 9, bold, navy); mkField("pd_gate", mX + 34, gRow, 66, 14);
-        T("Entry spot", mX + 118, gRow + 4, 9, bold, navy); mkField("pd_entry", mX + 180, gRow, 66, 14);
-        if (jnames) T("Jumpseat:  " + jnames, mX, 34, 9, helv, ink);
-        C("fuel on board  ·  burns in ( )  ·  T/C, T/D, fuel & sun estimated  ·  ! = verify", W / 2, 16, 6.8, helv, gray);
+        // ---- bottom: gate / entry, jumpseaters, footer ----
+        let by = bottomH - 10;
+        T("Gate", mX, by, 9, bold, navy); mkField("pd_gate", mX + 34, by - 4, 66, 14);
+        T("Entry spot", mX + 118, by, 9, bold, navy); mkField("pd_entry", mX + 180, by - 4, 66, 14);
+        by -= 18;
+        for (const js of jseats) { T("Jumpseat", mX, by, 8, bold, navy); T(js.name + "   " + js.emp, mX + 52, by, 9, helv, ink); by -= 11; }
+        C("fuel on board  ·  T/C, T/D, fuel & sun estimated  ·  verify flagged items", W / 2, 14, 6.8, helv, gray);
         if (form) { try { form.updateFieldAppearances(helv); } catch (e) {} }
-        if (svLink) addLink(svLink[0], svLink[1], svLink[2], svLink[3], svLink[4]);   // link last, after field widgets
     }
 
     const PDFJS = "vendor/pdf.min.js";
@@ -2919,6 +2971,17 @@ content.addEventListener("click", e => {
                 for (const yKey of Object.keys(rowsMap)) {
                     const items = rowsMap[yKey].sort((a, b) => a.x - b.x);
                     const upLine = items.map(i => i.str).join(" ").replace(/\s+/g, " ").trim().toUpperCase();
+
+                    // cost index on the FDX row: underline red if it isn't the usual 80
+                    if (info && info.ci && info.ci !== "80" && /^FDX/.test(upLine)) {
+                        const wi = items.findIndex(it => /^[MP]\d{3}$/.test((it.str || "").toUpperCase().trim()));
+                        let j = wi - 1; while (j >= 0 && !(items[j].str || "").trim()) j--;   // skip whitespace items
+                        if (wi > 0 && j >= 0 && /^\d+$/.test((items[j].str || "").trim())) {
+                            const ci = items[j];
+                            outPage.drawRectangle({ x: ci.x - 1, y: ci.base - 2.5, width: (ci.w || 6) + 2, height: 1.3, color: rgb(0.85, 0.12, 0.12), opacity: 0.95 });
+                            count++;
+                        }
+                    }
 
                     // applicable NOTAMs for departure / destination: green underline if active for our time, grey if not
                     if (wantNotam && info && info.dep && info.dest) {
