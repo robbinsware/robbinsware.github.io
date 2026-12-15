@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#233254">
+<title>Crew Contact setup and readme</title>
+<style>
+:root {
+    --navy: #233254;
+    --gold: #e9b949;
+    --bg: #eef1f7;
+    --card: #ffffff;
+    --line: #d5dbe8;
+    --ink: #1b2236;
+    --muted: #5d6784;
+    --ok: #1f7a3a;
+    --bad: #b3261e;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: env(safe-area-inset-top) 0 calc(28px + env(safe-area-inset-bottom));
+}
+header { background: var(--navy); color: #fff; padding: 14px 16px 16px; border-bottom: 3px solid var(--gold); }
+header a { color: #c9d3ec; font-size: 14px; text-decoration: none; }
+header h1 { margin: 6px 0 2px; font-size: 22px; }
+header p { margin: 0; font-size: 14px; color: #c9d3ec; }
+main { max-width: 640px; margin: 0 auto; padding: 14px 14px 0; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+.card h2 { margin: 0 0 6px; font-size: 16px; color: var(--navy); }
+.card h3, .method h3 { margin: 14px 0 4px; font-size: 14px; color: var(--navy); }
+.card p, .method p { margin: 6px 0; font-size: 14.5px; }
+.hint { color: var(--muted); font-size: 13.5px; }
+ol, ul { margin: 6px 0; padding-left: 22px; font-size: 14.5px; }
+li { margin-bottom: 7px; }
+
+/* Part A: two columns */
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+.col { border-radius: 12px; padding: 10px; font-size: 13.5px; border: 2px solid var(--line); }
+.col.easy { border-color: #8fc79d; background: #f1faf3; }
+.col.hard { border-color: #e2c27a; background: #fdf8ea; }
+.col h3 { margin: 0 0 2px; font-size: 14.5px; }
+.col .tag { display: block; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 6px; }
+.col.easy .tag { color: var(--ok); }
+.col.hard .tag { color: #8a5d00; }
+.col ul { padding-left: 17px; font-size: 13.5px; margin: 4px 0; }
+.col li { margin-bottom: 5px; }
+.col .sub { font-weight: 700; margin: 8px 0 2px; color: var(--ink); }
+.col small { display: block; color: var(--muted); font-size: 12px; line-height: 1.3; }
+
+/* the two methods, one under the other */
+.method { border-radius: 12px; padding: 12px 12px 6px; margin-top: 12px; border: 2px solid var(--line); }
+.method.easy { border-color: #8fc79d; background: #f7fcf8; }
+.method.hard { border-color: #e2c27a; background: #fffcf4; }
+.method h2 { margin: 0 0 6px; font-size: 16px; color: var(--navy); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pill { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; color: #fff; }
+.easy .pill { background: var(--ok); }
+.hard .pill { background: #a86f00; }
+
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+button, .btn { font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 11px 14px; background: var(--navy); color: #fff; cursor: pointer; text-decoration: none; text-align: center; -webkit-tap-highlight-color: transparent; }
+button.gold, .btn.gold { background: var(--gold); color: #3b2a00; }
+.btn.drag { cursor: grab; border: 2px dashed #8a5d00; }
+.btns > * { flex: 1 1 auto; }
+textarea { width: 100%; min-height: 70px; font-size: 11px; display: none; border: 1px solid var(--line); border-radius: 9px; padding: 8px; }
+#bmMsg { min-height: 20px; color: var(--ok); font-size: 14px; }
+
+/* How to use / If something goes wrong: two clearly different boxes */
+.use { background: #eaf1ff; border: 2px solid #3a63c8; border-left-width: 8px; }
+.use h2 { color: #1d3f94; }
+.trouble { background: #fff3ee; border: 2px solid #d0603a; border-left-width: 8px; }
+.trouble h2 { color: #a23a15; }
+.trouble li b { color: #a23a15; }
+
+.foot { font-size: 12.5px; color: var(--muted); margin: 4px 4px 0; }
+.foot b { color: var(--ink); }
+kbd { font: 12px ui-monospace, Menlo, monospace; background: #eef0f6; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+</style>
+</head>
+<body>
+<header>
+    <a href="crewcard.html">&larr; Back to Crew Contact Card</a>
+    <h1>Setup and readme</h1>
+    <p>One-time setup, about two minutes.</p>
+</header>
+
+<main>
+
+    <section class="card">
+        <h2>What this does</h2>
+        <p>You make one special bookmark called <b>Crew Contact</b>. Later, when you are looking at a pilot's phone number page on pilot.fedex.com, you tap that bookmark. It sends the person's name, every phone number with its label, and photo to the Crew Contact Card page, which builds a contact you can save. You never type or copy anything.</p>
+        <p class="hint">Nothing is uploaded or stored. The bookmark runs only on the page you are looking at, inside your own signed-in browser, and passes the details straight to the Crew Contact Card page on your device. You need to be signed in to pilot.fedex.com.</p>
+    </section>
+
+    <section class="card">
+        <h2>Part A &ndash; Which browser are you using?</h2>
+        <p>Find your browser below. The color tells you which way to go: <b style="color:var(--ok)">green is the easy way</b> (drag and drop), <b style="color:#8a5d00">amber is the hard way</b> (copy the code and build the bookmark yourself). If you are on an iPhone, use <b>Safari</b>.</p>
+
+        <div class="cols">
+            <div class="col easy">
+                <span class="tag">Easy way</span>
+                <h3>Drag and drop</h3>
+                <div class="sub">On a computer</div>
+                <ul>
+                    <li>Google Chrome</li>
+                    <li>Microsoft Edge</li>
+                    <li>Mozilla Firefox</li>
+                    <li>Safari on a Mac</li>
+                    <li>Brave, Opera, Vivaldi</li>
+                </ul>
+                <small>Windows, Mac or Linux. You need a mouse or trackpad and a visible bookmarks bar.</small>
+            </div>
+            <div class="col hard">
+                <span class="tag">Hard way</span>
+                <h3>Copy the code</h3>
+                <div class="sub">On a phone or tablet</div>
+                <ul>
+                    <li><b>Safari on iPhone or iPad</b> (best choice)</li>
+                    <li>Chrome on iPhone, iPad or Android</li>
+                    <li>Edge or Samsung Internet on a phone</li>
+                    <li>Firefox on Android</li>
+                </ul>
+                <small>Chrome, Edge and Samsung Internet run a bookmark by typing its name in the address bar, and may not work (not tested). Firefox on Android has been reported not to run these bookmarks at all, so use Safari or Chrome instead.</small>
+            </div>
+        </div>
+        <p class="hint">Not sure? If you are holding a phone, take the hard way in Safari. If you are at a computer, take the easy way.</p>
+    </section>
+
+    <section class="method easy" id="easy">
+        <h2><span class="pill">Easy way</span> Drag and drop (computer)</h2>
+        <ol>
+            <li><b>Show your bookmarks bar.</b> This is the thin strip of bookmarks under the address bar.
+                <ul>
+                    <li>Chrome, Edge, Brave, Firefox: press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd> (on a Mac, <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd>).</li>
+                    <li>Safari on a Mac: in the menu bar choose <b>View</b>, then <b>Show Favorites Bar</b>.</li>
+                </ul>
+            </li>
+            <li><b>Drag the gold button below up onto the bookmarks bar.</b> Click and hold it, move the mouse up to the bar, and let go. A bookmark called <b>Crew Contact</b> now appears there.</li>
+        </ol>
+        <div class="btns"><a id="bmLink" class="btn gold drag" href="#" onclick="return false" draggable="true">Crew Contact</a></div>
+        <p class="hint">Do not click the button here. It only works from the bookmarks bar, on the phone number page. Then skip down to <b>How to use</b>.</p>
+    </section>
+
+    <section class="method hard" id="hard">
+        <h2><span class="pill">Hard way</span> Copy the code and build the bookmark</h2>
+        <p class="hint">Written for Safari on an iPhone. Do this in <b>Safari</b> (the blue compass), not inside another app.</p>
+
+        <h3>Step 1 &ndash; Copy the code</h3>
+        <ol>
+            <li>Make sure you are reading this page in your browser.</li>
+            <li>Tap the yellow <b>Copy bookmark code</b> button. A note will say <i>Copied</i>. Nothing else changes on screen. The code is now saved on your phone, the same as when you copy text.</li>
+        </ol>
+        <div class="btns"><button id="bmCopy" type="button" class="gold">Copy bookmark code</button></div>
+        <p id="bmMsg"></p>
+        <textarea id="bmCode" readonly></textarea>
+
+        <h3>Step 2 &ndash; Save a bookmark</h3>
+        <ol start="3">
+            <li>Tap the <b>Share</b> button. It is the square with an arrow pointing up, in the bar at the bottom of the screen.</li>
+            <li>Scroll down the list of choices and tap <b>Add Bookmark</b>.</li>
+            <li>Change the name to <b>Crew Contact</b>. Leave everything else alone, then tap <b>Save</b> in the top right corner.</li>
+        </ol>
+
+        <h3>Step 3 &ndash; Swap in the copied code</h3>
+        <p class="hint" style="margin:0 0 6px">This is the only tricky part. Right now the bookmark just goes to this page. You are changing it so it runs the code you copied.</p>
+        <ol start="6">
+            <li>Tap the <b>Bookmarks</b> button. It looks like an open book and is in the bar at the bottom of Safari.</li>
+            <li>Tap <b>Edit</b> in the bottom right corner. If you don't see <i>Crew Contact</i>, tap the <b>Favorites</b> folder first.</li>
+            <li>Tap <b>Crew Contact</b>. You will see two boxes: <b>Name</b> and <b>Address</b>.</li>
+            <li>Tap inside the <b>Address</b> box. Tap the small gray <b>x</b> at the right of the box to erase what is there.</li>
+            <li>Press and hold your finger inside the empty box until a small menu appears, then tap <b>Paste</b>. A long line starting with <b>javascript:</b> will appear. That is the code.</li>
+            <li>Tap <b>Done</b> in the top right, then tap <b>Done</b> once more to leave Edit.</li>
+        </ol>
+
+        <h3>Using Chrome, Edge or Samsung Internet instead</h3>
+        <ol>
+            <li>Tap <b>Copy bookmark code</b> above.</li>
+            <li>Bookmark any page and name it <b>Crew Contact</b>.</li>
+            <li>Open your bookmarks, edit the bookmark, and paste the code into its address (URL) box, replacing what is there.</li>
+            <li>To run it, open the phone number page, tap the address bar, type <b>Crew Contact</b>, and tap the suggestion that has the bookmark icon.</li>
+        </ol>
+    </section>
+
+    <section class="card use" id="howto">
+        <h2>How to use</h2>
+        <ol>
+            <li>Go to pilot.fedex.com and open the crew member's <b>Phone Number Inquiry</b> page. This is the page that shows their name, base and phone numbers in one row. Shortcut: on the Crew Contact Card page, type their employee number in box 1, then tap <b>Open directory entry</b>.</li>
+            <li>While that page is showing, run your bookmark.
+                <ul>
+                    <li>Safari on iPhone: tap the <b>Bookmarks</b> button (open book), then tap <b>Crew Contact</b>.</li>
+                    <li>Computer: click <b>Crew Contact</b> on your bookmarks bar.</li>
+                    <li>Chrome, Edge or Samsung Internet on a phone: type <b>Crew Contact</b> in the address bar and tap the bookmark suggestion.</li>
+                </ul>
+            </li>
+            <li>You will land back on the Crew Contact Card page with the draft card filled in: name, <b>every phone number with its label</b>, company, email and photo. Look it over, change anything that is wrong, then tap <b>Create contact</b>.</li>
+        </ol>
+    </section>
+
+    <section class="card trouble" id="trouble">
+        <h2>If something goes wrong</h2>
+        <ul>
+            <li><b>Nothing happens when I tap Crew Contact.</b> Make sure the page on screen is the Phone Number Inquiry page showing the person's name and numbers, not a menu or home page.</li>
+            <li><b>I can't find Crew Contact in Bookmarks.</b> Look inside the Favorites folder.</li>
+            <li><b>The Address box didn't take the code.</b> Go back to Step 1, tap Copy bookmark code again, then repeat steps 9 and 10.</li>
+            <li><b>The card opens but a number is missing or wrong.</b> Fix it in the draft card. You can edit any number, change its label, or tap <b>+ Add another number</b>.</li>
+            <li><b>The photo is missing.</b> The page may not allow reading it. Choose or paste a photo in the draft card instead.</li>
+        </ul>
+    </section>
+
+    <p class="foot">This page only builds the bookmark. It never sees your FedEx sign-in or anything from pilot.fedex.com.</p>
+
+</main>
+
+<script>
+(function () {
+    "use strict";
+    const $ = id => document.getElementById(id);
+    // the bookmark sends its data to crewcard.html, sitting next to this page
+    const card = location.origin + location.pathname.replace(/[^\/]*$/, "") + "crewcard.html";
+
+    /* Runs on the pilot.fedex.com "Phone Number Inquiry" page, inside the signed-in session, so it can
+       read that page and the photo (a normal web page can't). It sends both back to the card page in the
+       address fragment, which stays in the browser and is never sent to any server. */
+    function bookmarkletCode() {
+        return "javascript:void((async()=>{try{" +
+            "var T=document.body.innerText||'',i=T.indexOf('Phone Number Inquiry');" +
+            "if(i>=0)T=T.slice(i);T=T.slice(0,4000);" +
+            "var m=T.match(/\\(\\s*(\\d{5,8})\\s*\\)/);" +
+            "if(!m)m=location.href.match(/webphi\\x3f(\\d+)/);" +
+            "var e='',p='';if(m)e=String(parseInt(m[1],10));" +
+            "if(e){try{var r=await fetch('/cisbws/hr/b2b/rs/idm/picture/'+e,{credentials:'include'});" +
+            "if(r.ok){var b=await createImageBitmap(await r.blob()),s=Math.min(b.width,b.height)," +
+            "c=document.createElement('canvas');c.width=c.height=240;" +
+            "var y=Math.max(0,Math.min(b.height-s,b.height*.4-s/2));" +
+            "c.getContext('2d').drawImage(b,(b.width-s)/2,y,s,s,0,0,240,240);" +
+            "p=c.toDataURL('image/jpeg',.75).split(',')[1].replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'')}}catch(x){}}" +
+            "location.href='" + card + "\\x23t='+encodeURIComponent(T)+(p&&'&p='+p)" +
+            "}catch(x){alert('Crew contact bookmark failed: '+x.message)}})())";
+    }
+
+    const code = bookmarkletCode();
+    $("bmLink").href = code;
+    $("bmCode").value = code;
+    $("bmCopy").addEventListener("click", async () => {
+        try {
+            await navigator.clipboard.writeText(code);
+            $("bmMsg").textContent = "Copied. Now go on to Step 2.";
+            $("bmCode").style.display = "none";
+        } catch (e) {
+            $("bmCode").style.display = "block";
+            $("bmCode").select();
+            $("bmMsg").style.color = "#b3261e";
+            $("bmMsg").textContent = "Couldn't copy automatically. Press and hold the code below, choose Select All, then Copy.";
+        }
+    });
+    window.__setup = { bookmarkletCode };
+})();
+</script>
+</body>
+</html>

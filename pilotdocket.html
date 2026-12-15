@@ -1495,7 +1495,7 @@ html.mode-desk .grip {
 
     </aside>
 
-    <div class="site-ver" aria-hidden="true">v19</div>
+    <div class="site-ver" aria-hidden="true">v20</div>
 
     <aside class="sidebar" id="sidebar">
 
@@ -2491,6 +2491,10 @@ content.addEventListener("click", e => {
         d.burn = num(/\nDEST\s+[\d:]+\s+(\d+)/);
         d.rqr = num(/-RQR-\s+[\d:]+\s+(\d+)/);
         m = full.match(/\nDEST\s+(\d\d:\d\d)/); d.ete = m ? m[1] : null;
+        // FLT/BLK time pair (e.g. 0426/0453); the flight time is the first number
+        m = full.match(/FLT\/BLK[\s\S]{0,300}?\b(\d{2})(\d{2})\/(\d{4})\b/);
+        d.fltRaw = m ? m[1] + m[2] + "/" + m[3] : null;
+        d.fltMin = m ? (+m[1]) * 60 + (+m[2]) : null;
         m = full.match(/N0\d+F(\d{3})/); d.fl = m ? m[1] : null;
         m = full.match(new RegExp("N0\\d+F\\d{3}\\s+([\\s\\S]*?)\\s*\\n-" + d.dest));
         if (m) {
@@ -2570,12 +2574,23 @@ content.addEventListener("click", e => {
                 d.crew.push({ role, name: titleCase(m[3]) + " " + titleCase(m[2]), emp: m[4], mtob: m[5] || null, mtobDay: m[6] || null });
             }
         }
-        // the more restrictive (earliest) must-take-off-by among the crew
-        d.mtob = null;
-        for (const c of d.crew) {
-            if (!c.mtob) continue;
-            const key = (c.mtobDay ? c.mtobDay.padStart(2, "0") : "99") + c.mtob;
-            if (!d.mtob || key < d.mtob.key) d.mtob = { key, hhmm: c.mtob, day: c.mtobDay };
+        // must-take-off-by: one for each pilot (crew table) and one for the aircraft (eMR)
+        const dayOffset = dd => {
+            let diff = dd - d.date.getUTCDate();
+            if (diff < -15) diff += new Date(Date.UTC(d.date.getUTCFullYear(), d.date.getUTCMonth() + 1, 0)).getUTCDate();
+            else if (diff > 15) diff -= new Date(Date.UTC(d.date.getUTCFullYear(), d.date.getUTCMonth(), 0)).getUTCDate();
+            return diff;
+        };
+        d.mtobs = [];
+        for (const c of d.crew) if ((c.role === "CAPT" || c.role === "FO") && c.mtob)
+            d.mtobs.push({ who: c.role === "CAPT" ? "Capt" : "FO", hhmm: c.mtob, dayOff: c.mtobDay ? dayOffset(+c.mtobDay) : null });
+        {
+            const MONS = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+            const am = full.match(/Must\s+Take\s*off\s+by:?\s*(\d{1,2})([A-Za-z]{3})(\d{2})\s+(\d{2}):(\d{2})/i);
+            if (am && MONS.indexOf(am[2].toUpperCase()) >= 0) {
+                const dayOff = Math.round((Date.UTC(2000 + +am[3], MONS.indexOf(am[2].toUpperCase()), +am[1]) - Date.UTC(d.date.getUTCFullYear(), d.date.getUTCMonth(), d.date.getUTCDate())) / 86400000);
+                d.mtobs.push({ who: "Aircraft", hhmm: am[4] + am[5], dayOff });
+            }
         }
         // jumpseaters: "<empno> LAST/FIRST" -> First Last + empno, one each
         d.jumpseaters = [];
@@ -2741,17 +2756,26 @@ content.addEventListener("click", e => {
             return fuelTOD - descRate * (tf - climbMin - cruiseMin);
         };
 
-        // MTOB (must-take-off-by) time, in minutes, for its own timeline row
-        let mtobMin = null;
-        if (d.mtob && d.mtob.hhmm) { mtobMin = (+d.mtob.hhmm.slice(0, 2)) * 60 + (+d.mtob.hhmm.slice(2)); if (offM != null && mtobMin < offM) mtobMin += 1440; }
+        // MTOB rows: Capt, FO and Aircraft each get a row at their own time (Capt + FO merge when equal)
+        const mtobAbs = m => {
+            let t = (+m.hhmm.slice(0, 2)) * 60 + (+m.hhmm.slice(2));
+            if (m.dayOff != null) t += m.dayOff * 1440; else if (offM != null && t < offM) t += 1440;
+            return t;
+        };
+        const mt = (d.mtobs || []).map(m => ({ who: m.who, t: mtobAbs(m) }));
+        const mCapt = mt.find(m => m.who === "Capt"), mFo = mt.find(m => m.who === "FO"), mAc = mt.find(m => m.who === "Aircraft");
+        const mtobRows = [];
+        if (mCapt && mFo && mCapt.t === mFo.t) mtobRows.push({ lab: "MTOB Capt/FO", t: mCapt.t });
+        else { if (mCapt) mtobRows.push({ lab: "MTOB Capt", t: mCapt.t }); if (mFo) mtobRows.push({ lab: "MTOB FO", t: mFo.t }); }
+        if (mAc) mtobRows.push({ lab: "MTOB Aircraft", t: mAc.t });
 
         // The airport / SID / TOC / TOD rows are built from the route and flight
         // level, independent of the OUT/OFF/ON time parse — so if a release's
         // times don't read cleanly, the places and phases still show (just
         // without a clock time or fuel figure on that row).
         const nodes = [];
-        if (d.dep) nodes.push({ ord: 1, t: offM, lab: d.dep, sub: (d.sid || "") + (d.firstFix ? " · " + d.firstFix : "") + (d.rwys[d.dep] ? "    RWY " + d.rwys[d.dep] : ""), fv: startFuel, oh: offH });
-        if (d.mtob) nodes.push({ ord: 1.5, t: mtobMin, lab: "MUST T/O BY", mtob: true, day: d.mtob.day, oh: offH });
+        if (d.dep) nodes.push({ ord: 1, t: offM, lab: d.dep, sub: (d.sid || "") + (d.firstFix ? " · " + d.firstFix : "") + (d.rwys[d.dep] ? "    RWY " + d.rwys[d.dep] : ""), fv: startFuel, oh: offH, req: d.rqr != null });
+        for (const mr of mtobRows) nodes.push({ ord: 7, t: mr.t, lab: mr.lab, mtob: true, oh: offH });
         if (d.fl || flightMin) nodes.push({ ord: 2, t: (offM != null && climbMin != null && flightMin) ? offM + climbMin : null, lab: "TOP OF CLIMB", sub: "FL" + (d.fl || "---") + (d.ci ? "   ·   CI " + d.ci : ""), fv: fuelTOC, oh: offH, toc: true });
         if (d.depc && d.destc && flightMin) {
             const steps = 220; let prevEl = solarElev(d.depc[0], d.depc[1], d.date, offM), prevP = 0;
@@ -2781,9 +2805,10 @@ content.addEventListener("click", e => {
             let best = null; for (const c of cand) if (c[0] >= onM && (!best || c[0] < best[0])) best = c;
             if (best) nodes.push({ ord: 6, t: best[0], lab: best[1], sub: "after arrival", oh: destH, ctx: true });
         }
-        // Order by flight phase first, then by clock time within a phase, so the
-        // sequence stays correct even when some rows have no parsed time.
-        nodes.sort((a, b) => (a.ord - b.ord) || ((a.t == null ? 1e9 : a.t) - (b.t == null ? 1e9 : b.t)));
+        // Chronological, earliest first (sunrise / sunset / MTOB land wherever their time falls).
+        // If any row has no parsed time, fall back to flight-phase order so nothing jumps around.
+        const allTimed = nodes.every(nd => nd.t != null);
+        nodes.sort((a, b) => allTimed ? ((a.t - b.t) || (a.ord - b.ord)) : ((a.ord - b.ord) || ((a.t == null ? 1e9 : a.t) - (b.t == null ? 1e9 : b.t))));
 
         const diffs = d.diffs || { dep: [], enroute: [], dest: [] };
         const enrouteHost = nodes.find(nd => nd.toc) || nodes.find(nd => !nd.ctx);
@@ -2792,9 +2817,11 @@ content.addEventListener("click", e => {
         const crew = d.crew || [];
         const jseats = d.jumpseaters || [];
         const W = 430, mX = 24, timeL = mX, labelX = mX + 86, fuelR = W - mX;
-        const rowH = nd => nd.ctx ? 16 : nd.mtob ? 15 : ((nd.above ? 12 : 0) + 15 + (nd.sub ? 10 : 0) + diffList(nd).length * 11 + 5);
-        let rowsSum = 18; for (const nd of nodes) rowsSum += rowH(nd);   // +18 for the required-fuel line above departure
-        let headH = 18 + 24 + 15 + crew.length * 12 + (d.logpages ? 13 : 0) + (d.notReady ? 15 : 0) + 15 + 17 + 16 + 13;
+        const rowH = nd => nd.ctx ? 16 : nd.mtob ? 15 : ((nd.above ? 12 : 0) + 15 + (nd.sub || nd.req ? 10 : 0) + diffList(nd).length * 11 + 5);
+        let rowsSum = 0; for (const nd of nodes) rowsSum += rowH(nd);
+        // header: bus / parking / tail stacked on the left, crew table on the right
+        const stackB = 58, crewB = crew.length ? 38 + 17 * (crew.length - 1) + 5 : 0, blockB = Math.max(stackB, crewB);
+        let headH = 18 + blockB + 30 + (d.logpages ? 13 : 0) + (d.notReady ? 15 : 0);
         const bottomH = 58 + jseats.length * 11;
         const H = headH + rowsSum + bottomH;
         const pg = outDoc.insertPage(0, [W, H]);
@@ -2840,7 +2867,8 @@ content.addEventListener("click", e => {
         };
 
         // ---- header ----
-        let cy = H - 18;
+        const top = H - 18;
+        let cy = top;
         T(dateStr, mX, cy, 10, bold, ink);
         // SkyVector globe icon (top-right), links to the route on World VFR
         const svRoute = ((d.dep || "") + " " + (d.route || "") + " " + (d.dest || "")).replace(/\s+/g, " ").trim();
@@ -2855,27 +2883,33 @@ content.addEventListener("click", e => {
         }
         C(d.cs, W / 2, cy - 2, 20, bold, navy);
         if (d.hasMel) { const cw = bold.widthOfTextAtSize(d.cs, 20); pg.drawRectangle({ x: W / 2 - cw / 2, y: cy - 6, width: cw, height: 1.4, color: red }); }
-        cy -= 24;
-        C((d.dep || "") + " › " + (d.dest || "") + (d.altn ? "  (alt " + d.altn + ")" : "") + (d.ete ? "    ETE " + d.ete : ""), W / 2, cy, 10, helv, gray); cy -= 16;
-        for (const c of crew) {
-            T(c.role, mX, cy, 9, bold, navy);
-            T(c.name + "   " + c.emp + (c.mtob ? "    MTOB " + c.mtob + "/" + (c.mtobDay || "") : ""), mX + 26, cy, 9, helv, ink);
-            cy -= 12;
-        }
+        C((d.dep || "") + " › " + (d.dest || "") + (d.altn ? "  (alt " + d.altn + ")" : "") + (d.ete ? "    ETE " + d.ete : ""), W / 2, top - 24, 10, helv, gray);
+
+        // left: Bus, Parking, Tail under the date — same labels, same boxes, lined up
+        const fx = mX + 34, fw = 60, boxLine = rgb(0.55, 0.58, 0.66);
+        T("Bus", mX, top - 21, 8, helv, gray);     mkField("pd_bus", fx, top - 24, fw, 14);
+        T("Parking", mX, top - 38, 8, helv, gray); mkField("pd_parking", fx, top - 41, fw, 14);
+        T("Tail", mX, top - 55, 8, helv, gray);
+        pg.drawRectangle({ x: fx, y: top - 58, width: fw, height: 14, borderColor: boxLine, borderWidth: 0.8, color: rgb(0.95, 0.96, 0.98) });
+        C(d.acft || "", fx + fw / 2, top - 55, 10, bold, ink);
+
+        // right: crew as a small aligned table (role | name | employee number)
+        const crX = 150;
+        crew.forEach((c, i) => {
+            const yy = top - 38 - i * 17;
+            T(c.role, crX, yy, 9, bold, navy);
+            T(c.name, crX + 36, yy, 9.5, helv, ink);
+            R(c.emp, W - mX, yy, 9, helv, ink);
+        });
+
+        cy = top - blockB - 12;
         if (d.logpages) { T("Logbook", mX, cy, 8, bold, navy); T(d.logpages, mX + 46, cy, 8.5, helv, ink); cy -= 13; }
         if (d.notReady) { T("AIRCRAFT NOT FLIGHT READY (see eMR)", mX, cy, 9.5, bold, red); cy -= 15; }
-        T("Bus", mX, cy, 8, helv, gray); mkField("pd_bus", mX + 36, cy - 3, 66, 14); cy -= 17;
-        T("Parking", mX, cy, 8, helv, gray); mkField("pd_parking", mX + 36, cy - 3, 66, 14); cy -= 16;
-        T("Tail", mX, cy, 8, helv, gray); T(d.acft || "", mX + 36, cy, 10, bold, ink); T((d.equip || ""), mX + 110, cy, 9, helv, gray); cy -= 13;
+        cy -= 2;
         pg.drawLine({ start: { x: mX, y: cy }, end: { x: W - mX, y: cy }, thickness: 0.8, color: rgb(0.8, 0.82, 0.88) }); cy -= 16;
 
-        // ---- timeline (required fuel sits just above the departure) ----
-        let reqDrawn = false;
+        // ---- timeline (chronological) ----
         for (const nd of nodes) {
-            const isDep = nd.lab === d.dep;
-            if (isDep && !reqDrawn) {
-                T("REQUIRED FUEL", labelX, cy - 11, 10, bold, navy); R(fuel(d.rqr), fuelR, cy - 11, 12, bold, navy); cy -= 20; reqDrawn = true;
-            }
             if (nd.ctx) {
                 const my = cy - 11;
                 if (nd.t != null) T(tline(nd.t, nd.oh), timeL, my, 9, helv, gray);
@@ -2885,8 +2919,8 @@ content.addEventListener("click", e => {
             }
             if (nd.mtob) {
                 const my = cy - 11;
-                if (nd.t != null) T(tline(nd.t, nd.oh), timeL, my, 9, helv, amber);
-                T(nd.lab + (nd.day ? "  (" + nd.day + ")" : ""), labelX, my, 9.5, bold, amber);
+                if (nd.t != null) T(tline(nd.t, nd.oh), timeL, my, 9, helv, ink);
+                T(nd.lab, labelX, my, 10, bold, navy);
                 cy -= rowH(nd); continue;
             }
             let yy = cy;
@@ -2895,10 +2929,11 @@ content.addEventListener("click", e => {
             if (nd.t != null) T(tline(nd.t, nd.oh), timeL, my, 9, helv, ink);
             T(nd.lab, labelX, my, 12, bold, navy);
             const fs = fuel(nd.fv); R(fs, fuelR, my, 12, bold, navy);
-            if (nd.arr && nd.fv != null && nd.fv < 10000) { const fw = bold.widthOfTextAtSize(fs, 12); pg.drawRectangle({ x: fuelR - fw, y: my - 2.5, width: fw, height: 1.4, color: red }); }
+            if (nd.arr && nd.fv != null && nd.fv < 10000) { const fw2 = bold.widthOfTextAtSize(fs, 12); pg.drawRectangle({ x: fuelR - fw2, y: my - 2.5, width: fw2, height: 1.4, color: red }); }
             let by = my - 11;
-            if (nd.sub) {
-                T(nd.sub, labelX, by, 8, helv, gray);
+            if (nd.sub || nd.req) {
+                if (nd.sub) T(nd.sub, labelX, by, 8, helv, gray);
+                if (nd.req) R("REQUIRED: " + fuel(d.rqr), fuelR, by, 8, helv, gray);
                 if (nd.toc && d.ci && d.ci !== "80") {
                     const pre = "FL" + (d.fl || "---") + "   ·   ", x0 = labelX + helv.widthOfTextAtSize(pre, 8), cw = helv.widthOfTextAtSize("CI " + d.ci, 8);
                     pg.drawRectangle({ x: x0, y: by - 2.5, width: cw, height: 1.1, color: red, opacity: 0.95 });
@@ -3100,6 +3135,70 @@ content.addEventListener("click", e => {
                     (rowsMap[y] = rowsMap[y] || []).push({ x: m[4], base: H - m[5], w: it.width || 0, fontH, str: it.str });
                 }
 
+                // ---- winds-aloft table: planned-altitude box + line, wind-shear (WS) marks ----
+                {
+                    const YEL = [0.92, 0.72, 0.10];
+                    const tokOf = (its, re) => {
+                        const out = [];
+                        for (const it of its) {
+                            if (!it.str || !it.w) continue;
+                            const pc = it.w / it.str.length; re.lastIndex = 0; let mm;
+                            while ((mm = re.exec(it.str))) out.push({ m: mm, x0: it.x + pc * mm.index, x1: it.x + pc * (mm.index + mm[0].length), pc, base: it.base, fontH: it.fontH });
+                        }
+                        return out;
+                    };
+                    const tabs = []; let tab = null;
+                    for (const yk of Object.keys(rowsMap).map(Number).sort((a, b) => a - b)) {
+                        const its = rowsMap[yk].sort((a, b) => a.x - b.x);
+                        const up = its.map(i => i.str).join(" ").replace(/\s+/g, " ").trim().toUpperCase();
+                        if (/^FL\s*\/\s*\d{5}(\s+\d{5}){2,}/.test(up)) {
+                            const f = its.find(i => i.str.trim());
+                            tab = { alts: up.match(/\d{5}/g).map(Number), hdrBase: f.base, hdrFont: f.fontH || 8, hdrX: f.x, rows: [] };
+                            tabs.push(tab); continue;
+                        }
+                        if (!tab) continue;
+                        const wt = tokOf(its, /\d{5,6}[MP]\d{2}-(\d{2})/g);
+                        if (wt.length >= 2) { tab.rows.push({ wt, base: wt[0].base }); continue; }
+                        if (!up || /^POS\b/.test(up)) continue;
+                        tab = null;
+                    }
+                    for (const tb of tabs) {
+                        if (!tb.rows.length) continue;
+                        const nc = tb.alts.length;
+                        // wind shear: underline yellow over 3, red highlight over 5
+                        for (const r of tb.rows) for (const t of r.wt) {
+                            const w = +t.m[1], x0 = t.x1 - t.pc * 3, wd = t.pc * 3;
+                            if (w > 5) { outPage.drawRectangle({ x: x0 - 0.5, y: t.base - 2, width: wd + 1, height: (t.fontH || 8) + 1.5, color: rgb(0.90, 0.10, 0.10), opacity: 0.38 }); count++; }
+                            else if (w > 3) { outPage.drawRectangle({ x: x0, y: t.base - 2.5, width: wd, height: 1.4, color: rgb(YEL[0], YEL[1], YEL[2]), opacity: 0.95 }); count++; }
+                        }
+                        if (!(info && info.fl)) continue;
+                        const alt = (+info.fl) * 100;
+                        const full5 = tb.rows.filter(r => r.wt.length === nc);
+                        if (!full5.length) continue;
+                        const span = k => ({ x0: Math.min(...full5.map(r => r.wt[k].x0)), x1: Math.max(...full5.map(r => r.wt[k].x1)) });
+                        const cols = []; for (let k = 0; k < nc; k++) cols.push(span(k));
+                        const yTop = tb.hdrBase + tb.hdrFont + 1, yBot = full5[full5.length - 1].base - 3;
+                        const navyC = rgb(0.12, 0.16, 0.36), line = (x) => outPage.drawLine({ start: { x, y: yBot }, end: { x, y: yTop }, thickness: 1.2, color: navyC, opacity: 0.9 });
+                        const idx = tb.alts.indexOf(alt);
+                        if (idx >= 0) { line(cols[idx].x0 - 2); line(cols[idx].x1 + 2); }
+                        else {
+                            let lo = -1; for (let k = 0; k < nc; k++) if (tb.alts[k] < alt) lo = k;
+                            let lx;
+                            if (lo < 0) lx = cols[0].x0 - 2; else if (lo >= nc - 1) lx = cols[nc - 1].x1 + 2;
+                            else { const f = (alt - tb.alts[lo]) / (tb.alts[lo + 1] - tb.alts[lo]); lx = cols[lo].x1 + (cols[lo + 1].x0 - cols[lo].x1) * f; }
+                            line(lx);
+                        }
+                        // text box above the table
+                        const label = "PLANNED ENROUTE ALTITUDE  FL" + info.fl, sz = 7.2, pad = 3, tw = tagFont.widthOfTextAtSize(label, sz);
+                        const by0 = yTop + 7;
+                        outPage.drawRectangle({ x: tb.hdrX, y: by0, width: tw + pad * 2, height: sz + pad * 1.8, color: rgb(0.90, 0.94, 1.0), borderColor: navyC, borderWidth: 0.7 });
+                        outPage.drawText(label, { x: tb.hdrX + pad, y: by0 + pad * 0.9, size: sz, font: tagFont, color: navyC });
+                        count++;
+                    }
+                }
+
+                const Y = [0.92, 0.72, 0.10];
+                let fltNoted = false;
                 for (const yKey of Object.keys(rowsMap)) {
                     const items = rowsMap[yKey].sort((a, b) => a.x - b.x);
                     const upLine = items.map(i => i.str).join(" ").replace(/\s+/g, " ").trim().toUpperCase();
@@ -3116,6 +3215,27 @@ content.addEventListener("click", e => {
                             const ci = items[j];
                             outPage.drawRectangle({ x: ci.x - 1, y: ci.base - 2.5, width: (ci.w || 6) + 2, height: 1.3, color: rgb(0.85, 0.12, 0.12), opacity: 0.95 });
                             count++;
+                        }
+                    }
+
+                    // release fuel table: RES over 00:45, any ALTN, FLT over 4 hrs, MELs -> yellow
+                    {
+                        const named = items.filter(i => i.str.trim());
+                        const cut = named.findIndex(i => /\.{3,}\//.test(i.str)), lead = (cut > 0 ? named.slice(0, cut) : named.slice(0, 3));
+                        const rm = upLine.match(/^RES\s+(\d\d):(\d\d)\s+\d+/);
+                        if (rm && (+rm[1]) * 60 + (+rm[2]) > 45) underline(lead, Y);
+                        const am = upLine.match(/^ALTN\s+(\d\d):(\d\d)\s+\d+/);
+                        if (am && (+am[1]) * 60 + (+am[2]) > 0) underline(lead, Y);
+                        if (info && info.altn && /^FDX/.test(upLine)) { const ai = named.find(i => i.str.trim() === info.altn); if (ai) underline([ai], Y); }
+                        if (info && info.fltRaw && info.fltMin > 240 && !fltNoted && upLine.includes(info.fltRaw)) {
+                            const fi = named.find(i => i.str.includes(info.fltRaw)) || named[named.length - 1];
+                            tagBox(outPage, fi.x, fi.base - ((fi.fontH || 8) + 2), "FUEL LOG REQUIRED", [0.60, 0.40, 0.02], [1.0, 0.96, 0.80]);
+                            fltNoted = true;
+                        }
+                        if (/\bMEL\s*:?\s*\d{2}-\d{2}-\d{2}\b/.test(upLine)) underline(named, Y);
+                        for (const it of named) {
+                            const mm = it.str.match(/MEL:\s*([1-9]\d*)/);
+                            if (mm && it.w) { const pc = it.w / it.str.length; outPage.drawRectangle({ x: it.x + pc * mm.index, y: it.base - 2.5, width: pc * mm[0].length, height: 1.4, color: rgb(Y[0], Y[1], Y[2]), opacity: 0.95 }); count++; }
                         }
                     }
 

@@ -99,7 +99,8 @@ button, .btn {
     -webkit-tap-highlight-color: transparent;
 }
 button.alt, .btn.alt { background: #e5e9f3; color: var(--navy); }
-button.gold { background: var(--gold); color: #3b2a00; }
+button.gold, .btn.gold { background: var(--gold); color: #3b2a00; }
+#setupBtn { display: block; width: 100%; }
 button:disabled, .btn.disabled { opacity: .45; pointer-events: none; }
 .btns > * { flex: 1 1 auto; }
 
@@ -137,6 +138,9 @@ h3.sub { margin: 18px 0 4px; font-size: 13px; text-transform: uppercase; letter-
 .pvName { font-weight: 700; font-size: 17px; }
 .pvName.empty { color: var(--muted); font-weight: 400; }
 .pv #pvOrg { color: var(--navy); font-weight: 600; }
+.phrow { display: grid; grid-template-columns: 1fr 104px 40px; gap: 6px; margin-top: 6px; }
+.phrow button { padding: 0; background: #e5e9f3; color: var(--navy); font-size: 18px; line-height: 1; }
+#pvPhone { white-space: pre-line; }
 </style>
 </head>
 <body>
@@ -149,60 +153,10 @@ h3.sub { margin: 18px 0 4px; font-size: 13px; text-transform: uppercase; letter-
 
 <main>
 
-    <details class="card" id="bmBox" open>
-        <summary>One-time setup: add a "Crew Contact" button to Safari</summary>
-
-        <p class="hint" style="margin-top:8px">
-            <b>What this does.</b> You make one special bookmark in Safari. Later, when you are looking at a pilot's phone number page, you tap that bookmark and it sends their name, phone number and photo to this page. You never have to type or copy anything.
-        </p>
-        <p class="hint">
-            <b>You only do this once</b>, and it takes about two minutes. You need your iPhone, the Safari app (the blue compass), and to be signed in to pilot.fedex.com.
-        </p>
-
-        <h3 class="part">Part A &ndash; Copy the code</h3>
-        <ol class="steps" start="1">
-            <li>Make sure you are reading this page in <b>Safari</b>.</li>
-            <li>Tap the yellow <b>Copy bookmark code</b> button below. A small note will say <i>Copied</i>. That is all you will see. The code is now saved on your phone, the same as when you copy text.</li>
-        </ol>
-        <div class="btns">
-            <button id="bmCopy" type="button" class="gold">Copy bookmark code</button>
-            <a id="bmLink" class="btn alt" href="#" onclick="return false" title="On a computer, drag this to your bookmarks bar">Crew Contact (drag me)</a>
-        </div>
-        <p id="bmMsg" class="hint" style="margin-top:8px"></p>
-        <textarea id="bmCode" readonly style="display:none;min-height:70px;font-size:11px"></textarea>
-
-        <h3 class="part">Part B &ndash; Save a bookmark</h3>
-        <ol class="steps" start="3">
-            <li>Tap the <b>Share</b> button. It is the square with an arrow pointing up, in the bar at the bottom of the screen.</li>
-            <li>Scroll down the list of choices and tap <b>Add Bookmark</b>.</li>
-            <li>Change the name to <b>Crew Contact</b>. Leave everything else alone, then tap <b>Save</b> in the top right corner.</li>
-        </ol>
-
-        <h3 class="part">Part C &ndash; Swap in the copied code</h3>
-        <p class="hint" style="margin:0 0 6px">This is the only tricky part. Right now the bookmark just goes to this page. You are going to change it so it runs the code you copied.</p>
-        <ol class="steps" start="6">
-            <li>Tap the <b>Bookmarks</b> button. It looks like an open book and is in the bar at the bottom of Safari.</li>
-            <li>Tap <b>Edit</b> in the bottom right corner. If you don't see <i>Crew Contact</i>, tap the <b>Favorites</b> folder first.</li>
-            <li>Tap <b>Crew Contact</b>. You will see two boxes: <b>Name</b> and <b>Address</b>.</li>
-            <li>Tap inside the <b>Address</b> box. Tap the small gray <b>x</b> at the right of the box to erase what is there.</li>
-            <li>Press and hold your finger inside the empty box until a small menu appears, then tap <b>Paste</b>. A long line starting with <b>javascript:</b> will appear. That is the code.</li>
-            <li>Tap <b>Done</b> in the top right, then tap <b>Done</b> once more to leave Edit.</li>
-        </ol>
-
-        <h3 class="part">Part D &ndash; Use it</h3>
-        <ol class="steps" start="12">
-            <li>Go to pilot.fedex.com and open the crew member's <b>Phone Number Inquiry</b> page. This is the page that shows their name, base and phone numbers in one row. Shortcut: type their employee number in box 1 below, then tap <b>Open directory entry</b>.</li>
-            <li>While that page is showing, tap the <b>Bookmarks</b> button, then tap <b>Crew Contact</b>.</li>
-            <li>You will land back on this page with the draft card filled in. Look it over, then tap <b>Create contact</b>.</li>
-        </ol>
-
-        <h3 class="part">If something goes wrong</h3>
-        <ul class="steps">
-            <li><b>Nothing happens when I tap Crew Contact.</b> Make sure the page on screen is the Phone Number Inquiry page showing the person's name and numbers, not a menu or home page.</li>
-            <li><b>I can't find Crew Contact in Bookmarks.</b> Look inside the Favorites folder.</li>
-            <li><b>The Address box didn't take the code.</b> Go back to Part A, tap Copy bookmark code again, and repeat steps 9 and 10.</li>
-        </ul>
-    </details>
+    <section class="card" id="setupCard">
+        <a class="btn gold" id="setupBtn" href="crewsetup.html">Setup and readme</a>
+        <p class="hint" id="setupHint" style="margin:8px 0 0">First time here? Tap Setup and readme once. It shows how to add the one-tap Crew Contact button to your browser.</p>
+    </section>
 
     <section class="card">
         <h2><span class="n">1</span> Employee number</h2>
@@ -251,16 +205,10 @@ h3.sub { margin: 18px 0 4px; font-size: 13px; text-transform: uppercase; letter-
         </div>
         <label for="company">Company</label>
         <input id="company" type="text" autocomplete="off">
-        <label for="phone">Phone</label>
-        <div class="row2" style="grid-template-columns: 1fr 120px">
-            <input id="phone" type="tel" autocomplete="off">
-            <select id="phoneType" aria-label="Phone label">
-                <option value="CELL">mobile</option>
-                <option value="HOME">home</option>
-                <option value="WORK">work</option>
-            </select>
-        </div>
-        <select id="phoneAlt" style="display:none; margin-top:8px" aria-label="Other numbers found"></select>
+        <label>Phone numbers</label>
+        <div id="phones"></div>
+        <datalist id="phoneLabels"><option value="Mobile"><option value="Home"><option value="Work"><option value="Last"><option value="Other"></datalist>
+        <div class="btns" style="margin-top:6px"><button id="addPhone" class="alt" type="button">+ Add another number</button></div>
         <label for="email">Email</label>
         <input id="email" type="text" inputmode="email" autocapitalize="off" autocomplete="off">
         <label for="url">URL (crew calendar)</label>
@@ -334,11 +282,33 @@ h3.sub { margin: 18px 0 4px; font-size: 13px; text-transform: uppercase; letter-
         return out;
     }
 
-    /* directory label -> vCard phone type */
-    function phoneType(label) {
-        if (/^(HOME|RES)/.test(label)) return "HOME";
-        if (/^(WORK|OFFICE|BUS)/.test(label)) return "WORK";
-        return "CELL";
+    /* directory label ("CELL", "HOME", "LAST" ...) -> the label shown on the contact */
+    function phoneLabel(label, idx) {
+        label = (label || "").toUpperCase();
+        if (!label) return idx === 0 ? "Mobile" : "Other";
+        if (/^(CELL|MOB)/.test(label)) return "Mobile";
+        if (/^(HOME|RES)/.test(label)) return "Home";
+        if (/^(WORK|OFFICE|BUS)/.test(label)) return "Work";
+        return label.charAt(0) + label.slice(1).toLowerCase();
+    }
+
+    /* ---- phone number rows (number + label), every one goes on the card ---- */
+    function addPhoneRow(num, label) {
+        const row = document.createElement("div");
+        row.className = "phrow";
+        const n = document.createElement("input"); n.type = "tel"; n.className = "ph-num"; n.value = num || ""; n.autocomplete = "off"; n.setAttribute("aria-label", "Phone number");
+        const l = document.createElement("input"); l.type = "text"; l.className = "ph-label"; l.value = label || ""; l.setAttribute("list", "phoneLabels"); l.autocomplete = "off"; l.setAttribute("aria-label", "Phone label");
+        const x = document.createElement("button"); x.type = "button"; x.textContent = "\u00d7"; x.setAttribute("aria-label", "Remove this number");
+        x.addEventListener("click", () => { row.remove(); touched.phones = true; if (!$("phones").children.length) addPhoneRow("", "Mobile"); renderPreview(); });
+        row.append(n, l, x);
+        $("phones").appendChild(row);
+    }
+    function setPhones(list) {
+        $("phones").innerHTML = "";
+        (list.length ? list : [{ num: "", label: "Mobile" }]).forEach(p => addPhoneRow(p.num, p.label));
+    }
+    function getPhones() {
+        return [...$("phones").children].map(r => ({ num: r.querySelector(".ph-num").value.trim(), label: r.querySelector(".ph-label").value.trim() })).filter(p => p.num);
     }
 
     /* The directory table row looks like:
@@ -414,7 +384,7 @@ h3.sub { margin: 18px 0 4px; font-size: 13px; text-transform: uppercase; letter-
         $("pvName").textContent = name || "No name yet";
         $("pvName").classList.toggle("empty", !name);
         $("pvOrg").textContent = $("company").value;
-        $("pvPhone").textContent = $("phone").value;
+        $("pvPhone").textContent = getPhones().map(p => p.num + (p.label ? "  " + p.label : "")).join("\n");
         $("pvEmail").textContent = $("email").value;
     }
     document.addEventListener("input", renderPreview);
@@ -428,44 +398,25 @@ h3.sub { margin: 18px 0 4px; font-size: 13px; text-transform: uppercase; letter-
         if (!touched.last)  $("last").value  = r.last;
         if (!touched.first) $("first").value = r.first;
 
-        const alt = $("phoneAlt");
-        alt.innerHTML = "";
-        if (r.phones.length > 1) {
-            r.phones.forEach(p => {
-                const o = document.createElement("option");
-                o.value = p.num; o.dataset.type = phoneType(p.label);
-                o.textContent = p.num + (p.label ? "  ·  " + p.label : "");
-                alt.appendChild(o);
-            });
-            alt.style.display = "block";
-        } else {
-            alt.style.display = "none";
-        }
-        if (!touched.phone) {
-            $("phone").value = r.phones[0] ? r.phones[0].num : "";
-            if (r.phones[0]) $("phoneType").value = phoneType(r.phones[0].label);
-        }
+        if (!touched.phones) setPhones(r.phones.map((p, i) => ({ num: p.num, label: phoneLabel(p.label, i) })));
 
         renderPreview();
         if (!$("paste").value.trim()) return;
         if (r.emp && typed && r.emp !== typed) {
             setStatus("That text is for employee " + r.emp + ", not " + typed + ". Check you pasted the right page.", "bad");
         } else if (r.last || r.first) {
-            const extra = r.phones.length > 1 ? " Pick another number below if you want it." : "";
+            const extra = r.phones.length > 1 ? " All " + r.phones.length + " phone numbers were added with their labels." : "";
             setStatus("Name and number read from the text. Please check them below." + extra, "ok");
         } else {
             setStatus("Couldn't find a \"LAST, FIRST\" name in that text. Type the name below.", "bad");
         }
     }
 
-    ["first", "last", "company", "phone", "email", "url", "notes"].forEach(id => {
+    ["first", "last", "company", "email", "url", "notes"].forEach(id => {
         $(id).addEventListener("input", () => { touched[id] = true; });
     });
-    $("phoneAlt").addEventListener("change", e => {
-        $("phone").value = e.target.value; touched.phone = true;
-        const o = e.target.selectedOptions[0];
-        if (o && o.dataset.type) $("phoneType").value = o.dataset.type;
-    });
+    $("phones").addEventListener("input", () => { touched.phones = true; });
+    $("addPhone").addEventListener("click", () => { addPhoneRow("", ""); touched.phones = true; const r = $("phones").lastChild; r.querySelector(".ph-num").focus(); });
     $("emp").addEventListener("input", refreshFromEmp);
     /* ---------- photo: load, auto-center, drag + zoom ---------- */
     const crop = $("crop"), cx2d = crop.getContext("2d");
@@ -604,8 +555,17 @@ h3.sub { margin: 18px 0 4px; font-size: 13px; text-transform: uppercase; letter-
         L.push("FN:" + esc((first + " " + last).trim()));
         const org = $("company").value.trim();
         if (org) L.push("ORG:" + esc(org));
-        const phone = $("phone").value.trim();
-        if (phone) L.push("TEL;TYPE=" + $("phoneType").value + ",VOICE:" + esc(phone));
+        getPhones().forEach((p, i) => {
+            const lab = p.label.toLowerCase();
+            if (/^(mobile|cell|iphone)/.test(lab) || !lab && i === 0) L.push("TEL;TYPE=CELL,VOICE:" + esc(p.num));
+            else if (/^home/.test(lab)) L.push("TEL;TYPE=HOME,VOICE:" + esc(p.num));
+            else if (/^(work|office|business)/.test(lab)) L.push("TEL;TYPE=WORK,VOICE:" + esc(p.num));
+            else {                                        // any other label (Last, Other, ...) travels as a custom label
+                const g = "item" + (i + 1);
+                L.push(g + ".TEL;TYPE=VOICE:" + esc(p.num));
+                L.push(g + ".X-ABLabel:" + (lab === "other" || !lab ? "_$!<Other>!$_" : esc(p.label)));
+            }
+        });
         const email = $("email").value.trim();
         if (email) L.push("EMAIL;TYPE=INTERNET,WORK:" + esc(email));
         const notes = $("notes").value.trim();
@@ -661,28 +621,11 @@ h3.sub { margin: 18px 0 4px; font-size: 13px; text-transform: uppercase; letter-
         }
     });
 
-    /* ---------- one-tap bookmarklet ----------
-       Runs on the pilot.fedex.com "Phone Number Inquiry" page, inside your signed-in session, so it can
-       read that page and the photo (this page can't). It sends both back here in the address
-       fragment, which stays in the browser and is never sent to any server. */
-    function bookmarkletCode() {
-        const card = location.origin + location.pathname;
-        return "javascript:void((async()=>{try{" +
-            "var T=document.body.innerText||'',i=T.indexOf('Phone Number Inquiry');" +
-            "if(i>=0)T=T.slice(i);T=T.slice(0,4000);" +
-            "var m=T.match(/\\(\\s*(\\d{5,8})\\s*\\)/);" +
-            "if(!m)m=location.href.match(/webphi\\x3f(\\d+)/);" +
-            "var e='',p='';if(m)e=String(parseInt(m[1],10));" +
-            "if(e){try{var r=await fetch('/cisbws/hr/b2b/rs/idm/picture/'+e,{credentials:'include'});" +
-            "if(r.ok){var b=await createImageBitmap(await r.blob()),s=Math.min(b.width,b.height)," +
-            "c=document.createElement('canvas');c.width=c.height=240;" +
-            "var y=Math.max(0,Math.min(b.height-s,b.height*.4-s/2));" +
-            "c.getContext('2d').drawImage(b,(b.width-s)/2,y,s,s,0,0,240,240);" +
-            "p=c.toDataURL('image/jpeg',.75).split(',')[1].replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'')}}catch(x){}}" +
-            "location.href='" + card + "\\x23t='+encodeURIComponent(T)+(p&&'&p='+p)" +
-            "}catch(x){alert('Crew contact bookmark failed: '+x.message)}})())";
+    /* ---------- one-tap bookmarklet: set up on crewsetup.html, delivers its data here ---------- */
+    function markSetupDone() {
+        $("setupBtn").classList.add("alt"); $("setupBtn").classList.remove("gold");
+        $("setupHint").textContent = "Set up and working. Tap here any time to see the instructions again.";
     }
-
     function receiveFromBookmarklet() {
         const h = location.hash.slice(1);
         if (!h) return;
@@ -700,7 +643,7 @@ h3.sub { margin: 18px 0 4px; font-size: 13px; text-transform: uppercase; letter-
                          : "The page text came through, but no name was found. Type the name below.", ok ? "ok" : "bad");
             renderPreview();
             try { localStorage.setItem("crewSetupDone", "1"); } catch (e) { /* ignore */ }
-            $("bmBox").open = false;
+            markSetupDone();
             $("draftCard").scrollIntoView({ block: "start" });
         };
         if (q.p) {
@@ -715,26 +658,11 @@ h3.sub { margin: 18px 0 4px; font-size: 13px; text-transform: uppercase; letter-
         }
     }
 
-    (function setupBookmarklet() {
-        const code = bookmarkletCode();
-        $("bmLink").href = code;
-        $("bmCode").value = code;
-        $("bmCopy").addEventListener("click", async () => {
-            try {
-                await navigator.clipboard.writeText(code);
-                $("bmMsg").textContent = "Copied. Now follow steps 2 to 4.";
-            } catch (e) {
-                $("bmCode").style.display = "block";
-                $("bmCode").select();
-                $("bmMsg").textContent = "Couldn't copy automatically. Press and hold the code below, choose Select All, then Copy.";
-            }
-        });
-    })();
-
     /* test hooks (harmless in normal use) */
-    window.__crew = { parseDirectory, buildVcf, normEmp, urls, titleCase, bookmarkletCode };
+    window.__crew = { parseDirectory, buildVcf, normEmp, urls, titleCase, getPhones, setPhones };
 
-    try { if (localStorage.getItem("crewSetupDone")) $("bmBox").open = false; } catch (e) { /* ignore */ }
+    try { if (localStorage.getItem("crewSetupDone")) markSetupDone(); } catch (e) { /* ignore */ }
+    setPhones([]);
     refreshFromEmp();
     receiveFromBookmarklet();
 })();
