@@ -1495,7 +1495,7 @@ html.mode-desk .grip {
 
     </aside>
 
-    <div class="site-ver" aria-hidden="true">v17</div>
+    <div class="site-ver" aria-hidden="true">v18</div>
 
     <aside class="sidebar" id="sidebar">
 
@@ -3025,6 +3025,7 @@ content.addEventListener("click", e => {
             const rgb = window.PDFLib.rgb;
             const outDoc = await PDFDocument.load(buf.slice(0));
             const outPages = outDoc.getPages();
+            const tagFont = await outDoc.embedFont(window.PDFLib.StandardFonts.HelveticaBold);
 
             // Parse the release once (summary + applicable-NOTAM logic share it)
             let info = null;
@@ -3054,6 +3055,26 @@ content.addEventListener("click", e => {
             }
 
             let count = 0;
+
+            // small boxed annotation (used for "EXPECTED RUNWAY" and the wingspan note)
+            const tagBox = (opg, x, yBase, text, fg, bg) => {
+                const sz = 6.2, pad = 2.2;
+                const tw = tagFont.widthOfTextAtSize(text, sz), boxW = tw + pad * 2;
+                let bx = x;
+                if (bx + boxW > opg.getWidth() - 2) bx = opg.getWidth() - 2 - boxW;
+                if (bx < 2) bx = 2;
+                opg.drawRectangle({ x: bx, y: yBase - pad, width: boxW, height: sz + pad * 1.7, color: rgb(bg[0], bg[1], bg[2]), borderColor: rgb(fg[0], fg[1], fg[2]), borderWidth: 0.6 });
+                opg.drawText(text, { x: bx + pad, y: yBase, size: sz, font: tagFont, color: rgb(fg[0], fg[1], fg[2]) });
+                count++;
+            };
+
+            // track which airport's NOTAM section we're reading, so the "expected
+            // runway" tag only lands on the planned dep/dest runway (not an
+            // alternate that happens to share a runway number)
+            let curApt = null;
+            const aptCodes = {};
+            if (info) for (const ic of [info.dep, info.dest, info.altn].filter(Boolean)) { aptCodes[ic] = ic; aptCodes[ic.slice(1)] = ic; }
+
             for (let pn = 1; pn <= doc.numPages; pn++) {
                 const page = await doc.getPage(pn);
                 const viewport = page.getViewport({ scale: 1 });
@@ -3081,6 +3102,10 @@ content.addEventListener("click", e => {
                 for (const yKey of Object.keys(rowsMap)) {
                     const items = rowsMap[yKey].sort((a, b) => a.x - b.x);
                     const upLine = items.map(i => i.str).join(" ").replace(/\s+/g, " ").trim().toUpperCase();
+
+                    // airport section tracking (line usually starts with the airport code)
+                    const firstWord = upLine.split(" ")[0];
+                    if (aptCodes[firstWord]) curApt = aptCodes[firstWord];
 
                     // cost index on the FDX row: underline red if it isn't the usual 80
                     if (info && info.ci && info.ci !== "80" && /^FDX/.test(upLine)) {
@@ -3121,6 +3146,27 @@ content.addEventListener("click", e => {
                             rws.some(rw => new RegExp("\\b" + rw.replace(/[^0-9A-Z]/g, "") + "\\b").test(upLine))) {
                             underline(items, [0.20, 0.68, 0.33]);   // no continue: CLOSED still gets its red mark
                         }
+                    }
+                    // NOTAM "Runway NN" section title that matches the planned runway -> "EXPECTED RUNWAY" tag to its right
+                    if (wantNotam && info) {
+                        const rt = upLine.match(/^RUNWAY\s+([0-9]{1,2}[LRC]?)$/);
+                        if (rt) {
+                            const planned = [];
+                            if (curApt === info.dep && info.rwys[info.dep]) planned.push(info.rwys[info.dep].replace(/[^0-9A-Z]/g, ""));
+                            if (curApt === info.dest && info.rwys[info.dest]) planned.push(info.rwys[info.dest].replace(/[^0-9A-Z]/g, ""));
+                            if (planned.includes(rt[1])) {
+                                const last = items[items.length - 1];
+                                tagBox(outPage, last.x + last.w + 12, last.base, "EXPECTED RUNWAY", [0.11, 0.48, 0.20], [0.87, 0.96, 0.89]);
+                            }
+                        }
+                    }
+                    // any NOTAM mentioning WINGSPAN -> small note with the 767-300ER wingspan
+                    if (wantNotam && /\bWINGSPAN\b/.test(upLine)) {
+                        const ws = items.find(it => /WINGSPAN/.test((it.str || "").toUpperCase())) || items[items.length - 1];
+                        const fh = ws.fontH || 9;
+                        const note = "767-300ER WINGSPAN 156'1\"";
+                        const boxW = tagFont.widthOfTextAtSize(note, 6.2) + 4.4;
+                        tagBox(outPage, outPage.getWidth() - 4 - boxW, ws.base - (fh + 3), note, [0.12, 0.33, 0.72], [0.90, 0.94, 1.0]);
                     }
                     // significant turbulence / wind shear -> underline the line, green/yellow/red by severity
                     {
