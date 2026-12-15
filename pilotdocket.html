@@ -1416,7 +1416,7 @@ body.overlay-lock .content { overflow: hidden !important; }
 
     </aside>
 
-    <div class="site-ver" aria-hidden="true">v12</div>
+    <div class="site-ver" aria-hidden="true">v13</div>
 
     <aside class="sidebar" id="sidebar">
 
@@ -2415,6 +2415,7 @@ content.addEventListener("click", e => {
         if (m) {
             const r = m[1].replace(/\n/g, " ").trim().split(/\s+/);
             d.sid = r[0]; d.star = r[r.length - 1];
+            d.route = r.join(" ");                                            // full enroute string (for SkyVector)
             d.firstFix = (r[1] === "DCT" ? r[2] : r[1]) || null;             // first fix after the SID
             const pen = r[r.length - 2];
             d.lastFix = (pen === "DCT" ? r[r.length - 3] : pen) || null;      // last fix before the STAR
@@ -2470,7 +2471,24 @@ content.addEventListener("click", e => {
         }
         if (/\bSEV(ERE)?\s+(TURB\w*|TS)\b/.test(full) || /\bEMBD\s+TS\b/.test(full)) diffs.enroute.push("Severe turbulence / TS");
         else if (/\b(MOD|MDT|MODERATE)\s+(TURB\w*|CHOP)\b/.test(full)) diffs.enroute.push("Moderate turbulence");
-        if (/\b(MEL|CDL)\b[^\n]{0,60}\b(INOP\w*|DEACT\w*|DEFERRED|U\/S|UNSERVICEABLE)\b/.test(full)) diffs.dep.push("MEL / CDL item");
+        const melM = full.match(/\bMEL\s*:?\s*(\d{2}-\d{2}-\d{2})\s*:\s*([A-Z][^"\n]+?)(?:\s*-\s*INOP|\s*"|\n)/);
+        if (melM) {
+            let desc = melM[2].replace(/\s+/g, " ").trim();
+            if (desc.length > 30) desc = desc.slice(0, 30).trim() + "...";
+            diffs.dep.push("MEL " + melM[1] + " " + desc); d.hasMel = true;
+        } else if (/\b(MEL|CDL)\b[^\n]{0,60}\b(INOP\w*|DEACT\w*|DEFERRED)\b/.test(full)) { diffs.dep.push("MEL / CDL item"); d.hasMel = true; }
+        // jumpseaters listed on the release (usually none)
+        d.jumpseaters = [];
+        const jsIdx = lines.findIndex(l => /JUMP\s?SEAT/i.test(l));
+        if (jsIdx >= 0) {
+            for (let j = jsIdx + 1; j < Math.min(jsIdx + 12, lines.length); j++) {
+                const ln = lines[j];
+                if (/^\s*(TYP\s+STA|EMPNO|NAME\b)/i.test(ln)) continue;
+                if (/^\s*$/.test(ln) || /ACARS|DISPATCH|FLIGHT PLAN|REMARKS|WEIGHT|TOTAL|CREW/i.test(ln)) break;
+                const m2 = ln.match(/\b\d{5,7}\s+([A-Z][A-Z' .\/-]{2,})/);
+                if (m2) d.jumpseaters.push(m2[1].replace(/\s+/g, " ").trim());
+            }
+        }
         // low weather, scoped to the TAF segment that is actually valid at departure / arrival time
         const lowTok = U => /\b(BKN|OVC)00[0-9]\b/.test(U) || /(^|\s)(1\/4|1\/2|3\/4|1|1 1\/2|2)SM\b/.test(U) || /\bLIFR\b/.test(U);
         const tafBlock = icao => {
@@ -2567,15 +2585,14 @@ content.addEventListener("click", e => {
     }
 
     async function renderSummary(outDoc, d) {
-        const SF = window.PDFLib.StandardFonts, rgb = window.PDFLib.rgb;
+        const SF = window.PDFLib.StandardFonts, rgb = window.PDFLib.rgb, PDFName = window.PDFLib.PDFName, PDFString = window.PDFLib.PDFString;
         const helv = await outDoc.embedFont(SF.Helvetica);
         const bold = await outDoc.embedFont(SF.HelveticaBold);
-        const navy = rgb(0.12, 0.16, 0.36), ink = rgb(0.12, 0.12, 0.16), gray = rgb(0.45, 0.45, 0.5), red = rgb(0.80, 0.11, 0.11);
+        const navy = rgb(0.12, 0.16, 0.36), ink = rgb(0.12, 0.12, 0.16), gray = rgb(0.45, 0.45, 0.5), red = rgb(0.80, 0.11, 0.11), blue = rgb(0.12, 0.33, 0.72);
         const fuel = v => v == null ? "—" : (v / 1000).toFixed(1);
         const MO = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
         const dateStr = String(d.date.getUTCDate()).padStart(2, "0") + " " + MO[d.date.getUTCMonth()] + " " + d.date.getUTCFullYear();
 
-        // ---- geometry + fuel model ----
         const offH = offsetFor(d, d.dep), destH = offsetFor(d, d.dest);
         const locHHMM = (utc, oh) => minToHHMM(utc + oh * 60);
         const tline = (utc, oh) => utc == null ? "" : locHHMM(utc, oh) + "L / " + minToHHMM(utc) + "z";
@@ -2602,7 +2619,6 @@ content.addEventListener("click", e => {
             return fuelTOD - descRate * (tf - climbMin - cruiseMin);
         };
 
-        // ---- nodes ----
         const nodes = [];
         if (offM != null) nodes.push({ t: offM, lab: d.dep, sub: (d.sid || "") + (d.firstFix ? " · " + d.firstFix : "") + (d.rwys[d.dep] ? "    RWY " + d.rwys[d.dep] : ""), fv: startFuel, oh: offH });
         if (offM != null && flightMin) nodes.push({ t: offM + climbMin, lab: "TOP OF CLIMB", sub: "FL" + (d.fl || "---") + (d.ci ? "   ·   CI " + d.ci : ""), fv: fuelTOC, oh: offH, toc: true });
@@ -2619,7 +2635,7 @@ content.addEventListener("click", e => {
             }
         }
         if (offM != null && flightMin) nodes.push({ t: offM + climbMin + cruiseMin, lab: "TOP OF DESCENT", sub: "from FL" + (d.fl || "---"), fv: fuelTOD, oh: destH });
-        if (onM != null) nodes.push({ t: onM, lab: d.dest, above: (d.lastFix ? d.lastFix + " · " : "") + (d.star || "") + (d.rwys[d.dest] ? "    RWY " + d.rwys[d.dest] : ""), fv: d.fod, oh: destH });
+        if (onM != null) nodes.push({ t: onM, lab: d.dest, above: (d.lastFix ? d.lastFix + " · " : "") + (d.star || "") + (d.rwys[d.dest] ? "    RWY " + d.rwys[d.dest] : ""), fv: d.fod, oh: destH, arr: true });
         if (d.depc && offM != null) {
             const s = sunTimesUTC(d.depc[0], d.depc[1], d.date), cand = [];
             if (s[0] != null) cand.push([s[0], "SUNRISE"], [s[0] - 1440, "SUNRISE"]);
@@ -2636,65 +2652,101 @@ content.addEventListener("click", e => {
         }
         nodes.sort((a, b) => a.t - b.t);
 
-        // difficulties attached to a node
         const diffs = d.diffs || { dep: [], enroute: [], dest: [] };
-        let enrouteHost = nodes.find(nd => nd.toc) || nodes.find(nd => !nd.ctx);
+        const enrouteHost = nodes.find(nd => nd.toc) || nodes.find(nd => !nd.ctx);
         const diffList = nd => nd.lab === d.dep ? diffs.dep : nd.lab === d.dest ? diffs.dest : (nd === enrouteHost ? diffs.enroute : []);
 
-        // ---- measure, then size the page just large enough ----
-        const W = 430, mX = 26, labelX = mX, fuelValR = mX + 292, timeR = W - mX;
+        const W = 430, mX = 24, timeL = mX, labelX = mX + 86, fuelR = W - mX;
+        const jnames = (d.jumpseaters && d.jumpseaters.length) ? d.jumpseaters.join(", ") : "";
         const rowH = nd => nd.ctx ? 18 : ((nd.above ? 13 : 0) + 15 + (nd.sub ? 11 : 0) + diffList(nd).length * 11 + 5);
         let rowsSum = 0; for (const nd of nodes) rowsSum += rowH(nd);
-        const H = 239 + rowsSum;   // 22 top + 111 header + 24 required-fuel + rows + 82 bottom (gate/entry, jumpseat, footer)
+        const bottomH = jnames ? 74 : 58;
+        const H = 151 + rowsSum + bottomH;
         const pg = outDoc.insertPage(0, [W, H]);
         const T = (s, x, y, sz, f, c) => pg.drawText(String(s == null ? "—" : s), { x, y, size: sz, font: f || helv, color: c || ink });
         const R = (s, rx, y, sz, f, c) => { s = String(s == null ? "—" : s); T(s, rx - (f || helv).widthOfTextAtSize(s, sz), y, sz, f, c); };
         const C = (s, cx, y, sz, f, c) => { s = String(s == null ? "—" : s); T(s, cx - (f || helv).widthOfTextAtSize(s, sz) / 2, y, sz, f, c); };
-
-        // editable fields
-        let form = null; try { form = outDoc.getForm(); } catch (e) { form = null; }
-        const mkField = (name, x, y, w, h) => {
-            pg.drawRectangle({ x, y, width: w, height: h, borderColor: rgb(0.6, 0.62, 0.68), borderWidth: 0.8, color: rgb(1, 1, 1) });   // visible box in any viewer
-            if (!form) return;
-            try { const f = form.createTextField(name); f.setText(""); f.setFontSize(9);
-                f.addToPage(pg, { x, y, width: w, height: h, borderColor: rgb(0.6, 0.62, 0.68), borderWidth: 0.8, backgroundColor: rgb(1, 1, 1) }); } catch (e) {}
+        let svLink = null;   // added at the very end so field widgets populate /Annots first
+        const addLink = (x, y, w, h, url) => {
+            try {
+                const ctx = outDoc.context;
+                const annot = ctx.obj({ Type: PDFName.of("Annot"), Subtype: PDFName.of("Link"), Rect: [x, y, x + w, y + h], Border: [0, 0, 0], A: ctx.obj({ Type: PDFName.of("Action"), S: PDFName.of("URI"), URI: PDFString.of(url) }) });
+                const ref = ctx.register(annot);
+                if (pg.node.addAnnot) pg.node.addAnnot(ref);
+                else { const a = pg.node.Annots(); if (a) a.push(ref); else pg.node.set(PDFName.of("Annots"), ctx.obj([ref])); }
+            } catch (e) {}
         };
 
-        // ---- header, top-left ----
-        let cy = H - 22;
-        T(dateStr, mX, cy, 10, bold, ink); cy -= 26;
-        T(d.cs, mX, cy, 24, bold, navy); cy -= 16;
+        let form = null; try { form = outDoc.getForm(); } catch (e) { form = null; }
+        if (form) {   // give the AcroForm a default font + appearance so fields can render
+            try {
+                const acro = form.acroForm.dict, ctx = outDoc.context;
+                let dr = acro.get(PDFName.of("DR")); if (!dr || !dr.set) { dr = ctx.obj({}); acro.set(PDFName.of("DR"), dr); }
+                let fonts = dr.get(PDFName.of("Font")); if (!fonts || !fonts.set) { fonts = ctx.obj({}); dr.set(PDFName.of("Font"), fonts); }
+                fonts.set(PDFName.of("Helv"), helv.ref);
+                acro.set(PDFName.of("DA"), PDFString.of("/Helv 10 Tf 0 g"));
+            } catch (e) {}
+        }
+        const mkField = (name, x, y, w, h) => {
+            pg.drawRectangle({ x, y, width: w, height: h, borderColor: rgb(0.55, 0.58, 0.66), borderWidth: 0.8, color: rgb(1, 1, 1) });
+            if (!form) return;
+            try {
+                const f = form.createTextField(name);
+                try { f.acroField.setDefaultAppearance("/Helv 10 Tf 0 g"); } catch (e) {}
+                f.setText(""); f.setFontSize(10);
+                f.addToPage(pg, { x, y, width: w, height: h, borderColor: rgb(0.55, 0.58, 0.66), borderWidth: 0.8, backgroundColor: rgb(1, 1, 1) });
+                try {   // numeric format -> number pad on viewers that honor it
+                    const dict = f.acroField.dict, ctx = dict.context, aa = ctx.obj({});
+                    aa.set(PDFName.of("K"), ctx.obj({ S: PDFName.of("JavaScript"), JS: PDFString.of('AFNumber_Keystroke(0,1,0,0,"",true);') }));
+                    aa.set(PDFName.of("F"), ctx.obj({ S: PDFName.of("JavaScript"), JS: PDFString.of('AFNumber_Format(0,1,0,0,"",true);') }));
+                    dict.set(PDFName.of("AA"), aa);
+                } catch (e) {}
+            } catch (e) {}
+        };
+
+        let cy = H - 20;
+        T(dateStr, mX, cy, 10, bold, ink);
+        C(d.cs, W / 2, cy - 2, 22, bold, navy);
+        if (d.hasMel) { const cw = bold.widthOfTextAtSize(d.cs, 22); pg.drawRectangle({ x: W / 2 - cw / 2, y: cy - 6, width: cw, height: 1.4, color: red }); }
+        cy -= 26;
         T((d.dep || "") + " › " + (d.dest || "") + (d.altn ? "   (alt " + d.altn + ")" : ""), mX, cy, 10, helv, gray); cy -= 15;
-        T((d.acft || "") + (d.equip ? "   ·   " + d.equip : "") + (d.ete ? "   ·   ETE " + d.ete : ""), mX, cy, 10, helv, ink); cy -= 20;
-        T("Parking", mX, cy, 8, helv, gray); mkField("pd_parking", mX + 46, cy - 3, 58, 13);
-        T("Bus", mX + 118, cy, 8, helv, gray); mkField("pd_bus", mX + 140, cy - 3, 58, 13); cy -= 16;
+        T((d.acft || "") + (d.equip ? "   ·   " + d.equip : "") + (d.ete ? "   ·   ETE " + d.ete : ""), mX, cy, 10, helv, ink); cy -= 16;
+        const svRoute = ((d.dep || "") + " " + (d.route || "") + " " + (d.dest || "")).replace(/\s+/g, " ").trim();
+        if (svRoute) {
+            const svUrl = "https://skyvector.com/?chart=304&fpl=" + encodeURIComponent(svRoute);
+            const label = "» Route on SkyVector (World VFR)";
+            T(label, mX, cy, 9, bold, blue);
+            const lw = bold.widthOfTextAtSize(label, 9);
+            pg.drawLine({ start: { x: mX, y: cy - 2 }, end: { x: mX + lw, y: cy - 2 }, thickness: 0.6, color: blue });
+            svLink = [mX, cy - 3, lw, 12, svUrl];
+        }
+        cy -= 18;
+        T("Parking", mX, cy, 8, helv, gray); mkField("pd_parking", mX + 46, cy - 3, 66, 14);
+        T("Bus", mX + 128, cy, 8, helv, gray); mkField("pd_bus", mX + 150, cy - 3, 66, 14); cy -= 17;
         pg.drawLine({ start: { x: mX, y: cy }, end: { x: W - mX, y: cy }, thickness: 0.8, color: rgb(0.8, 0.82, 0.88) }); cy -= 18;
 
-        // ---- required fuel at the top of the fuel column (no box) ----
-        T("REQUIRED FUEL", labelX, cy, 10, bold, navy);
-        T("minimum on board  ·  ×1000 lb", labelX, cy - 10, 7, helv, gray);
-        R(fuel(d.rqr), fuelValR, cy - 2, 18, bold, ink); cy -= 24;
+        T("REQUIRED FUEL", labelX, cy, 11, bold, navy);
+        R(fuel(d.rqr), fuelR, cy, 13, bold, ink); cy -= 22;
 
-        // ---- rows (no spine, no dots) ----
         let prevFv = null;
         for (const nd of nodes) {
             const isEnd = (nd.lab === d.dep || nd.lab === d.dest);
             if (nd.ctx) {
                 const my = cy - 11;
+                if (nd.t != null) T(tline(nd.t, nd.oh), timeL, my, 9, helv, gray);
                 T(nd.lab, labelX, my, 10, helv, gray);
                 T(nd.sub, labelX + 62, my, 8, helv, gray);
-                if (nd.t != null) R(tline(nd.t, nd.oh), timeR, my, 9, helv, gray);
                 cy -= rowH(nd); continue;
             }
             let yy = cy;
             if (nd.above) { T(nd.above, labelX, yy - 10, 8, helv, gray); yy -= 13; }
             const my = yy - 13;
+            if (nd.t != null) T(tline(nd.t, nd.oh), timeL, my, 9, helv, ink);
             T(nd.lab, labelX, my, isEnd ? 21 : 12, bold, isEnd ? navy : (nd.sun ? rgb(0.78, 0.5, 0.1) : ink));
-            R(tline(nd.t, nd.oh), timeR, my, 9, helv, ink);
-            // fuel + burn in parentheses, right-aligned in the fuel column
             let bw = 0;
-            if (prevFv != null && nd.fv != null) { const bs = "(-" + ((prevFv - nd.fv) / 1000).toFixed(1) + ")"; R(bs, fuelValR, my, 8.5, helv, gray); bw = helv.widthOfTextAtSize(bs, 8.5) + 4; }
-            R(fuel(nd.fv), fuelValR - bw, my, 13, bold, ink);
+            if (prevFv != null && nd.fv != null) { const bs = "(-" + ((prevFv - nd.fv) / 1000).toFixed(1) + ")"; R(bs, fuelR, my, 8.5, helv, gray); bw = helv.widthOfTextAtSize(bs, 8.5) + 4; }
+            const fs = fuel(nd.fv); R(fs, fuelR - bw, my, 13, bold, ink);
+            if (nd.arr && nd.fv != null && nd.fv < 10000) { const fw = bold.widthOfTextAtSize(fs, 13); pg.drawRectangle({ x: fuelR - bw - fw, y: my - 2.5, width: fw, height: 1.4, color: red }); }
             if (nd.fv != null) prevFv = nd.fv;
             let by = my - 12;
             if (nd.sub) {
@@ -2709,12 +2761,13 @@ content.addEventListener("click", e => {
             cy -= rowH(nd);
         }
 
-        // ---- editable fields + footer, bottom-left ----
-        T("Gate", mX, 64, 9, bold, navy); mkField("pd_gate", mX + 32, 60, 72, 15);
-        T("Entry spot", mX + 122, 64, 9, bold, navy); mkField("pd_entry", mX + 184, 60, W - mX - (mX + 184), 15);
-        T("Jumpseat", mX, 42, 9, bold, navy); mkField("pd_jumpseat", mX + 54, 38, W - mX - (mX + 54), 15);
-        C("fuel ×1000 lb on board  ·  burns in ( )  ·  T/C, T/D, fuel & sun estimated  ·  ! = verify", W / 2, 16, 6.8, helv, gray);
+        const gRow = jnames ? 54 : 40;
+        T("Gate", mX, gRow + 4, 9, bold, navy); mkField("pd_gate", mX + 34, gRow, 66, 14);
+        T("Entry spot", mX + 118, gRow + 4, 9, bold, navy); mkField("pd_entry", mX + 180, gRow, 66, 14);
+        if (jnames) T("Jumpseat:  " + jnames, mX, 34, 9, helv, ink);
+        C("fuel on board  ·  burns in ( )  ·  T/C, T/D, fuel & sun estimated  ·  ! = verify", W / 2, 16, 6.8, helv, gray);
         if (form) { try { form.updateFieldAppearances(helv); } catch (e) {} }
+        if (svLink) addLink(svLink[0], svLink[1], svLink[2], svLink[3], svLink[4]);   // link last, after field widgets
     }
 
     const PDFJS = "vendor/pdf.min.js";
