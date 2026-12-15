@@ -1418,7 +1418,7 @@ body.overlay-lock .content { overflow: hidden !important; }
 
     </aside>
 
-    <div class="site-ver" aria-hidden="true">v14</div>
+    <div class="site-ver" aria-hidden="true">v15</div>
 
     <aside class="sidebar" id="sidebar">
 
@@ -2515,8 +2515,13 @@ content.addEventListener("click", e => {
         // logbook binder pages: first five, last-4 digits, sequential runs collapsed to dots
         d.logpages = "";
         const lbIdx = lines.findIndex(l => /pages should be in the logbook binder/i.test(l));
-        if (lbIdx >= 0 && lines[lbIdx + 1]) {
-            const nums = lines[lbIdx + 1].trim().split(/\s+/).filter(x => /^\d{5,}$/.test(x)).map(n => n.slice(-4));
+        if (lbIdx >= 0) {
+            // the page-number row can be a line or two below the heading (blank lines between)
+            let nums = [];
+            for (let k = lbIdx + 1; k <= lbIdx + 5 && k < lines.length; k++) {
+                const cand = (lines[k] || "").trim().split(/\s+/).filter(x => /^\d{5,}$/.test(x));
+                if (cand.length) { nums = cand.map(n => n.slice(-4)); break; }
+            }
             const five = nums.slice(0, 5), out = [];
             for (let i = 0; i < five.length; i++) out.push(i > 0 && +five[i] === +five[i - 1] + 1 ? "." : five[i]);
             d.logpages = out.join(" ");
