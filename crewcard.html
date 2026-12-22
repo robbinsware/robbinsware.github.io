@@ -155,7 +155,7 @@ h3.sub { margin: 18px 0 4px; font-size: 13px; text-transform: uppercase; letter-
 
     <section class="card" id="setupCard">
         <a class="btn gold" id="setupBtn" href="crewsetup.html">Setup and readme</a>
-        <p class="hint" id="setupHint" style="margin:8px 0 0">First time here? Tap Setup and readme once. It shows how to add the one-tap Crew Contact button to your browser.</p>
+        <p class="hint" id="setupHint" style="margin:8px 0 0">Two ways to fill the card: copy and paste (no setup, works everywhere), or a one-tap bookmark on a computer. Tap Setup and readme for details.</p>
     </section>
 
     <section class="card">
@@ -172,7 +172,10 @@ h3.sub { margin: 18px 0 4px; font-size: 13px; text-transform: uppercase; letter-
     <section class="card" id="draftCard">
         <h2><span class="n">2</span> Draft contact card <span style="font-weight:400;color:var(--muted)">(review before saving)</span></h2>
         <p class="hint">The Crew Contact bookmark fills this in. Fix anything that looks wrong, then tap Create contact.</p>
-        <textarea id="paste" hidden aria-hidden="true"></textarea>
+        <h3 class="sub" style="margin-top:12px">Fill from the directory page (no setup needed)</h3>
+        <p class="hint" style="margin-top:0">On the Phone Number Inquiry page: press and hold any text, tap <b>Select All</b>, then <b>Copy</b>. Come back here and tap the button.</p>
+        <div class="btns"><button id="pasteDir" class="gold" type="button">Paste directory text</button></div>
+        <textarea id="paste" hidden placeholder="Paste the copied directory text here" style="min-height:90px"></textarea>
 
         <div class="draft">
             <canvas id="thumb" width="72" height="72"></canvas>
@@ -422,6 +425,18 @@ h3.sub { margin: 18px 0 4px; font-size: 13px; text-transform: uppercase; letter-
         $(id).addEventListener("input", () => { touched[id] = true; });
     });
     $("phones").addEventListener("input", () => { touched.phones = true; });
+    /* copy-and-paste route: no bookmark needed */
+    $("paste").addEventListener("input", applyParsed);
+    $("pasteDir").addEventListener("click", async () => {
+        try {
+            const t = await navigator.clipboard.readText();
+            if (!t || !t.trim()) { setStatus("The clipboard is empty. Copy the directory page text first.", "bad"); return; }
+            $("paste").value = t; applyParsed();
+        } catch (e) {                               // clipboard blocked: let the person paste by hand
+            $("paste").hidden = false; $("paste").focus();
+            setStatus("Press and hold in the box below and choose Paste.", "ok");
+        }
+    });
     $("addPhone").addEventListener("click", () => { addPhoneRow("", ""); touched.phones = true; const r = $("phones").lastChild; r.querySelector(".ph-num").focus(); });
     $("emp").addEventListener("input", refreshFromEmp);
     /* ---------- photo: load, auto-center, drag + zoom ---------- */
