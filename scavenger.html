@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Video Scavenger Hunt</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#f4f1f8;color:#222}
+header{background:#4b2a7b;color:#fff;text-align:center;padding:18px 12px}
+h1{margin:0;font-size:1.6rem}
+main{max-width:900px;margin:auto;padding:12px}
+.how{background:#fff;border-radius:10px;padding:12px 16px;line-height:1.5}
+table{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed;margin-top:12px}
+th{font-size:.85rem;padding:4px 2px}
+th.cat{text-align:left;width:34%;font-weight:600;overflow-wrap:break-word}
+td{height:46px;background:#d9d6de;border-radius:8px;text-align:center}
+td.done{background:#1f9d55}
+td button{width:100%;height:46px;border:0;background:none;color:#fff;font-size:1.3rem;cursor:pointer}
+.score td{background:#fff;font-weight:700}
+#player{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px}
+#player video{max-width:96vw;max-height:80vh}
+#player button{padding:10px 24px;font-size:1rem;border-radius:20px;border:0}
+</style>
+</head>
+<body>
+<header><h1>Video Scavenger Hunt</h1></header>
+<main>
+<div class="how">
+<b>How to score a square</b><br>
+1. Film the challenge.<br>
+2. Email the video to <a id="mail" href="mailto:jrobb24@gmail.com?subject=Scavenger%20Hunt%20-%20Team%20">jrobb24@gmail.com</a>.<br>
+3. Put <b>Scavenger Hunt - Team A</b> (your letter) in the subject. One video per email.<br>
+Ask people before you film them, touch their dog or take their food.
+</div>
+<table id="board"></table>
+</main>
+<div id="player"><video controls playsinline></video><button>Close</button></div>
+<script>
+const teams=["A","B","C","D","E","F"];
+const cats=[
+["dog","Picture shaking hands with a stranger's dog"],
+["food","Eating food off a stranger's plate"],
+["melon","Ordering watermelon"],
+["birthday","Sing Happy Birthday to a stranger"],
+["dance","Get a stranger to do the chicken dance with you"],
+["pyramid","Whole-team human pyramid in a public place"],
+["taco","Order a taco somewhere that doesn't sell tacos"],
+["award","Give a worker a dramatic award speech"]];
+const player=document.getElementById("player"),video=player.querySelector("video");
+player.querySelector("button").onclick=()=>{video.pause();player.style.display="none"};
+function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
+function draw(entries){
+  const t=document.getElementById("board");t.textContent="";
+  const head=t.insertRow();head.append(el("th","Challenge","cat"));
+  teams.forEach(x=>head.append(el("th",x)));
+  const score=teams.map(()=>0);
+  cats.forEach(([id,name])=>{
+    const r=t.insertRow();r.append(el("th",name,"cat"));
+    teams.forEach((team,i)=>{
+      const c=r.insertCell(),hit=entries[team+"|"+id];
+      if(!hit)return;
+      score[i]++;c.className="done";
+      const b=el("button","\u25B6");b.setAttribute("aria-label","Play Team "+team+": "+name);
+      b.onclick=()=>{if(!hit.video)return;video.src=hit.video;player.style.display="flex";video.play()};
+      c.append(b);
+    });
+  });
+  const s=t.insertRow();s.className="score";s.append(el("th","Score","cat"));
+  score.forEach(n=>s.insertCell().textContent=n);
+}
+function load(){fetch("scavenger-data.json?"+Date.now()).then(r=>r.json()).then(d=>draw(d.entries)).catch(()=>{})}
+draw({});load();setInterval(load,60000);
+</script>
+</body>
+</html>
