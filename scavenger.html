@@ -12,7 +12,7 @@ h1{margin:0;font-size:1.6rem}
 main{max-width:900px;margin:auto;padding:12px}
 .how{background:#fff;border-radius:10px;padding:12px 16px;line-height:1.5}
 table{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed;margin-top:12px}
-th{font-size:.85rem;padding:4px 2px}
+th{font-size:.85rem;padding:4px 2px;overflow-wrap:anywhere}
 th.cat{text-align:left;width:34%;font-weight:600;overflow-wrap:break-word}
 td{height:46px;background:#d9d6de;border-radius:8px;text-align:center}
 td.done{background:#1f9d55}
@@ -29,8 +29,9 @@ td button{width:100%;height:46px;border:0;background:none;color:#fff;font-size:1
 <div class="how">
 <b>How to score a square</b><br>
 1. Film the challenge.<br>
-2. Email the video to <a id="mail" href="mailto:jrobb24@gmail.com?subject=Scavenger%20Hunt%20-%20Team%20">jrobb24@gmail.com</a>.<br>
-3. Put <b>Scavenger Hunt - Team A</b> (your letter) in the subject. One video per email.<br>
+2. First, email <a id="mail" href="mailto:jrobb24@gmail.com?subject=I%20am%20team%20">jrobb24@gmail.com</a> with the subject <b>I am team (your team name)</b>.<br>
+3. Then send each video from that same email address. One video per email.<br>
+Keep videos short, about 15 seconds, and attach the file (no iCloud or Drive links).<br>
 Ask people before you film them, touch their dog or take their food.
 </div>
 <table id="board"></table>
@@ -50,10 +51,11 @@ const cats=[
 const player=document.getElementById("player"),video=player.querySelector("video");
 player.querySelector("button").onclick=()=>{video.pause();player.style.display="none"};
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
-function draw(entries){
+function draw(entries,names){
+  names=names||{};
   const t=document.getElementById("board");t.textContent="";
   const head=t.insertRow();head.append(el("th","Challenge","cat"));
-  teams.forEach(x=>head.append(el("th",x)));
+  teams.forEach(x=>head.append(el("th",names[x]||x)));
   const score=teams.map(()=>0);
   cats.forEach(([id,name])=>{
     const r=t.insertRow();r.append(el("th",name,"cat"));
@@ -61,7 +63,7 @@ function draw(entries){
       const c=r.insertCell(),hit=entries[team+"|"+id];
       if(!hit)return;
       score[i]++;c.className="done";
-      const b=el("button","\u25B6");b.setAttribute("aria-label","Play Team "+team+": "+name);
+      const b=el("button","\u25B6");b.setAttribute("aria-label","Play Team "+(names[team]||team)+": "+name);
       b.onclick=()=>{if(!hit.video)return;video.src=hit.video;player.style.display="flex";video.play()};
       c.append(b);
     });
@@ -69,7 +71,7 @@ function draw(entries){
   const s=t.insertRow();s.className="score";s.append(el("th","Score","cat"));
   score.forEach(n=>s.insertCell().textContent=n);
 }
-function load(){fetch("scavenger-data.json?"+Date.now()).then(r=>r.json()).then(d=>draw(d.entries)).catch(()=>{})}
+function load(){fetch("scavenger-data.json?"+Date.now()).then(r=>r.json()).then(d=>draw(d.entries,d.teams)).catch(()=>{})}
 draw({});load();setInterval(load,60000);
 </script>
 </body>
