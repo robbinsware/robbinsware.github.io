@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Visitor Locations</title>
+<style>
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#dfe7ea;color:#1d2b30}
+main{max-width:760px;margin:0 auto;padding:28px 16px}
+h1{text-transform:uppercase;letter-spacing:.12em;margin:0 0 4px;font-size:28px}
+a{color:#24506b} .card{background:#fff;border:2px solid #2c3b40;padding:16px;margin-top:20px}
+h2{margin:0 0 8px;font-size:19px;text-transform:uppercase}
+input,button{font:inherit;padding:9px 12px;border:2px solid #2c3b40}
+button{background:#2c3b40;color:#fff;cursor:pointer}
+table{width:100%;border-collapse:collapse} td{padding:6px 4px;border-top:1px solid #d5dde0;vertical-align:middle}
+td.n{text-align:right;width:60px} td.b{width:30%} .bar{height:10px;background:#3f6b52}
+</style></head><body><main>
+<h1>Visitor Locations</h1><a href="family.html">Back to Basecamp</a>
+<form class="card" id="f"><label for="k">View key</label><br>
+<input id="k" type="password" autocomplete="current-password" required> <button>Show</button>
+<div id="msg" role="status"></div></form>
+<div id="out"></div>
+</main>
+<script>
+var URL_ = 'https://script.google.com/macros/s/AKfycbyVxdZqFOh6tLoKCqQqyhtP7cnXv8yM1IHKLEr5xte4lDXZb4U2zvaBDGWTped9XrDcAQ/exec';
+var NAMES = { robbinsware: 'Robbinsware', wheelieops: 'WheelieOps' };
+function el(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+function draw(totals) {
+  var out = document.getElementById('out'); out.textContent = '';
+  Object.keys(NAMES).forEach(function (site) {
+    var rows = Object.keys(totals).filter(function (k) { return k.indexOf(site + '|') === 0; })
+      .map(function (k) { return [k.slice(site.length + 1), Number(totals[k])]; })
+      .sort(function (a, b) { return b[1] - a[1]; });
+    var card = el('section', null, 'card');
+    card.appendChild(el('h2', NAMES[site] + ': ' + Number(totals[site] || 0) + ' hits'));
+    var table = el('table'), max = rows.length ? rows[0][1] : 1;
+    rows.forEach(function (r) {
+      var tr = el('tr'), td = el('td', null, 'b'), bar = el('div', null, 'bar');
+      bar.style.width = (100 * r[1] / max) + '%'; td.appendChild(bar);
+      tr.appendChild(el('td', r[0])); tr.appendChild(td); tr.appendChild(el('td', r[1], 'n'));
+      table.appendChild(tr);
+    });
+    card.appendChild(rows.length ? table : el('p', 'No hits yet.'));
+    out.appendChild(card);
+  });
+}
+document.getElementById('f').addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  var msg = document.getElementById('msg'); msg.textContent = 'Loading...';
+  fetch(URL_, { method: 'POST', body: document.getElementById('k').value })
+    .then(function (r) { return r.json(); })
+    .then(function (d) { if (!d.totals) { msg.textContent = 'That key did not match.'; return; } msg.textContent = ''; draw(d.totals); })
+    .catch(function () { msg.textContent = 'Could not reach the counter.'; });
+});
+</script></body></html>
