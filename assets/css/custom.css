@@ -148,3 +148,8 @@ body.landing #banner p, body.landing section p, body.landing section h3, body.la
 body.landing #four a.button.big { line-height: 3.2em; }
 /* Counter: barely visible against the footer */
 body.landing #footer img[alt="counter"] { filter: grayscale(1); opacity: .14; mix-blend-mode: multiply; }
+
+/* Three larger project icons */
+body.landing #two .image img { height: 320px; }
+body.landing #two > .container { grid-template-columns: repeat(3, minmax(0, 270px)); justify-content: center; }
+@media (max-width: 760px) { body.landing #two > .container { grid-template-columns: minmax(0, 1fr); } }
