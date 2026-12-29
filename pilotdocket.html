@@ -1495,7 +1495,7 @@ html.mode-desk .grip {
 
     </aside>
 
-    <div class="site-ver" aria-hidden="true">v24</div>
+    <div class="site-ver" aria-hidden="true">v25</div>
 
     <aside class="sidebar" id="sidebar">
 
@@ -2548,24 +2548,70 @@ content.addEventListener("click", e => {
         };
         // a runway is closed only when the runway itself precedes CLOSED, not a "TWY x BTN RWY.." taxiway closure
         const rwyClosed = (U, rwy) => rwy && new RegExp("\\bRWY\\s+[0-9LRC/]*\\b" + esc(rwy) + "\\b[^\\n]*\\bCLOSED\\b").test(U) && !/\bTWY\b[^\n]*\bBTN\b/.test(U);
+        // ---- NOTAM blocks: header line (airport + validity) plus its body lines ----
+        const hdrRe = /^([A-Z0-9]{3,4})\s+[A-Z]{2,5}\s+[0-9A-Z]{9,}\b.*(\d{4}Z|\d{10})/;
+        const blocks = []; let cur = null;
         for (const ln of lines) {
             const U = ln.toUpperCase();
-            if (/\bCLOSED\b/.test(U) && winActive(U)) {
-                if (rwyClosed(U, rD)) diffs.dep.push("RWY " + rD + " closed");
-                if (rwyClosed(U, rA)) diffs.dest.push("RWY " + rA + " closed");
+            const hm = U.match(hdrRe);
+            if (hm) { cur = { apt: hm[1], head: U, text: U }; blocks.push(cur); continue; }
+            if (!cur) continue;
+            if (/^[A-Z][a-z]/.test(ln) || /^-{3,}$/.test(ln) || /^PAGE\s+\d+$/i.test(ln)) { cur = null; continue; }   // section title ends the NOTAM
+            cur.text += " " + U;
+        }
+        // validity of one NOTAM at a given time (header window and any 10-digit window in the body must both cover it)
+        const blockActive = (blk, ft) => {
+            if (ft == null) return true;
+            const lo = ft - 900000, hi = ft + 900000;
+            const hm = blk.head.match(/(\d{2})([A-Z]{3})(\d{2})\s+(\d{4})Z\s*-\s*(?:(\d{2})([A-Z]{3})(\d{2})\s+(\d{4})Z|PERM|UFN)/);
+            if (hm && MON[hm[2]] != null) {
+                const s0 = Date.UTC(2000 + +hm[3], MON[hm[2]], +hm[1], +hm[4].slice(0, 2), +hm[4].slice(2));
+                const e0 = hm[5] && MON[hm[6]] != null ? Date.UTC(2000 + +hm[7], MON[hm[6]], +hm[5], +hm[8].slice(0, 2), +hm[8].slice(2)) : Infinity;
+                if (!(s0 <= hi && e0 >= lo)) return false;
             }
-            if (rA && /\bILS\b/.test(U) && new RegExp("RWY\\s*" + esc(rA) + "\\b").test(U) &&
-                /(UNSERVICEABLE|U\/S|UNSVC|UNREL|OTS|UNUSABLE)/.test(U) && winActive(U))
-                diffs.dest.push("ILS RWY " + rA + " U/S");
+            const bm = blk.text.slice(blk.head.length).match(/(\d{10})\s*-\s*(\d{10})/);
+            if (bm) {
+                const pz = x => Date.UTC(2000 + +x.slice(0, 2), +x.slice(2, 4) - 1, +x.slice(4, 6), +x.slice(6, 8), +x.slice(8, 10));
+                if (!(pz(bm[1]) <= hi && pz(bm[2]) >= lo)) return false;
+            }
+            return true;
+        };
+        const rwyList = r => "(?:[0-9]{1,2}[LRC]?\\/)*" + esc(r) + "(?:\\/[0-9]{1,2}[LRC]?)*";
+        const seenDiff = new Set();
+        for (const blk of blocks) {
+            const side = blk.apt === d.dep ? "dep" : blk.apt === d.dest ? "dest" : null;
+            if (!side) continue;
+            const r = side === "dep" ? rD : rA, ft = side === "dep" ? depFt : arrFt;
+            if (!r || !blockActive(blk, ft)) continue;
+            const body = blk.text.slice(blk.head.length);
+            const cm = body.match(new RegExp("\\bRWY\\s+" + rwyList(r) + "\\s+(?:CLOSED|CLSD)\\b(\\s+(?:EXC|EXCEPT|TO|FOR|DLY|DAILY)\\b)?"));
+            if (cm && !/\bTWY\b[^.]*\bBTN\b[^.]*\bRWY\b/.test(body.slice(0, cm.index + 12))) {
+                const t = cm[1] ? "RWY " + r + " closed EXC ... (partial, see NOTAM)" : "RWY " + r + " closed";
+                if (!seenDiff.has(side + t)) { seenDiff.add(side + t); diffs[side].push(t); }
+            }
+            if (side === "dest" && /\bILS\b/.test(body) && new RegExp("\\bRWY\\s*" + esc(r) + "\\b").test(body) &&
+                /(UNSERVICEABLE|U\/S|UNSVC|UNREL|\bOTS\b|UNUSABLE)/.test(body) && !seenDiff.has("ils" + r)) {
+                seenDiff.add("ils" + r); diffs.dest.push("ILS RWY " + r + " U/S");
+            }
         }
         if (/\bSEV(ERE)?\s+(TURB\w*|TS)\b/.test(full) || /\bEMBD\s+TS\b/.test(full)) diffs.enroute.push("Severe turbulence / TS");
         else if (/\b(MOD|MDT|MODERATE)\s+(TURB\w*|CHOP)\b/.test(full)) diffs.enroute.push("Moderate turbulence");
-        const melM = full.match(/\bMEL\s*:?\s*(\d{2}-\d{2}-\d{2})\s*:\s*([A-Z][^"\n]+?)(?:\s*-\s*INOP|\s*"|\n)/);
-        if (melM) {
-            let desc = melM[2].replace(/\s+/g, " ").trim();
-            if (desc.length > 30) desc = desc.slice(0, 30).trim() + "...";
-            diffs.dep.push("MEL " + melM[1] + " " + desc); d.hasMel = true;
-        } else if (/\b(MEL|CDL)\b[^\n]{0,60}\b(INOP\w*|DEACT\w*|DEFERRED)\b/.test(full)) { diffs.dep.push("MEL / CDL item"); d.hasMel = true; }
+        {
+            const melRe = /\bMEL\s*:?\s*(\d{2}-\d{2}-\d{2}[A-Z]?)\s*:\s*([A-Z][^"\n]+?)(?:\s*-\s*INOP|\s*"|\n)/g;
+            const seenMel = new Set(); let mm2; d.mels = [];
+            while ((mm2 = melRe.exec(full))) {
+                if (seenMel.has(mm2[1])) continue; seenMel.add(mm2[1]);
+                let desc = mm2[2].replace(/\s+/g, " ").trim();
+                if (desc.length > 30) desc = desc.slice(0, 30).trim() + "...";
+                d.mels.push(mm2[1]); diffs.dep.push("MEL " + mm2[1] + " " + desc);
+            }
+            // MEL numbers also appear as "PER MEL : 33-11-01" on service lines
+            const perRe = /\bMEL\s*:\s*(\d{2}-\d{2}-\d{2}[A-Z]?)/g;
+            while ((mm2 = perRe.exec(full))) { if (!seenMel.has(mm2[1])) { seenMel.add(mm2[1]); d.mels.push(mm2[1]); diffs.dep.push("MEL " + mm2[1]); } }
+            if (d.mels.length) d.hasMel = true;
+            else if (/\b(MEL|CDL)\b[^\n]{0,60}\b(INOP\w*|DEACT\w*|DEFERRED)\b/.test(full)) { diffs.dep.push("MEL / CDL item (number not found)"); d.hasMel = true; }
+            if (d.hasMel) diffs.dep.push("VERIFY MEL before takeoff");
+        }
         // jumpseaters listed on the release (usually none)
         const titleCase = s => (s || "").toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()).trim();
         // operating crew: "CAPT : LAST FIRST  <lndgs> Y/Y  <empno>  <MTOB>/<day>"
@@ -2598,16 +2644,35 @@ content.addEventListener("click", e => {
         }
         // jumpseaters: "<empno> LAST/FIRST" -> First Last + empno, one each
         d.jumpseaters = [];
-        const jsIdx = lines.findIndex(l => /JUMP\s?SEAT/i.test(l));
-        if (jsIdx >= 0) {
-            for (let j = jsIdx + 1; j < Math.min(jsIdx + 12, lines.length); j++) {
-                const ln = lines[j];
-                if (/^\s*(TYP\s+STA|EMPNO|NAME\b)/i.test(ln)) continue;
-                if (/^\s*$/.test(ln) || /ACARS|DISPATCH|FLIGHT PLAN|REMARKS|WEIGHT|TOTAL|^\s*CREW/i.test(ln)) break;
-                const m3 = ln.match(/(\d{5,9})\s+([A-Z][A-Z'.\-]+)\/([A-Z][A-Z'.\- ]+)/);
-                if (m3) d.jumpseaters.push({ name: titleCase(m3[3]) + " " + titleCase(m3[2]), first: titleCase(m3[3]), last: titleCase(m3[2]), emp: m3[1] });
-                else { const m4 = ln.match(/([A-Z][A-Z'.\-]+)\/([A-Z][A-Z'.\- ]+?)\s+(\d{5,9})/); if (m4) d.jumpseaters.push({ name: titleCase(m4[2]) + " " + titleCase(m4[1]), first: titleCase(m4[2]), last: titleCase(m4[1]), emp: m4[3] }); }
+        {
+            const nameRe = /(\d{5,9})\s+([A-Za-z][A-Za-z'.\-]+(?: [A-Za-z'.\-]+){0,2})\/([A-Za-z][A-Za-z'.\-]+(?: [A-Za-z'.\-]+)?)/g;
+            const nameRe2 = /([A-Za-z][A-Za-z'.\-]+)\/([A-Za-z][A-Za-z'.\- ]*?)\s+(\d{5,9})\b/g;
+            const addFrom = (ln, kind) => {
+                let any = false, mm;
+                nameRe.lastIndex = 0;
+                while ((mm = nameRe.exec(ln))) { any = true; push(kind, mm[1], mm[3], mm[2]); }
+                if (!any) { nameRe2.lastIndex = 0; while ((mm = nameRe2.exec(ln))) { any = true; push(kind, mm[3], mm[2], mm[1]); } }
+                if (!any) { const e = ln.match(/\b(\d{5,9})\b/); if (e && !/^\s*(?:ACM\d|0\d)\s*:\s*$/.test(ln)) push(kind, e[1], "", ""); }
+            };
+            const push = (kind, emp, first, last) => {
+                if (d.jumpseaters.some(j => j.emp === emp)) return;
+                const f = titleCase(first.trim()), l = titleCase(last.trim());
+                d.jumpseaters.push({ kind, name: ((f + " " + l).trim()) || ("Employee " + emp), first: f, last: l, emp });
+            };
+            // ACM1..ACM4 (additional crew members)
+            for (const ln of lines) { if (/^\s*ACM\s?\d\s*:/i.test(ln)) addFrom(ln.replace(/^\s*ACM\s?\d\s*:/i, " "), "ACM"); }
+            // JUMPSEATERS: 01..04 rows (the header text is skipped)
+            const jsIdx = lines.findIndex(l => /JUMP\s?SEATERS?\s*:?/i.test(l));
+            if (jsIdx >= 0) {
+                for (let j = jsIdx; j < Math.min(jsIdx + 14, lines.length); j++) {
+                    const ln = lines[j];
+                    if (j > jsIdx && (/ACARS|DISPATCH|FLIGHT PLAN|REMARKS|WEIGHT|TOTAL|^\s*CREW/i.test(ln) || /^[A-Z][a-z]/.test(ln)) && !/^\s*0\d\s*:/.test(ln)) break;
+                    if (/TYP\s+STA|EMPNO/i.test(ln)) continue;
+                    if (/^\s*(?:0\d\s*:)/.test(ln) || j === jsIdx) addFrom(ln.replace(/^\s*0\d\s*:/, " ").replace(/JUMP\s?SEATERS?\s*:?/i, " "), "Jumpseat");
+                    else if (/\d{5,9}/.test(ln)) addFrom(ln, "Jumpseat");
+                }
             }
+            d.jumpseaters = d.jumpseaters.slice(0, 8);
         }
         // logbook binder pages: first five, last-4 digits, sequential runs collapsed to dots
         d.logpages = "";
@@ -2994,7 +3059,7 @@ content.addEventListener("click", e => {
         T("Gate", mX, by, 9, bold, navy); mkField("pd_gate", mX + 34, by - 5, 84, 17);
         T("Entry spot", mX + 134, by, 9, bold, navy); mkField("pd_entry", mX + 196, by - 5, 84, 17);
         by -= 22;
-        for (const js of jseats) { T("Jumpseat", mX, by, 8, bold, navy); const jt = js.name + "   " + js.emp; T(jt, mX + 52, by, 9, helv, ink); contactLink(js, mX + 52 + helv.widthOfTextAtSize(jt, 9) + 8, by); by -= 11; }
+        for (const js of jseats) { T(js.kind || "Jumpseat", mX, by, 8, bold, navy); const jt = js.name + "   " + js.emp; T(jt, mX + 52, by, 9, helv, ink); contactLink(js, mX + 52 + helv.widthOfTextAtSize(jt, 9) + 8, by); by -= 11; }
         C("fuel on board  ·  T/C, T/D, fuel & sun estimated  ·  verify flagged items", W / 2, by - 6, 6.8, helv, gray);
         if (form) { try { form.updateFieldAppearances(helv); } catch (e) {} }
     }
@@ -3107,6 +3172,7 @@ content.addEventListener("click", e => {
             const outDoc = await PDFDocument.load(buf.slice(0));
             const outPages = outDoc.getPages();
             const tagFont = await outDoc.embedFont(window.PDFLib.StandardFonts.HelveticaBold);
+            const glossFont = await outDoc.embedFont(window.PDFLib.StandardFonts.Helvetica);
 
             // Parse the release once (summary + applicable-NOTAM logic share it)
             let info = null;
@@ -3121,6 +3187,31 @@ content.addEventListener("click", e => {
                 depFt = d0 + offMin*60000;
                 arrFt = d0 + onMin*60000 + (onMin < offMin ? 86400000 : 0);
             }
+
+            // ---- NOTAM abbreviations spelled out (small gray text between the lines) ----
+            const NOTAM_ABBR = {
+                ACFT:"aircraft", ADZD:"advised", AGL:"above ground level", ALS:"approach light system", ALT:"altitude", ALTN:"alternate", AMDT:"amendment", APCH:"approach", APT:"airport", ARFF:"aircraft rescue and fire fighting",
+                ARR:"arrival", ASDA:"accelerate-stop distance available", ASPH:"asphalt", ATC:"air traffic control", ATIS:"automatic terminal information service", AUTH:"authorized", AWOS:"automated weather observing system",
+                BCN:"beacon", BLW:"below", BTN:"between", CAT:"category", CLSD:"closed", CLR:"clearance", CNL:"cancelled", COM:"communications", CONC:"concrete", CONST:"construction", CTAF:"common traffic advisory frequency", CTL:"control",
+                DA:"decision altitude", DEP:"departure", DH:"decision height", DIST:"distance", DLA:"delay", DME:"distance measuring equipment", DLY:"daily", DP:"departure procedure", DRCT:"direct", E:"east", EFF:"effective", ELEV:"elevation",
+                EST:"estimated end time", EXC:"except", FDC:"flight data center", FM:"from", FREQ:"frequency", FT:"feet", GP:"glide path", GPS:"global positioning system", GS:"glideslope", HAT:"height above touchdown", HLDG:"holding", HLI:"helicopter",
+                HR:"hour", HRS:"hours", IAP:"instrument approach procedure", IFR:"instrument flight rules", ILS:"instrument landing system", IM:"inner marker", INOP:"inoperative", INST:"instrument", INT:"intersection", INTL:"international", LDG:"landing",
+                LGT:"light(s)", LGTD:"lighted", LIRL:"low intensity runway lights", LOC:"localizer", LPV:"localizer performance with vertical guidance", MAINT:"maintenance", MALSR:"medium intensity approach lights with RAIL",
+                MIL:"military", MIN:"minimum", MM:"middle marker", MNM:"minimum", MON:"Monday", MSL:"mean sea level", N:"north", NA:"not authorized", NAV:"navigation aid", NE:"northeast", NM:"nautical miles", NOTAM:"notice to air missions",
+                NRA:"no-restriction (obstruction) assessment", NW:"northwest", OBST:"obstacle", OM:"outer marker", OPS:"operations", ORIG:"original", OTS:"out of service", PAPI:"precision approach path indicator", PARL:"parallel",
+                PERM:"permanent", PCL:"pilot controlled lighting", PJE:"parachute jumping", PLA:"practice low approach", PPR:"prior permission required", PSN:"position", RAI:"runway alignment indicator", RAIL:"runway alignment indicator lights",
+                RCL:"runway centerline", RCLL:"runway centerline lights", REIL:"runway end identifier lights", RNAV:"area navigation", RNP:"required navigation performance", RTE:"route", RVR:"runway visual range", RWY:"runway", S:"south",
+                SE:"southeast", SFC:"surface", SID:"standard instrument departure", STAR:"standard terminal arrival route", STD:"standard", SW:"southwest", TAR:"terminal area radar", TDZ:"touchdown zone", TEMP:"temporary",
+                TFR:"temporary flight restriction", THR:"threshold", TKOF:"takeoff", TODA:"takeoff distance available", TORA:"takeoff run available", TWR:"tower", TWY:"taxiway", UFN:"until further notice", UNLGTD:"unlighted",
+                UNSVC:"unserviceable", UNSERVICEABLE:"not available for use", UNUSBL:"unusable", VASI:"visual approach slope indicator", VFR:"visual flight rules", VIS:"visibility", VOR:"VHF omnidirectional range", VORTAC:"VOR with tactical air navigation",
+                W:"west", WEF:"with effect from", WI:"within", WIE:"with immediate effect", WIP:"work in progress", WX:"weather", Z:"Zulu (UTC)", ZFW:"zero fuel weight", ACR:"air carrier", RMK:"remark", RPLC:"replaced", SVC:"service",
+                LO:"low altitude enroute chart", HI:"high altitude enroute chart", HAZ:"hazard", NOTA:"note", PAX:"passengers", CRANE:"crane (obstruction)", ADV:"advisory", ARPT:"airport", AVBL:"available", BRAKING:"braking action",
+                CLSD2:"", DEG:"degrees", DUE:"due to", EQPT:"equipment", FLD:"field", FLW:"follow", OPR:"operate", OPN:"open", RSTD:"restricted", RWYS:"runways", TRNG:"training", TWYS:"taxiways", WKDAYS:"weekdays", WKEND:"weekend",
+                MEL:"minimum equipment list", NDB:"non-directional beacon", DECOM:"decommissioned", FUEL:"fuel", SNOWTAM:"snow report", SNOW:"snow", ICE:"ice", WET:"wet", SLR:"slush", BA:"braking action", MU:"friction (mu) value",
+                HLDG2:"", EXTD:"extended", COORD:"coordinates", APPROX:"approximately", BYD:"beyond", CTN:"caution", DALGT:"daylight", DCMS:"decommissioned", SPCL:"special", SPECIAL:"special", PROC:"procedure", PROCS:"procedures"
+            };
+            delete NOTAM_ABBR.CLSD2; delete NOTAM_ABBR.HLDG2;
+
             function notamWindow(s) {
                 let m = s.match(/(\d{10})\s*-\s*(\d{10})/);
                 if (m) {
@@ -3239,6 +3330,50 @@ content.addEventListener("click", e => {
                         const by0 = yTop + 7;
                         outPage.drawRectangle({ x: tb.hdrX, y: by0, width: tw + pad * 2, height: sz + pad * 1.8, color: rgb(0.90, 0.94, 1.0), borderColor: navyC, borderWidth: 0.7 });
                         outPage.drawText(label, { x: tb.hdrX + pad, y: by0 + pad * 0.9, size: sz, font: tagFont, color: navyC });
+                        count++;
+                    }
+                }
+
+
+                // NOTAM abbreviations: tiny gray gloss under each NOTAM line, once per abbreviation per NOTAM
+                if (wantNotam) {
+                    const ks = Object.keys(rowsMap).map(Number).sort((a, b) => a - b);
+                    let hdrX = null, seen = null;
+                    const hdrRe = /^[A-Z0-9]{3,4}\s+[A-Z]{2,5}\s+[0-9A-Z]{9,}\b/;
+                    for (let ri = 0; ri < ks.length; ri++) {
+                        const its = rowsMap[ks[ri]].filter(i => i.str.trim()).sort((a, b) => a.x - b.x);
+                        if (!its.length) { continue; }
+                        const txt = its.map(i => i.str).join(" ").replace(/\s+/g, " ").trim().toUpperCase();
+                        const x0 = its[0].x;
+                        if (hdrRe.test(txt) && /\d{4}Z|\d{10}/.test(txt)) { hdrX = x0; seen = new Set(); }
+                        else if (hdrX == null || x0 <= hdrX + 2) { hdrX = null; seen = null; continue; }
+                        const found = [];
+                        const clean = txt.replace(hdrRe, " ");
+                        const hdr = txt.match(hdrRe) ? txt : "";
+                        for (const w of (hdr ? clean : txt).match(/[A-Z][A-Z0-9]{0,12}/g) || []) {
+                            if (NOTAM_ABBR[w] && !seen.has(w)) {
+                                // single letters only count as directions next to a number or direction context; skip to avoid noise
+                                if (w.length === 1 && w !== "Z") continue;
+                                if (w === "Z" ) continue;
+                                if (w === "MEL" || w === "LO" || w === "HI" || w === "NOTA" || w === "FUEL" || w === "ICE" || w === "SNOW" || w === "WET") continue;
+                                seen.add(w); found.push(w + " = " + NOTAM_ABBR[w]);
+                            }
+                        }
+                        // header-line codes
+                        if (hdr) for (const w of ["UFN", "PERM", "WIE", "EST"]) if (new RegExp("\\b" + w + "\\b").test(txt) && !seen.has(w)) { seen.add(w); found.push(w + " = " + NOTAM_ABBR[w]); }
+                        if (!found.length) continue;
+                        const nextKey = ks[ri + 1], base = its[0].base;
+                        const nextBase = nextKey != null ? rowsMap[nextKey][0].base : base + 12;
+                        const pitch = nextBase - base;                       // top-down page coordinates measured upward: base decreases down the page
+                        const gap = Math.abs(pitch);
+                        if (gap < 10) continue;
+                        const size = 4.3;
+                        const gy = base - Math.min(gap - size - 2.2, 5.2);
+                        let line = found.join("  ·  ");
+                        const maxW = outPage.getWidth() - x0 - 14;
+                        while (glossFont.widthOfTextAtSize(line, size) > maxW && found.length > 1) { found.pop(); line = found.join("  ·  ") + "  ·  …"; }
+                        let sz2 = size; while (glossFont.widthOfTextAtSize(line, sz2) > maxW && sz2 > 3.6) sz2 -= 0.2;
+                        outPage.drawText(line, { x: x0, y: gy, size: sz2, font: glossFont, color: rgb(0.50, 0.52, 0.57) });
                         count++;
                     }
                 }
