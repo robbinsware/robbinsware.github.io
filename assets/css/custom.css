@@ -61,3 +61,90 @@
   background-position: center center;
   background-size: cover;
 }
+
+/* ---- Floating panels over a full-screen background ---- */
+html { background: #2b3540; }
+body.landing { background: transparent; }
+body.landing::before {
+  content: ""; position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: -1;
+  background: linear-gradient(rgba(10,18,26,.28), rgba(10,18,26,.42)), url('../../images/FreshBack.jpg') center / cover no-repeat;
+}
+body.landing #banner {
+  background: none; padding: 0 20px; min-height: 52vh; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+body.landing #banner h2 { font-size: clamp(2.2rem, 7vw, 4.5rem); margin: 0; text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+body.landing #banner p { color: #fff; font-size: clamp(1rem, 2.6vw, 1.5rem); margin: 0; text-shadow: 0 1px 8px rgba(0,0,0,.7); }
+
+body.landing #one, body.landing #two, body.landing #three {
+  box-sizing: border-box; width: calc(100% - 28px); margin: 0 auto 36px; padding: clamp(22px, 4vw, 44px);
+  background: rgba(255,255,255,.95); border: 2px solid #3d4b57; border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(0,0,0,.4);
+}
+body.landing #one { max-width: 900px; }
+body.landing #two { max-width: 1040px; }
+body.landing #three { max-width: 560px; }
+body.landing #one > .container, body.landing #two > .container, body.landing #three > .container { width: 100% !important; margin: 0; }
+body.landing #one header.major, body.landing #two header.major, body.landing #three header.major { margin: 0 0 1.5em; padding: 0; text-align: center; border: 0; }
+body.landing #one header h2, body.landing #two header h2, body.landing #three header h2 { margin: 0; }
+body.landing #one .row p:last-child { margin-bottom: 0; }
+body.landing #one .row header.major img { width: min(180px, 60%); height: auto; }
+
+body.landing #two > .container { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 22px; }
+body.landing #two header.major { grid-column: 1 / -1; margin-bottom: 0; }
+body.landing #two .row { display: contents; }
+body.landing #two .row > div { width: auto !important; margin: 0 !important; padding: 0 !important; }
+body.landing #two h3 { font-size: .95rem; min-height: 2.8em; margin-bottom: .6em; }
+body.landing #two .image { display: block; margin: 0; }
+body.landing #two .image img { display: block; width: 100%; height: 170px; object-fit: contain; }
+
+body.landing #three .feature-grid { display: flex; justify-content: center; margin: 0; }
+body.landing #three .feature { display: flex; flex-direction: column; align-items: center; text-align: center; width: auto; margin: 0; padding: 0; border: 0; }
+body.landing #three .feature .image, body.landing #three .feature .content { float: none; width: auto; margin: 0 0 1em; padding: 0; text-align: center; }
+body.landing #three .feature .content { margin: 0; }
+body.landing #three .feature .content p:last-child { margin: 0; }
+
+body.landing #four { background: none; padding: 2em 20px 4em; }
+body.landing #four h2, body.landing #four p { color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.7); }
+body.landing #footer { background: rgba(255,255,255,.92); padding: 2em 0; }
+body.landing #two .row::before, body.landing #two .row::after, body.landing #two > .container::before, body.landing #two > .container::after { display: none !important; }
+
+/* ---- Equal-width, tinted, see-through cards ---- */
+body.landing #banner, body.landing #one, body.landing #two, body.landing #three, body.landing #four {
+  box-sizing: border-box; width: calc(100% - 28px); max-width: 900px; margin: 0 auto 36px; border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(0,0,0,.4); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+}
+body.landing #one { background: rgba(224,235,246,.80); }
+body.landing #two { background: rgba(227,240,229,.80); }
+body.landing #three { background: rgba(246,238,222,.80); }
+body.landing #one p, body.landing #three header p { color: #333; }
+body.landing #banner, body.landing #four {
+  background: rgba(12,22,32,.58); border: 1px solid rgba(90,240,140,.75); border-top-width: 5px;
+}
+body.landing #banner { margin-top: 24px; margin-bottom: 30vh; min-height: 0; padding: 48px 20px; }
+body.landing #four { padding: 36px 20px; }
+body.landing #four > .container { width: 100% !important; }
+body.landing #four header.major { margin-bottom: 1.5em; border: 0; padding: 0; }
+body.landing #four ul.actions { margin-bottom: 0; }
+body.landing #two .image img { height: 220px; }
+body.landing #two > .container { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+body.landing #two > .container { grid-template-columns: repeat(auto-fit, minmax(200px, 260px)); grid-template-columns: repeat(2, minmax(0, 280px)); justify-content: center; }
+@media (max-width: 560px) { body.landing #two > .container { grid-template-columns: 1fr; } }
+/* ---- Light cards, dark borders, even spacing ---- */
+body.landing #banner, body.landing #one, body.landing #two, body.landing #three, body.landing #four {
+  border: 2px solid #333; margin-bottom: 36px;
+}
+body.landing #banner, body.landing #four { border-width: 2px; border-top-width: 6px; border-color: #111; background: rgba(236,237,239,.86); }
+body.landing #one, body.landing #three { background: rgba(236,237,239,.86); }
+body.landing #two { background: #fff; }
+body.landing #banner h2, body.landing #banner p, body.landing #four h2, body.landing #four p { color: #222; text-shadow: none; }
+/* ---- White see-through cards, even borders ---- */
+body.landing #banner, body.landing #one, body.landing #two, body.landing #three, body.landing #four { background: rgba(255,255,255,.68); border: 2px solid #333; }
+body.landing #banner, body.landing #one, body.landing #two, body.landing #three, body.landing #four { background: rgba(255,255,255,.62); -webkit-backdrop-filter: blur(3px) brightness(1.7); backdrop-filter: blur(3px) brightness(1.7); }
+/* ---- Three text sizes: title, headings, everything else ---- */
+body.landing #banner h2 { font-size: clamp(34px, 6vw, 50px) !important; }
+body.landing #one header h2, body.landing #two header h2, body.landing #three header h2, body.landing #four header h2 { font-size: clamp(26px, 3.5vw, 33px) !important; }
+body.landing #banner p, body.landing section p, body.landing section h3, body.landing section h4, body.landing section a, body.landing #footer li, body.landing #footer li a { font-size: 18px !important; line-height: 1.6; }
+body.landing #four a.button.big { line-height: 3.2em; }
+/* Counter: barely visible against the footer */
+body.landing #footer img[alt="counter"] { filter: grayscale(1); opacity: .14; mix-blend-mode: multiply; }

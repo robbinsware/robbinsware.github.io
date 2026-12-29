@@ -88,7 +88,7 @@
 						<h3>Duty Day Calculators </h3>
 						<a href="/project-dutyday1.html" target="_blank">		
 							<div class="image fit captioned">
-							<img src="images/projects_1.png" alt="" />
+							<img src="images/projects_1_clear.png" alt="" />
 						</a>
 						
 
@@ -115,7 +115,7 @@
 						<!-- <a href="https://signin.aws.amazon.com/signin?redirect_uri=https%3A%2F%2Fconsole.aws.amazon.com%2Fglue%2Fhome%3Fstate%3DhashArgs%2523%26isauthcode%3Dtrue&client_id=arn%3Aaws%3Aiam%3A%3A015428540659%3Auser%2Fglue&forceMobileApp=0&code_challenge=fgEHOZzsCsah3rHjszftjuW_HVWgXPUiORCXZx8VPHc&code_challenge_method=SHA-256">-->
 						
 						<div class="image fit captioned">
-						<img src="images/projects_3a.png" alt="" />
+						<img src="images/projects_3a_clear.png" alt="" />
 						</div>
 					</a>
 					</div> 
@@ -126,39 +126,6 @@
 			</div>
 			
 			<div class="row 150%">
-
-
-			<!-- PreFligth Briefer-->
-			  <div class="4u 12u$(xsmall)">
-					<h3> Preflight Brief </h3> 
-					<a href="/project-PFB.html" target="_blank">		
-					<div class="image fit captioned">
-						<img src="images/projects_5.png" alt="" />
-					</div>
-				</a>
-				</div> 
-			
-			<!-- Sydney Website -->
-				<div class="4u 12u$(xsmall)">
-					<h3> Sydney's Homepage </h3> 
-					<a href="/sweb.html" target="_blank">		
-					<div class="image fit captioned">
-						<img src="images/cat.jpeg" alt="" />
-					</div>
-				</a>
-				</div> 
-			
-		
-			 <!-- Luke Website -->
-				<div class="4u 12u$(xsmall)">
-					<h3> Luke's Homepage </h3> 
-					<a href="/lweb.html" target="_blank">		
-					<div class="image fit captioned">
-						<img src="images/rocket.jpeg" alt="" />
-					</div>
-				</a>
-				</div> 
-			
 
 
 			<!-- Frey Farm-->
@@ -214,45 +181,7 @@
 					</div>
 				</div>
 
-				<!-- DJ's Section-->
-				<div class="feature">
-					<div class="image rounded">
-						<a href="crewmember-dj.html">
-							<img src="images/team/dj.jpg" alt="DJ" />
-						</a>
-					</div>
-					<div class="content">
-						<header>
-							<h4>DJ Lott</h4>
-							<p>Software Developer</p>
-						</header>
-						<p>
-							<a href="crewmember-dj.html">Learn more about DJ</a>
-						</p>
-					</div>
 				</div>
-
-				<!-- Jose's Section-->
-				<div class="feature">
-					<div class="image rounded">
-						<a href="crewmember-jose.html">
-							<img src="images/team/jose.jpg" alt="Jose" />
-						</a>
-					</div>
-					<div class="content">
-						<header>
-							<h4>Jose Vazquez</h4>
-							<p>Software Developer</p>
-						</header>
-						<p>
-							<a href="crewmember-jose.html">Learn more about Jose</a>
-						</p>
-					</div>
-				</div>
-
-
-
-			</div>
 		</div>
 	</section>
 
@@ -286,23 +215,32 @@
 	<!-- Footer -->
 	<footer id="footer">
 		<div class="container">
-			<ul class="icons">
-				<li><a href="#" class="icon fa-facebook"></a></li>
-				<li><a href="#" class="icon fa-twitter"></a></li>
-				<li><a href="#" class="icon fa-instagram"></a></li>				</li>
-			</ul>
 			
-			<div align=center><a href='https://www.counter12.com'><img src='https://www.counter12.com/img-74CaD0zy4DAwDwxa-50.gif' border='0' alt='counter'></a><script type='text/javascript' src='https://www.counter12.com/ad.js?id=74CaD0zy4DAwDwxa'></script></div>
+			<div style="text-align:center;font-size:13px;opacity:.3"><span id="hits"></span><br>Visits are counted by approximate location.</div>
+<script>
+// Page-hit counter. Set URL to the Apps Script /exec link, SITE to the site name.
+(function () {
+  var URL_ = 'https://script.google.com/macros/s/AKfycbyVxdZqFOh6tLoKCqQqyhtP7cnXv8yM1IHKLEr5xte4lDXZb4U2zvaBDGWTped9XrDcAQ/exec', SITE = 'robbinsware', out = document.getElementById('hits');
+  // GeoJS sees the visitor's IP to work out the place; only the place is sent on.
+  var stop = new AbortController(); setTimeout(function () { stop.abort(); }, 3000);
+  fetch('https://get.geojs.io/v1/ip/geo.json', { signal: stop.signal })
+    .then(function (r) { return r.json(); })
+    .then(function (g) {
+      var a = Math.round(parseFloat(g.latitude)), o = Math.round(parseFloat(g.longitude));
+      return { place: [g.city, g.region, g.country].filter(Boolean).join(', '), ll: isNaN(a) || isNaN(o) ? '' : a + ',' + o };
+    })
+    .catch(function () { return { place: '', ll: '' }; })
+    .then(function (g) {
+      return fetch(URL_ + '?site=' + SITE + '&place=' + encodeURIComponent(g.place || 'Unknown') + '&ll=' + g.ll);
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (d) { if (out && d.count) out.textContent = d.count; })
+    .catch(function () {});
+})();
+</script>
 
 			<ul class="copyright">
 				<li>&copy; 2018 John Robbins</li>
-				<li>Design and Development:
-					<a href="http://heyheyjose.com/" target="_blank">Jose</a> and
-					<a href="https://github.com/Novajed" target="_blank">DJ</a>
-				</li>
-				<li>Images:
-					<a href="http://unsplash.com" target="_blank">Unsplash</a>
-				</li>
 			</ul>
 		</div>
 	</footer>
