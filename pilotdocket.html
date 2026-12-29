@@ -2597,20 +2597,33 @@ content.addEventListener("click", e => {
         if (/\bSEV(ERE)?\s+(TURB\w*|TS)\b/.test(full) || /\bEMBD\s+TS\b/.test(full)) diffs.enroute.push("Severe turbulence / TS");
         else if (/\b(MOD|MDT|MODERATE)\s+(TURB\w*|CHOP)\b/.test(full)) diffs.enroute.push("Moderate turbulence");
         {
-            const melRe = /\bMEL\s*:?\s*(\d{2}-\d{2}-\d{2}[A-Z]?)\s*:\s*([A-Z][^"\n]+?)(?:\s*-\s*INOP|\s*"|\n)/g;
-            const seenMel = new Set(); let mm2; d.mels = [];
+            d.mels = []; const seenMel = new Set();
+            const fmtDesc = t => { t = (t || "").replace(/\s+/g, " ").trim(); return t.length > 34 ? t.slice(0, 34).trim() + "..." : t; };
+            // service entries: "RELEASED FOR SERVICE PER MEL : 33-11-01 / CATEGORY : C EXPIRATION : 02Nov26 / "MEL 33-11-01: DESC - INOP.""
+            for (let i = 0; i < lines.length; i++) {
+                const rm = lines[i].match(/RELEASED FOR SERVICE PER MEL\s*:\s*(\d{2}-\d{2}-\d{2}[A-Z]?)/i);
+                if (!rm || seenMel.has(rm[1])) continue;
+                seenMel.add(rm[1]);
+                let cat = "", exp = "", desc = "", mdis = "";
+                for (let j = i; j < Math.min(i + 5, lines.length); j++) {
+                    const cm = lines[j].match(/CATEGORY\s*:\s*([A-Z0-9]+)(?:\s+EXPIRATION\s*:\s*(\S+))?/i); if (cm) { cat = cm[1]; if (cm[2]) exp = cm[2]; }
+                    const em = lines[j].match(/EXPIRATION\s*:\s*(\S+)/i); if (em && !exp) exp = em[1];
+                    const dm = lines[j].match(/MEL\s*\d{2}-\d{2}-\d{2}[A-Z]?\s*:\s*([^"]+?)(?:\s*-\s*INOP\.?|\s*")/i); if (dm && !desc) desc = dm[1];
+                }
+                for (let j = i; j >= Math.max(0, i - 30); j--) { const mm3 = lines[j].match(/^MDIS\s+\d+\s+(\S+)\s+(\d+)/i); if (mm3) { mdis = mm3[1] + " " + mm3[2]; break; } }
+                d.mels.push(rm[1]);
+                diffs.dep.push("MEL " + rm[1] + (cat ? "   Cat " + cat : "") + (exp ? "   exp " + exp : ""));
+                if (desc || mdis) diffs.dep.push((mdis ? "MDIS " + mdis + (desc ? "  ·  " : "") : "") + fmtDesc(desc));
+            }
+            // any other MEL number mentioned as "MEL 33-11-01: DESCRIPTION"
+            const melRe = /\bMEL\s*:?\s*(\d{2}-\d{2}-\d{2}[A-Z]?)\s*:\s*([A-Z][^"\n]+?)(?:\s*-\s*INOP|\s*"|\n)/g; let mm2;
             while ((mm2 = melRe.exec(full))) {
                 if (seenMel.has(mm2[1])) continue; seenMel.add(mm2[1]);
-                let desc = mm2[2].replace(/\s+/g, " ").trim();
-                if (desc.length > 30) desc = desc.slice(0, 30).trim() + "...";
-                d.mels.push(mm2[1]); diffs.dep.push("MEL " + mm2[1] + " " + desc);
+                d.mels.push(mm2[1]); diffs.dep.push("MEL " + mm2[1]); diffs.dep.push(fmtDesc(mm2[2]));
             }
-            // MEL numbers also appear as "PER MEL : 33-11-01" on service lines
-            const perRe = /\bMEL\s*:\s*(\d{2}-\d{2}-\d{2}[A-Z]?)/g;
-            while ((mm2 = perRe.exec(full))) { if (!seenMel.has(mm2[1])) { seenMel.add(mm2[1]); d.mels.push(mm2[1]); diffs.dep.push("MEL " + mm2[1]); } }
             if (d.mels.length) d.hasMel = true;
             else if (/\b(MEL|CDL)\b[^\n]{0,60}\b(INOP\w*|DEACT\w*|DEFERRED)\b/.test(full)) { diffs.dep.push("MEL / CDL item (number not found)"); d.hasMel = true; }
-            if (d.hasMel) diffs.dep.push("VERIFY MEL before takeoff");
+            if (d.hasMel) diffs.dep.push("VERIFY MEL number against the cockpit posting");
         }
         // jumpseaters listed on the release (usually none)
         const titleCase = s => (s || "").toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()).trim();
@@ -2895,7 +2908,7 @@ content.addEventListener("click", e => {
         // header: bus / parking / tail stacked on the left, crew table on the right
         const stackB = 58, crewB = crew.length ? 38 + 17 * (crew.length - 1) + 5 : 0, blockB = Math.max(stackB, crewB);
         let headH = 18 + blockB + 30 + (d.logpages ? 13 : 0) + (d.notReady ? 15 : 0) + (d.overLdg ? 19 : 0);
-        const bottomH = 68 + jseats.length * 11;
+        const bottomH = 72 + jseats.length * 13;
         const H = PH;
         const M = Math.max(14, Math.min(72, (PH - (headH + rowsSum + bottomH)) / 2));   // 1 inch top and bottom (less only if the content needs it)
         const pg = outDoc.insertPage(0, [W, H]);
@@ -2905,8 +2918,8 @@ content.addEventListener("click", e => {
         // small "contact" link: opens the contact builder with this person's employee number and name
         const contactLink = (p, x, y) => {
             const url = "https://robbinsware.github.io/crewcard.html?emp=" + encodeURIComponent(p.emp) + "&f=" + encodeURIComponent(p.first || "") + "&l=" + encodeURIComponent(p.last || "");
-            const lbl = "contact ›", w = helv.widthOfTextAtSize(lbl, 7);
-            pg.drawText(lbl, { x, y, size: 7, font: helv, color: blue });
+            const lbl = "contact ›", w = helv.widthOfTextAtSize(lbl, 8);
+            pg.drawText(lbl, { x, y, size: 8, font: helv, color: blue });
             pg.drawRectangle({ x, y: y - 1.5, width: w, height: 0.6, color: blue });
             addLink(x - 2, y - 3, w + 4, 11, url);
         };
@@ -2985,18 +2998,18 @@ content.addEventListener("click", e => {
             pg.drawCircle({ x: ix, y: iy, size: ir, borderColor: blue, borderWidth: 1.1, color: rgb(0.90, 0.94, 1) });
             pg.drawEllipse({ x: ix, y: iy, xScale: 3, yScale: ir, borderColor: blue, borderWidth: 0.6 });
             pg.drawLine({ start: { x: ix - ir, y: iy }, end: { x: ix + ir, y: iy }, thickness: 0.6, color: blue });
-            T("SkyVector", W - mX - 15 - ir - 2 - helv.widthOfTextAtSize("SkyVector", 7), cy, 7, helv, blue);
-            addLink(W - mX - 15 - ir - 2 - helv.widthOfTextAtSize("SkyVector", 7), cy - 3, helv.widthOfTextAtSize("SkyVector", 7) + 20, 14, svUrl);
+            T("SkyVector", W - mX - 15 - ir - 2 - helv.widthOfTextAtSize("SkyVector", 8), cy, 8, helv, blue);
+            addLink(W - mX - 15 - ir - 2 - helv.widthOfTextAtSize("SkyVector", 8), cy - 3, helv.widthOfTextAtSize("SkyVector", 8) + 20, 14, svUrl);
         }
         C(d.cs, W / 2, cy - 2, 20, bold, navy);
         if (d.hasMel) { const cw = bold.widthOfTextAtSize(d.cs, 20); pg.drawRectangle({ x: W / 2 - cw / 2, y: cy - 6, width: cw, height: 1.4, color: red }); }
-        C((d.dep || "") + " › " + (d.dest || "") + (d.altn ? "  (alt " + d.altn + ")" : "") + (d.ete ? "    ETE " + d.ete : ""), W / 2, top - 24, 10, helv, gray);
+        C((d.dep || "") + " › " + (d.dest || "") + (d.altn ? "  (alt " + d.altn + ")" : "") + (d.ete ? "    ETE " + d.ete : ""), W / 2, top - 24, 10, helv, ink);
 
         // left: Bus, Parking, Tail under the date — same labels, same boxes, lined up
-        const fx = mX + 34, fw = 60, boxLine = rgb(0.55, 0.58, 0.66);
-        T("Bus", mX, top - 21, 8, helv, gray);     mkField("pd_bus", fx, top - 24, fw, 14);
-        T("Parking", mX, top - 38, 8, helv, gray); mkField("pd_parking", fx, top - 41, fw, 14);
-        T("Tail", mX, top - 55, 8, helv, gray);
+        const fx = mX + 46, fw = 60, boxLine = rgb(0.55, 0.58, 0.66);
+        T("Bus", mX, top - 21, 10, helv, ink);     mkField("pd_bus", fx, top - 24, fw, 14);
+        T("Parking", mX, top - 38, 10, helv, ink); mkField("pd_parking", fx, top - 41, fw, 14);
+        T("Tail", mX, top - 55, 10, helv, ink);
         pg.drawRectangle({ x: fx, y: top - 58, width: fw, height: 14, borderColor: boxLine, borderWidth: 0.8, color: rgb(0.95, 0.96, 0.98) });
         C(d.acft || "", fx + fw / 2, top - 55, 10, bold, ink);
 
@@ -3004,21 +3017,21 @@ content.addEventListener("click", e => {
         const crX = mX + 126;
         crew.forEach((c, i) => {
             const yy = top - 38 - i * 17;
-            T(c.role, crX, yy, 9, bold, navy);
-            T(c.name, crX + 36, yy, 9.5, helv, ink);
-            contactLink(c, crX + 36 + helv.widthOfTextAtSize(c.name, 9.5) + 8, yy);
-            R(c.emp, W - mX, yy, 9, helv, ink);
+            T(c.role, crX, yy, 10, bold, ink);
+            T(c.name, crX + 36, yy, 10, helv, ink);
+            contactLink(c, crX + 36 + helv.widthOfTextAtSize(c.name, 10) + 8, yy);
+            R(c.emp, W - mX, yy, 10, helv, ink);
         });
 
         cy = top - blockB - 12;
-        if (d.logpages) { T("Logbook", mX, cy, 8, bold, navy); T(d.logpages, mX + 46, cy, 8.5, helv, ink); cy -= 13; }
-        if (d.notReady) { T("AIRCRAFT NOT FLIGHT READY (see eMR)", mX, cy, 9.5, bold, red); cy -= 15; }
+        if (d.logpages) { T("Logbook", mX, cy, 10, bold, ink); T(d.logpages, mX + 52, cy, 10, helv, ink); cy -= 14; }
+        if (d.notReady) { T("AIRCRAFT NOT FLIGHT READY (see eMR)", mX, cy, 10, bold, red); cy -= 15; }
         if (d.overLdg) {
             cy -= 4;
             // flag: planned takeoff weight is above the maximum landing weight
             pg.drawRectangle({ x: mX, y: cy - 1, width: 0.9, height: 11, color: red });
             pg.drawSvgPath("M 0 0 L 8 -3 L 0 -6 Z", { x: mX + 0.9, y: cy + 10, color: red });
-            T("TOGW " + fuel(d.togw) + " OVER MAX LANDING WT " + fuel(d.maxlgw), mX + 13, cy, 9.5, bold, red); cy -= 15;
+            T("TOGW " + fuel(d.togw) + " OVER MAX LANDING WT " + fuel(d.maxlgw), mX + 13, cy, 10, bold, red); cy -= 15;
         }
         cy -= 2;
         pg.drawLine({ start: { x: mX, y: cy }, end: { x: W - mX, y: cy }, thickness: 0.8, color: rgb(0.8, 0.82, 0.88) }); cy -= 16;
@@ -3054,13 +3067,28 @@ content.addEventListener("click", e => {
             cy -= rowH(nd);
         }
 
+        // "‹ Launch sheet" link at the top of every release page, jumping back to page 1
+        try {
+            const first = outDoc.getPage(0).ref, lbl = "‹ Launch sheet (page 1)";
+            for (let i = 1; i < outDoc.getPageCount(); i++) {
+                const op = outDoc.getPage(i), ph = op.getHeight(), lw = helv.widthOfTextAtSize(lbl, 9);
+                op.drawRectangle({ x: 12, y: ph - 20, width: lw + 12, height: 14, color: rgb(1, 1, 1), opacity: 0.85 });
+                op.drawText(lbl, { x: 18, y: ph - 16, size: 9, font: helv, color: blue });
+                op.drawRectangle({ x: 18, y: ph - 17.5, width: lw, height: 0.6, color: blue });
+                const ctx2 = outDoc.context;
+                const an = ctx2.register(ctx2.obj({ Type: PDFName.of("Annot"), Subtype: PDFName.of("Link"), Rect: [12, ph - 20, 12 + lw + 12, ph - 6], Border: [0, 0, 0], Dest: [first, PDFName.of("XYZ"), null, outDoc.getPage(0).getHeight(), null] }));
+                let aa = op.node.Annots(); if (!aa) { aa = ctx2.obj([]); op.node.set(PDFName.of("Annots"), aa); }
+                aa.push(an);
+            }
+        } catch (e) {}
+
         // ---- bottom: gate / entry, jumpseaters, footer ----
         let by = cy - 22;
-        T("Gate", mX, by, 9, bold, navy); mkField("pd_gate", mX + 34, by - 5, 84, 17);
-        T("Entry spot", mX + 134, by, 9, bold, navy); mkField("pd_entry", mX + 196, by - 5, 84, 17);
+        T("Gate", mX, by, 10, bold, ink); mkField("pd_gate", mX + 34, by - 5, 84, 17);
+        T("Entry spot", mX + 134, by, 10, bold, ink); mkField("pd_entry", mX + 196, by - 5, 84, 17);
         by -= 22;
-        for (const js of jseats) { T(js.kind || "Jumpseat", mX, by, 8, bold, navy); const jt = js.name + "   " + js.emp; T(jt, mX + 52, by, 9, helv, ink); contactLink(js, mX + 52 + helv.widthOfTextAtSize(jt, 9) + 8, by); by -= 11; }
-        C("fuel on board  ·  T/C, T/D, fuel & sun estimated  ·  verify flagged items", W / 2, by - 6, 6.8, helv, gray);
+        for (const js of jseats) { T(js.kind || "Jumpseat", mX, by, 10, bold, ink); const jt = js.name + "   " + js.emp; T(jt, mX + 56, by, 10, helv, ink); contactLink(js, mX + 56 + helv.widthOfTextAtSize(jt, 10) + 8, by); by -= 13; }
+        C("fuel on board  ·  T/C, T/D, fuel & sun estimated  ·  verify flagged items", W / 2, by - 6, 8, helv, gray);
         if (form) { try { form.updateFieldAppearances(helv); } catch (e) {} }
     }
 
@@ -3194,7 +3222,7 @@ content.addEventListener("click", e => {
                 ARR:"arrival", ASDA:"accelerate-stop distance available", ASPH:"asphalt", ATC:"air traffic control", ATIS:"automatic terminal information service", AUTH:"authorized", AWOS:"automated weather observing system",
                 BCN:"beacon", BLW:"below", BTN:"between", CAT:"category", CLSD:"closed", CLR:"clearance", CNL:"cancelled", COM:"communications", CONC:"concrete", CONST:"construction", CTAF:"common traffic advisory frequency", CTL:"control",
                 DA:"decision altitude", DEP:"departure", DH:"decision height", DIST:"distance", DLA:"delay", DME:"distance measuring equipment", DLY:"daily", DP:"departure procedure", DRCT:"direct", E:"east", EFF:"effective", ELEV:"elevation",
-                EST:"estimated end time", EXC:"except", FDC:"flight data center", FM:"from", FREQ:"frequency", FT:"feet", GP:"glide path", GPS:"global positioning system", GS:"glideslope", HAT:"height above touchdown", HLDG:"holding", HLI:"helicopter",
+                EST:"estimated end time", EXC:"except", FDC:"flight data center", FM:"from", FREQ:"frequency", FT:"feet", GP:"glide path", GPS:"global positioning system", GS:"glideslope", HAT:"height above touchdown", HLDG:"holding",
                 HR:"hour", HRS:"hours", IAP:"instrument approach procedure", IFR:"instrument flight rules", ILS:"instrument landing system", IM:"inner marker", INOP:"inoperative", INST:"instrument", INT:"intersection", INTL:"international", LDG:"landing",
                 LGT:"light(s)", LGTD:"lighted", LIRL:"low intensity runway lights", LOC:"localizer", LPV:"localizer performance with vertical guidance", MAINT:"maintenance", MALSR:"medium intensity approach lights with RAIL",
                 MIL:"military", MIN:"minimum", MM:"middle marker", MNM:"minimum", MON:"Monday", MSL:"mean sea level", N:"north", NA:"not authorized", NAV:"navigation aid", NE:"northeast", NM:"nautical miles", NOTAM:"notice to air missions",
@@ -3210,7 +3238,18 @@ content.addEventListener("click", e => {
                 MEL:"minimum equipment list", NDB:"non-directional beacon", DECOM:"decommissioned", FUEL:"fuel", SNOWTAM:"snow report", SNOW:"snow", ICE:"ice", WET:"wet", SLR:"slush", BA:"braking action", MU:"friction (mu) value",
                 HLDG2:"", EXTD:"extended", COORD:"coordinates", APPROX:"approximately", BYD:"beyond", CTN:"caution", DALGT:"daylight", DCMS:"decommissioned", SPCL:"special", SPECIAL:"special", PROC:"procedure", PROCS:"procedures"
             };
-            delete NOTAM_ABBR.CLSD2; delete NOTAM_ABBR.HLDG2;
+            Object.assign(NOTAM_ABBR, { AMM:"aircraft maintenance manual", ANM:"FAA Northwest Mountain region (obstacle study)", ASN:"aeronautical study number", OE:"obstruction evaluation", DER:"departure end of runway",
+                AWP:"FAA Western-Pacific region (obstacle study)", ASO:"FAA Southern region (obstacle study)", REF:"reference", ASR:"airport surveillance radar", MDA:"minimum descent altitude", EXP:"expires", UAS:"unmanned aircraft system",
+                LNAV:"lateral navigation (GPS approach)", VNAV:"vertical navigation", ODP:"obstacle departure procedure", NLG:"nose landing gear", SSW:"south-southwest", ESE:"east-southeast", WSW:"west-southwest", NNE:"north-northeast", NNW:"north-northwest", ENE:"east-northeast", WNW:"west-northwest", SSE:"south-southeast",
+                HAA:"height above airport", SRM:"structural repair manual", TCAS:"traffic collision avoidance system", TACAN:"tactical air navigation", IAW:"in accordance with", ASSY:"assembly", QTY:"quantity", EQUIP:"equipment", SHRA:"rain showers",
+                SHGN:"hail/small hail showers", NR:"number", CATS:"categories", MDT:"moderate", ILS:"instrument landing system", CPN:"customer part number", MPN:"manufacturer part number", SPEC:"specification", NTAP:"notices to airmen publication",
+                AD:"aerodrome / airworthiness directive", DECOM:"decommissioned", AGL:"above ground level", RAIL:"runway alignment indicator lights", GNSS:"global navigation satellite system", HIRL:"high intensity runway lights", MIRL:"medium intensity runway lights",
+                ODALS:"omnidirectional approach lighting system", SSALR:"simplified short approach lighting with RAIL", MALS:"medium intensity approach lighting system", TDZL:"touchdown zone lights", RCLM:"runway centerline marking", NOTE:"", SPD:"speed", WSP:"wingspan", WDI:"wind direction indicator",
+                LAHSO:"land and hold short operations", HIWAS:"hazardous in-flight weather advisory service", FSS:"flight service station", AAF:"army airfield", AFB:"air force base", FAF:"final approach fix", IAF:"initial approach fix", MAP:"missed approach point", MSA:"minimum safe altitude",
+                MVA:"minimum vectoring altitude", MEA:"minimum enroute altitude", MOCA:"minimum obstruction clearance altitude", MRA:"minimum reception altitude", OROCA:"off-route obstruction clearance altitude", CTLD:"controlled", UNMON:"unmonitored", UNAVBL:"unavailable", UNRELIABLE:"unreliable" });
+            // obvious to a pilot: never spelled out
+            const NOTAM_SKIP = new Set("RWY TWY EST MDT ILS NOTAM APT DME VOR GPS IFR VFR ATC FT NM MSL AGL ACFT APCH DEP ARR LDG ALT ALTN HR HRS MIN MNM TEMP CLSD CAT WX FREQ LGT LGTD TWR RNAV INTL SFC UFN PERM TKOF STD AMDT LOC IAP LPV RVR DA HAT PAPI ALS NAV OBST CONST SID STAR UNSERVICEABLE AUTH EXC MIL OPS PSN MAINT CLR NA LO HI TFR RMK AVBL OPR OPN RSTD TRNG CTAF ATIS COM DH DIST DLY EFF ELEV FM INOP INST INT PROC PROCS SPCL RTE PAX ADV ARPT TEMPORARY MEL".split(" "));
+            for (const k of Object.keys(NOTAM_ABBR)) if (NOTAM_SKIP.has(k) || !NOTAM_ABBR[k]) delete NOTAM_ABBR[k];
 
             function notamWindow(s) {
                 let m = s.match(/(\d{10})\s*-\s*(\d{10})/);
@@ -3360,7 +3399,7 @@ content.addEventListener("click", e => {
                             }
                         }
                         // header-line codes
-                        if (hdr) for (const w of ["UFN", "PERM", "WIE", "EST"]) if (new RegExp("\\b" + w + "\\b").test(txt) && !seen.has(w)) { seen.add(w); found.push(w + " = " + NOTAM_ABBR[w]); }
+                        if (hdr) for (const w of ["WIE"]) if (new RegExp("\\b" + w + "\\b").test(txt) && !seen.has(w) && NOTAM_ABBR[w]) { seen.add(w); found.push(w + " = " + NOTAM_ABBR[w]); }
                         if (!found.length) continue;
                         const nextKey = ks[ri + 1], base = its[0].base;
                         const nextBase = nextKey != null ? rowsMap[nextKey][0].base : base + 12;
