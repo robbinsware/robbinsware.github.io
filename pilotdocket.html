@@ -1495,7 +1495,7 @@ html.mode-desk .grip {
 
     </aside>
 
-    <div class="site-ver" aria-hidden="true">v23</div>
+    <div class="site-ver" aria-hidden="true">v24</div>
 
     <aside class="sidebar" id="sidebar">
 
@@ -3467,6 +3467,28 @@ if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("sw.js").catch(function () {});
     });
 }
+</script>
+<div style="position:fixed;right:40px;bottom:3px;z-index:1;font:11px sans-serif;color:#fff;opacity:.45;text-shadow:0 0 3px #000;pointer-events:none">Visits counted by approximate location &middot; <span id="hits"></span></div>
+<script>
+// Page-hit counter. Set URL to the Apps Script /exec link, SITE to the site name.
+(function () {
+  var URL_ = 'https://script.google.com/macros/s/AKfycbyVxdZqFOh6tLoKCqQqyhtP7cnXv8yM1IHKLEr5xte4lDXZb4U2zvaBDGWTped9XrDcAQ/exec', SITE = 'pilotdocket', out = document.getElementById('hits');
+  // GeoJS sees the visitor's IP to work out the place; only the place is sent on.
+  var stop = new AbortController(); setTimeout(function () { stop.abort(); }, 3000);
+  fetch('https://get.geojs.io/v1/ip/geo.json', { signal: stop.signal })
+    .then(function (r) { return r.json(); })
+    .then(function (g) {
+      var a = Math.round(parseFloat(g.latitude)), o = Math.round(parseFloat(g.longitude));
+      return { place: [g.city, g.region, g.country].filter(Boolean).join(', '), ll: isNaN(a) || isNaN(o) ? '' : a + ',' + o };
+    })
+    .catch(function () { return { place: '', ll: '' }; })
+    .then(function (g) {
+      return fetch(URL_ + '?site=' + SITE + '&place=' + encodeURIComponent(g.place || 'Unknown') + '&ll=' + g.ll);
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (d) { if (out && d.count) out.textContent = d.count; })
+    .catch(function () {});
+})();
 </script>
 </body>
 </html>
