@@ -1,11 +1,12 @@
 /* PilotDocket offline service worker.
    Bump CACHE whenever pilotdocket.html, cloudsurf.html, desk-wood.svg or the
    vendored libraries change, so clients pick up the new copies. */
-const CACHE = "pilotdocket-v33";
+const CACHE = "pilotdocket-v34";
 
 const ASSETS = [
     "pilotdocket.html",
     "cloudsurf.html",
+    "tripview.html",
     "desk-wood.svg",
     "vendor/pdf.min.js",
     "vendor/pdf.worker.min.js",
@@ -39,7 +40,7 @@ self.addEventListener("fetch", function (e) {
     /* Our pages (and the game): network-first so edits go live online, cache as
        offline fallback. Other same-origin projects are left untouched. */
     if (sameOrigin && (req.mode === "navigate" || /\.html$/.test(path))) {
-        const ours = path.endsWith("/pilotdocket") || path.endsWith("/pilotdocket.html") || path.endsWith("/cloudsurf.html");
+        const ours = path.endsWith("/pilotdocket") || path.endsWith("/pilotdocket.html") || path.endsWith("/cloudsurf.html") || path.endsWith("/tripview.html");
         if (ours) {
             e.respondWith(
                 fetch(req).then(function (res) {

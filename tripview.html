@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trip Revisions - Pilot Docket</title>
+<style>
+/* plan: summary, controls, stacked lanes on one shared time axis, watch list, changes */
+:root{--bg:#f4f5f3;--card:#fff;--ink:#1d2422;--mute:#66716d;--line:#d8dedb;--fly:#0f766e;--dh:#8b9793;--lay:#e3ebe8;--warn:#c2540a;--chg:#a21caf;--crit:rgba(120,80,160,.13);--font:"IBM Plex Sans",system-ui,sans-serif;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#131716;--card:#1c2220;--ink:#e7ecea;--mute:#9aa6a1;--line:#323b38;--fly:#2dd4bf;--dh:#7b8783;--lay:#273230;--warn:#fb923c;--chg:#e879f9;--crit:rgba(190,150,240,.16);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#131716;--card:#1c2220;--ink:#e7ecea;--mute:#9aa6a1;--line:#323b38;--fly:#2dd4bf;--dh:#7b8783;--lay:#273230;--warn:#fb923c;--chg:#e879f9;--crit:rgba(190,150,240,.16);color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font);padding:16px}
+main{max-width:1200px;margin:auto;display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:22px}h2{margin:0 0 8px;font-size:16px}p{margin:0}.mute{color:var(--mute);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap">
+</head>
+<body>
+<main>
+<style>
+#drop{border:2px dashed var(--fly);display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+#drop.over{background:var(--lay)}label.btn{background:var(--fly);color:var(--card);padding:9px 14px;border-radius:6px;font-weight:600;cursor:pointer}
+#file{position:absolute;opacity:0;width:1px;height:1px}#file:focus-visible+label{outline:3px solid var(--warn)}
+.ctl{display:flex;gap:18px;flex-wrap:wrap;font-size:13px}.ctl label{display:flex;gap:6px;align-items:center}
+</style>
+<header><a href="pilotdocket.html" style="color:var(--fly)">&larr; Pilot Docket</a><h1>Trip revision timeline</h1><p class="mute">Your file is read on this device and is not uploaded anywhere.</p></header>
+<section class="card" id="drop"><input type="file" id="file" accept=".pdf,.txt" multiple><label class="btn" for="file">Choose trip file</label><span class="mute">Sydcar pay audit or VIPS trip recap, PDF or text. You can also drop it here.</span></section>
+<p id="msg" role="status" style="color:var(--warn)"></p>
+<section class="card"><h2 id="title"></h2><p id="summary"></p></section>
+<div class="ctl">
+<label>Zoom <input type="range" id="zoom" min="6" max="30" value="12"></label>
+<label>Flag when within <select id="near"><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="120">2 hours</option></select></label>
+</div>
+<style>
+#scroll{overflow-x:auto;padding:0}.lane-h{position:sticky;left:0;display:inline-block;padding:8px 12px 2px;font-weight:600;font-size:13px}
+svg{display:block;font:11px var(--font);fill:var(--ink)}svg [data-d]{cursor:pointer}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute)}.key i{display:inline-block;width:12px;height:12px;margin-right:4px;vertical-align:-2px;border-radius:2px}
+#detail{position:sticky;bottom:8px;border-color:var(--fly);white-space:pre-line}
+</style>
+<div class="key"><span><i style="background:var(--fly)"></i>Flight</span><span><i style="background:var(--dh)"></i>Deadhead</span><span><i style="background:var(--lay)"></i>Layover</span><span><i style="border:2px solid var(--chg)"></i>Changed</span><span><i style="border:2px solid var(--warn)"></i>Close or over</span><span><i style="background:var(--crit)"></i>Critical period 0200-0459 base time</span></div>
+<section class="card" id="scroll"></section>
+<p class="card" id="detail" hidden aria-live="polite"></p>
+<style>ul{margin:0;padding-left:18px}li{margin:4px 0}li.hot{color:var(--warn)}</style>
+<section class="card"><h2 id="wt">Watch list</h2><ul id="watch"></ul></section>
+<section class="card"><h2>What changed</h2><ul id="changes"></ul></section>
+<p class="mute">Scheduled times only. Domestic rules from the 2026 contract (12.C, 4.BB, 4.GG). Check a flag against the contract before you file.</p>
+</main>
+<script src="vendor/pdf.min.js"></script>
+<script src="vendor/pdf.worker.min.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const ZONES={"America/New_York":"ABE ALB ATL BDL BGR BNA_ BOS BTV BUF BWI CAE CHS CLE CLT CMH CVG DAY DCA DTW EWR FLL GRR GSO GSP IAD IND JAX JFK LGA LEX MCO MDT MHT MIA ORF PBI PHL PIT PVD PWM RDU RIC ROA ROC RSW SAV SDF SWF SYR TLH TPA TYS","America/Chicago":"AFW AMA AUS BHM BIS BNA BRO BTR CID COU CRP DAL DFW DSM ELP_ FAR FSD GRB HOU HSV IAH ICT JAN LBB LIT LRD MAF MCI MEM MFE MKE MLI MOB MSN MSP MSY OKC OMA ORD MDW PIA RFD SAT SGF SHV STL TUL","America/Denver":"ABQ BIL BOI BZN COS CPR DEN ELP GJT GTF MSO RAP SLC","America/Phoenix":"PHX TUS","America/Los_Angeles":"BFI BUR FAT GEG LAS LAX LGB MFR OAK ONT PDX PSP RNO SAN SEA SFO SJC SMF","America/Anchorage":"ANC FAI","Pacific/Honolulu":"HNL OGG KOA"};
+const TZ={};for(const[z,s]of Object.entries(ZONES))for(const c of s.split(" "))if(c.length===3)TZ[c]=z;
+const HUBS="AFW CDG EWR GSO IND LGG MEM OAK".split(" ");
+const MON="JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(" ");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const hm=m=>(m<0?"-":"")+Math.floor(Math.abs(m)/60)+":"+String(Math.round(Math.abs(m)%60)).padStart(2,"0");
+const num=s=>s==null?null:Math.floor(+s/100)*60+ +s%100;
+const fmts={};
+function parts(t,z){const f=fmts[z]||(fmts[z]=new Intl.DateTimeFormat("en-US",{timeZone:z,hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}));return Object.fromEntries(f.formatToParts(new Date(t*60000)).map(p=>[p.type,+p.value]))}
+function utc(date,time,z){const[y,m,d]=date.split("-").map(Number),want=Date.UTC(y,m-1,d,+time.slice(0,2),+time.slice(2))/60000;let t=want;for(let i=0;i<2;i++){const p=parts(t,z);t+=want-Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)/60000}return t}
+const lbt=(t,z)=>{const p=parts(t,z);return p.hour*60+p.minute};
+const clock=(t,z)=>{const p=parts(t,z);return p.day+" "+MON[p.month-1]+" "+String(p.hour).padStart(2,"0")+String(p.minute).padStart(2,"0")};
+const iso=s=>{const m=s.match(/(\d\d)([A-Z]{3})(\d\d)/);return"20"+m[3]+"-"+String(MON.indexOf(m[2])+1).padStart(2,"0")+"-"+m[1]};
+
+/* ---------- reading files ---------- */
+async function textOf(file){
+  if(!/\.pdf$/i.test(file.name))return (await file.text()).split(/\r?\n/);
+  const doc=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,out=[];
+  for(let n=1;n<=doc.numPages;n++){
+    const items=(await(await doc.getPage(n)).getTextContent()).items.filter(i=>i.str.trim());
+    items.sort((a,b)=>b.transform[5]-a.transform[5]||a.transform[4]-b.transform[4]);
+    let rows=[];for(const i of items){const r=rows[rows.length-1];if(r&&Math.abs(r.y-i.transform[5])<3)r.i.push(i);else rows.push({y:i.transform[5],i:[i]})}
+    for(const r of rows)out.push(r.i.sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str).join(" "));
+  }
+  return out;
+}
+function parse(lines){
+  const L=lines.map(l=>l.replace(/\s+/g," ").trim()),printed=L.some(l=>/Sched Dep \d{4} Arr \d{4}/.test(l)),revs=[];
+  let r=null,trip="",base="MEM";
+  const start=(n,label)=>{r={n,label,legs:[]};revs.push(r)};
+  for(let i=0;i<L.length;i++){
+    const l=L[i];let m;
+    if(printed){
+      if(/^What changed/i.test(l))break;
+      if((m=l.match(/^Rev (\d+)\b.*?seen (.+?)(?: \(|$| ·)/))){start(+m[1],"seen "+m[2]);continue}
+      if((m=l.match(/Trip (\w+) .*?Base ([A-Z]{3}).*?Show (\d{4}-\d\d-\d\d) (\d{4})L? .*?End (\d{4}-\d\d-\d\d) (\d{4})/))&&r){trip=m[1];base=m[2];r.show=[m[3],m[4]];r.end=[m[5],m[6]];continue}
+      if(r&&(m=l.match(/^(\S+) (\d{4}-\d\d-\d\d) ([A-Z]{3}) ?- ?([A-Z]{3})\b.*?Sched Dep (\d{4}) Arr (\d{4}) Blk (\d+)(.*)$/))){
+        const rest=m[8],g=k=>num((rest.match(new RegExp(k+" (\\d+)"))||[])[1]);
+        r.legs.push({flt:m[1],date:m[2],from:m[3],to:m[4],dep:m[5],arr:m[6],dh:/H X/.test(rest)||/^[A-Z]{2}\d/.test(m[1]),lay:g("Layover"),duty:g("Duty")})}
+    }else{
+      if((m=l.match(/^Trip (\w+) ([A-Z]{3}) \w+ \d\d[A-Z]{3}\d\d(?: Rv (\d+))?/))){trip=m[1];base=m[2];start(+(m[3]||0),"VIPS recap");continue}
+      if(!r)continue;
+      if((m=l.match(/show date & time: (\d\d[A-Z]{3}\d\d) (\d{4})L? End date & time: (\d\d[A-Z]{3}\d\d) (\d{4})/))){r.show=[iso(m[1]),m[2]];r.end=[iso(m[3]),m[4]];continue}
+      if((m=l.match(/^(?:R )?([A-Z0-9]{2,7})(?: X)? (\d\d[A-Z]{3}\d\d) ([A-Z]{3})-([A-Z]{3})(?: \d\d)? (\d{4}) (\d{4})((?: \d{3,5})*)/))){
+        r.legs.push({flt:m[1],date:iso(m[2]),from:m[3],to:m[4],dep:m[5],arr:m[6],dh:/ X /.test(l)||/^[A-Z]{2}\d/.test(m[1]),nums:m[7].trim().split(" ").filter(Boolean)})}
+    }
+  }
+  const good=revs.filter(x=>x.legs.length);
+  for(const x of good)x.legs.forEach((g,i)=>{const n=g.nums;if(!n)return;if(n.length===4){g.lay=num(n[2]);g.duty=num(n[3])}else if(n.length===2&&i===x.legs.length-1)g.duty=num(n[1])});
+  return{trip,base,revs:good};
+}
+
+/* ---------- timing and rules ---------- */
+function build(data){
+  const unknown=new Set(),z=c=>TZ[c]||(unknown.add(c),TZ[data.base]||"America/Chicago");
+  const bz=z(data.base);
+  for(const r of data.revs){
+    for(const g of r.legs){g.a=utc(g.date,g.dep,z(g.from));g.b=utc(g.date,g.arr,z(g.to));while(g.b<=g.a)g.b+=1440}
+    r.legs.sort((x,y)=>x.a-y.a);
+    r.duties=[];
+    r.legs.forEach((g,i)=>{const p=r.legs[i-1];if(!p||p.lay!=null||g.a-p.b>=480)r.duties.push({legs:[]});r.duties[r.duties.length-1].legs.push(g)});
+    r.duties.forEach((d,i)=>{const first=d.legs[0],last=d.legs[d.legs.length-1],prev=r.duties[i-1];
+      d.a=i===0&&r.show?utc(r.show[0],r.show[1],bz):prev&&prev.legs.at(-1).lay!=null?prev.b+prev.legs.at(-1).lay:first.a-60;
+      d.b=last.duty!=null?d.a+last.duty:last.b+30;
+      d.block=d.legs.filter(g=>!g.dh).reduce((s,g)=>s+g.b-g.a,0);
+      d.crit=d.legs.some(g=>!g.dh&&critical(g.a,g.b,bz));
+      d.allDH=d.legs.every(g=>g.dh)});
+    r.a=r.duties[0].a;r.b=r.end?utc(r.end[0],r.end[1],bz):r.duties.at(-1).b;
+  }
+  data.bz=bz;data.unknown=[...unknown];return data;
+}
+function critical(a,b,z){const s=lbt(a,z),e=s+(b-a);return(s<300&&e>120)||e>1560}
+function minsToCritical(a,b,z){const s=lbt(a,z),e=s+(b-a);return Math.min(s>=300?1560-e:Infinity,s<120?120-e:Infinity)}
+function dutyLimit(s){
+  if(s>=60&&s<300)return 540;if(s>=300&&s<=330)return 660+(s-300)*4;if(s>330&&s<915)return 780;
+  if(s>=915&&s<1005)return 780-(s-915);if(s>=1005&&s<1350)return 690;
+  const t=s>=1350?s-1350:s+90;return 690-t;
+}
+function findings(r,data,first,near){
+  const out=[],bz=data.bz,add=(a,b,over,text,cite)=>out.push({a,b,over,text:text+" ("+cite+")"});
+  r.duties.forEach((d,i)=>{
+    const day=clock(d.a,bz).split(" ").slice(0,2).join(" "),show=lbt(d.a,bz),lim=dutyLimit(show),op=lim+(show>=300&&show<=330?30:show>330&&show<=360?60:90),len=d.b-d.a;
+    if(lim-len<=near)add(d.a,d.b,len>lim,`Duty on ${day} is ${hm(len)} against ${hm(lim)} scheduled and ${hm(op)} operational. ${len>op?"Past the operational limit; a FAR extension pays 3 CH":hm(op-len)+" left before the operational limit"}`,"12.C.4, 12.C.5, 4.X");
+    if(480-d.block<=near)add(d.a,d.b,d.block>480,`Block on ${day} is ${hm(d.block)}. Each minute over 8:00 adds to block override`,"4.FF");
+    d.legs.forEach((g,j)=>{
+      const name=`${g.flt} ${g.from}-${g.to} on ${day}`,n=d.legs[j+1],blk=g.b-g.a;
+      if(!g.dh){
+        const m=minsToCritical(g.a,g.b,bz);
+        if(!critical(g.a,g.b,bz)&&m>=0&&m<=near)add(g.a,g.b,false,`${name} is ${hm(m)} short of the critical period`,"Definition 105");
+        if(270-blk<=near)add(g.a,g.b,blk>270,`${name} blocks ${hm(blk)}. Over 4:30, later flights can pay`,d.crit?"4.GG.5":"4.HH");
+      }
+      if(n&&!g.dh&&d.crit&&d.legs.slice(0,j+1).some(x=>!x.dh&&critical(x.a,x.b,bz))&&!HUBS.includes(g.to)){
+        const t=n.a-g.b;if(t>120&&t<240)add(g.b,n.a,true,`Ground stop at ${g.to} on ${day} is ${hm(t)}. Pays 1.5 CH if flown that way`,"4.GG.2");
+        else if(t<=120&&121-t<=near)add(g.b,n.a,false,`Ground stop at ${g.to} on ${day} is ${hm(t)}. ${hm(121-t)} more pays 1.5 CH`,"4.GG.2")}
+    });
+    const next=r.duties[i+1];if(!next)return;
+    const rest=next.a-d.b,min=next.allDH?510:615,at=d.legs.at(-1).to;
+    if(rest-min<=near)add(d.b,next.a,rest<min,`Layover at ${at} after ${day} is ${hm(rest)}, ${rest<min?hm(min-rest)+" under":hm(rest-min)+" above"} the ${hm(min)} scheduled minimum`,"12.C.3.a, 12.C.6.a");
+    if(d.crit&&rest-660<=near)add(d.b,next.a,rest<660,`Layover at ${at} after ${day} is ${hm(rest)} and follows critical flying. ${rest<660?"Under 11:00, so the next layover must be 12:00 unless only deadheads remain":hm(rest-660)+" lost takes it to the 11:00 trigger"}`,"12.C.6.d");
+  });
+  const ext=r.b-first.b;
+  if(ext>0)add(first.b,r.b,true,`Trip ends ${hm(ext)} later than Rev ${first.n}. ${ext>120?"More than 2 hours into free time: first 12 CH of overage at 150%":"Overage at the trip pay rate"}. Trip rig on the added time is about ${hm(ext/3.75)}`,"4.BB.5 to 4.BB.7");
+  return out;
+}
+const key=g=>g.flt+"|"+g.date+"|"+g.from+g.to;
+function diff(prev,cur,bz){
+  const old=new Map(prev.legs.map(g=>[key(g),g])),out=[];
+  for(const g of cur.legs){const o=old.get(key(g));old.delete(key(g));g.was=null;g.added=!o;
+    if(!o)out.push(`Added ${g.flt} ${g.from}-${g.to}, ${clock(g.a,bz)}`);
+    else if(o.a!==g.a||o.b!==g.b||o.dh!==g.dh){g.was=o;out.push(`${g.flt} ${g.from}-${g.to} on ${g.date.slice(5)}: ${o.dep}-${o.arr} is now ${g.dep}-${g.arr}${o.dh!==g.dh?(g.dh?", now a deadhead":", now operating"):""}`)}}
+  cur.gone=[...old.values()];for(const g of cur.gone)out.push(`Removed ${g.flt} ${g.from}-${g.to}, ${clock(g.a,bz)}`);
+  if(cur.a!==prev.a)out.push(`Show moved from ${clock(prev.a,bz)} to ${clock(cur.a,bz)}`);
+  if(cur.b!==prev.b)out.push(`End moved from ${clock(prev.b,bz)} to ${clock(cur.b,bz)}`);
+  if(cur.duties.length===prev.duties.length)cur.duties.slice(1).forEach((d,i)=>{const n=d.a-cur.duties[i].b,o=prev.duties[i+1].a-prev.duties[i].b;if(n!==o)out.push(`Layover at ${cur.duties[i].legs.at(-1).to} (${clock(cur.duties[i].b,bz).split(" ").slice(0,2).join(" ")}): ${hm(o)} is now ${hm(n)}`)});
+  return out;
+}
+
+/* ---------- drawing ---------- */
+let data=null,details=[];
+function draw(){
+  if(!data)return;
+  const px=+$("zoom").value/60,near=+$("near").value,{bz,revs}=data,first=revs[0];
+  const t0=Math.min(...revs.map(r=>r.a))-120,t1=Math.max(...revs.map(r=>r.b))+180,W=Math.ceil((t1-t0)*px),x=t=>((t-t0)*px).toFixed(1);
+  details=[];const box=(a,b,y,h,attr,tip)=>`<rect x="${x(a)}" y="${y}" width="${Math.max(2,(b-a)*px).toFixed(1)}" height="${h}" rx="3" ${attr}${tip?` data-d="${details.push(tip)-1}" tabindex="0"`:""}/>`;
+  const text=(t,y,s,a="")=>`<text x="${x(t)}" y="${y}" ${a}>${esc(s)}</text>`;
+  const shade=h=>{let s="";for(let t=t0-((t0%60)+60)%60;t<t1;t+=60){const m=lbt(t,bz);if(m>=120&&m<300)s+=`<rect x="${x(t)}" y="0" width="${(60*px).toFixed(1)}" height="${h}" fill="var(--crit)"/>`;if(m<60)s+=`<line x1="${x(t-m)}" x2="${x(t-m)}" y1="0" y2="${h}" stroke="var(--line)"/>`}return s};
+  let axis=shade(30);for(let t=t0-((t0%60)+60)%60;t<t1;t+=60){const m=lbt(t,bz),h=Math.floor(m/60);if(t>t0&&h%6===0)axis+=text(t-(m%60),h?24:13,h?String(h).padStart(2,"0"):clock(t,bz).split(" ").slice(0,2).join(" "),'text-anchor="middle"'+(h?' fill="var(--mute)"':' font-weight="600"'))}
+  let html=`<svg width="${W}" height="30" aria-hidden="true">${axis}</svg>`,changes="";
+  revs.forEach((r,i)=>{
+    r.legs.forEach(g=>{g.was=null;g.added=false});r.gone=[];
+    if(i){const d=diff(revs[i-1],r,bz);changes+=`<li><b>Rev ${revs[i-1].n} to Rev ${r.n}</b><ul>${(d.length?d:["No schedule changes"]).map(c=>`<li>${esc(c)}</li>`).join("")}</ul></li>`}
+    const f=findings(r,data,first,near);r.f=f;let s=shade(100);
+    r.duties.forEach((d,j)=>{const n=r.duties[j+1];
+      if(n){const tip=`Layover at ${d.legs.at(-1).to}: ${hm(n.a-d.b)}\n${clock(d.b,bz)} to ${clock(n.a,bz)} base time`;s+=box(d.b,n.a,34,30,'fill="var(--lay)"',tip);if((n.a-d.b)*px>60)s+=text((d.b+n.a)/2,53,d.legs.at(-1).to+" "+hm(n.a-d.b),'text-anchor="middle" pointer-events="none"')}
+      s+=box(d.a,d.b,30,38,'fill="transparent" stroke="var(--mute)"',`Duty ${hm(d.b-d.a)}, block ${hm(d.block)}\n${clock(d.a,bz)} to ${clock(d.b,bz)} base time`)});
+    for(const g of r.gone)s+=box(g.a,g.b,72,12,'fill="none" stroke="var(--chg)" stroke-dasharray="3 2"',`Removed: ${g.flt} ${g.from}-${g.to} ${g.dep}-${g.arr}`);
+    r.legs.forEach((g,j)=>{
+      if(g.was)s+=box(g.was.a,g.was.b,72,12,'fill="none" stroke="var(--chg)" stroke-dasharray="3 2"',`Before: ${g.flt} ${g.was.dep}-${g.was.arr}`);
+      const mark=g.was||g.added;
+      s+=box(g.a,g.b,35,28,`fill="var(--${g.dh?"dh":"fly"})"${mark?' stroke="var(--chg)" stroke-width="3"':""}`,`${g.flt} ${g.from}-${g.to}${g.dh?" (deadhead)":""}\nLocal ${g.dep}-${g.arr}, block ${hm(g.b-g.a)}\nBase time ${clock(g.a,bz)} to ${clock(g.b,bz)}${g.was?`\nWas ${g.was.dep}-${g.was.arr}`:""}${g.added?"\nNew in this revision":""}`);
+      if((g.b-g.a)*px>10)s+=text((g.a+g.b)/2,j%2?96:26,g.from+"-"+g.to,'text-anchor="middle"'+(mark?' fill="var(--chg)" font-weight="600"':""))});
+    for(const w of f)s+=box(w.a,w.b,w.over?3:8,w.over?8:5,'fill="var(--warn)"',w.text)+box(w.a,w.b,28,42,'fill="none" stroke="var(--warn)" stroke-width="2" pointer-events="none"');
+    html+=`<div class="lane-h">Rev ${r.n} <span class="mute">${esc(r.label)} · TAFB ${hm(r.b-r.a)} · ${f.length} flag${f.length===1?"":"s"}</span></div><svg width="${W}" height="100" role="img" aria-label="Timeline of revision ${r.n}">${s}</svg>`;
+  });
+  $("scroll").innerHTML=html;
+  const last=revs.at(-1),n=last.f.length;
+  $("title").textContent=`Trip ${data.trip||"?"} · ${data.base} · ${revs.length} revision${revs.length===1?"":"s"}${data.demo?" · made-up example":""}`;
+  $("summary").textContent=`Rev ${last.n}: ${n?n+" item"+(n===1?"":"s")+" close to or past a threshold":"nothing within the flag range"}. Scheduled trip rig is ${hm((last.b-last.a)/3.75)}.`;
+  $("wt").textContent=`Watch list for Rev ${last.n}`;
+  $("watch").innerHTML=last.f.map(w=>`<li class="${w.over?"hot":""}">${esc(w.text)}</li>`).join("")||"<li>Nothing close.</li>";
+  $("changes").innerHTML=changes||"<li>Only one revision in this file. Add another to compare.</li>";
+  $("detail").hidden=true;
+  $("msg").textContent=data.unknown.length?`Unknown airport ${data.unknown.join(", ")}: treated as base time, so check its times. International rules are not checked.`:"";
+}
+async function load(files){
+  try{
+    let merged=data&&!data.demo?{trip:data.trip,base:data.base,revs:data.revs}:null;
+    for(const f of files){
+      const p=parse(await textOf(f));
+      if(!p.revs.length)throw new Error(`No flights found in ${f.name}. Use a Sydcar pay audit or a VIPS trip recap with selectable text.`);
+      if(merged&&merged.trip===p.trip&&merged.revs[0].legs[0].date.slice(0,7)===p.revs[0].legs[0].date.slice(0,7)){const m=new Map(merged.revs.map(r=>[r.n,r]));p.revs.forEach(r=>m.set(r.n,r));merged.revs=[...m.values()]}else merged=p;
+    }
+    if(!merged)return;
+    merged.revs.sort((a,b)=>a.n-b.n);data=build(merged);draw();
+  }catch(e){$("msg").textContent=e.message||"That file could not be read."}
+}
+$("file").onchange=e=>{load([...e.target.files]).then(()=>e.target.value="")};
+const drop=$("drop");
+for(const t of["dragover","dragleave","drop"])addEventListener(t,e=>{e.preventDefault();drop.classList.toggle("over",t==="dragover");if(t==="drop")load([...e.dataTransfer.files])});
+$("zoom").oninput=$("near").onchange=draw;
+function show(e){const el=e.target.closest("[data-d]");if(!el)return;$("detail").textContent=details[el.dataset.d];$("detail").hidden=false}
+$("scroll").onclick=show;$("scroll").onkeydown=e=>{if(e.key==="Enter")show(e)};
+
+/* made-up example so the page opens with something to look at */
+const demo=(n,arr,lay)=>[`Rev ${n} · seen example`,`Trip 000 · Base MEM · Show 2027-02-01 0300 · End 2027-02-03 0830`,
+`901 2027-02-01 MEM-DEN | Sched Dep 0400 Arr 0530 Blk 230 Turn 155`,
+`902 2027-02-01 DEN-SLC | Sched Dep 0725 Arr 0850 Blk 125 Layover ${lay} Duty 720`,
+`903 2027-02-02 SLC-MEM | Sched Dep 0400 Arr ${arr} Blk 240 Duty 340`];
+data=build(Object.assign(parse([...demo(0,"0740",1140),...demo(1,"0750",1140)]),{demo:true}));
+data.revs.forEach(r=>{delete r.end});data=build(data);data.demo=true;draw();
+</script>
+</body>
+</html>
