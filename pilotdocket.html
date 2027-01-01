@@ -841,6 +841,19 @@ body.overlay-lock .content { overflow: hidden !important; }
 }
 .tool-overlay.open { display: flex; }
 
+.pop-links { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.pop-links a {
+    display: block;
+    padding: 14px 16px;
+    border-radius: 11px;
+    background: #241c38;
+    color: #fff;
+    font-weight: 700;
+    font-size: 16px;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.pop-links a:active { background: #3a2f5a; }
 .tool-close {
     position: fixed;
     top: 14px;
@@ -1495,7 +1508,7 @@ html.mode-desk .grip {
 
     </aside>
 
-    <div class="site-ver" aria-hidden="true">v30</div>
+    <div class="site-ver" aria-hidden="true">v31</div>
 
     <aside class="sidebar" id="sidebar">
 
@@ -1612,6 +1625,25 @@ html.mode-desk .grip {
     <button id="arcade-close" type="button" aria-label="Close game" title="Close">&#10005;</button>
 </div>
 
+<!-- Bid Line Adjustment: popup of VIPS links -->
+<div id="bidadj" class="tool-overlay" aria-hidden="true">
+    <button class="tool-close" type="button" aria-label="Close" data-close="bidadj">&#10005;</button>
+    <div class="tool-inner">
+        <h2>Bid Line Adjustment</h2>
+        <p>Drop, swap, proffer, pick up and volunteer for trips. Each link opens in a new tab.</p>
+        <div class="pop-links">
+            <a href="https://pilot.fedex.com/vips-bin/vipscgi?webdrp" target="_blank" rel="noopener noreferrer">Drop Trip</a>
+            <a href="https://pilot.fedex.com/vips-bin/vipscgi?webswp" target="_blank" rel="noopener noreferrer">Mutual Swap</a>
+            <a href="https://pilot.fedex.com/vips-bin/vipscgi?webprf" target="_blank" rel="noopener noreferrer">Proffer Trip</a>
+            <a href="https://pilot.fedex.com/vips-bin/vipscgi?webpri" target="_blank" rel="noopener noreferrer">My Proffered Trips</a>
+            <a href="https://pilot.fedex.com/vips-bin/vipscgi?webpra" target="_blank" rel="noopener noreferrer">Acquire Proffer Trip</a>
+            <a href="https://pilot.fedex.com/vips-bin/vipscgi?webava" target="_blank" rel="noopener noreferrer">AVA</a>
+            <a href="https://pilot.fedex.com/vips-bin/vipscgi?webvlt" target="_blank" rel="noopener noreferrer">Volunteer for Trip</a>
+            <a href="https://pilot.fedex.com/vips-bin/vipscgi?webvol" target="_blank" rel="noopener noreferrer">General Volunteer</a>
+        </div>
+    </div>
+</div>
+
 <!-- Release Highlighter: client-side PDF highlighting -->
 <div id="hl" class="tool-overlay" aria-hidden="true">
     <button class="tool-close" id="hlClose" type="button" aria-label="Close">&#10005;</button>
@@ -1678,6 +1710,7 @@ const LINKS = {
 
     life: [
         { name: "Monthly Bid",     url: "https://pilot.fedex.com/vips-bin/vipscgi?webmenu?bids" },
+        { name: "Bid Line Adjustment", popup: "bidadj" },
         { name: "Expense Reports", url: "https://pilot.fedex.com/fox/pilot/home.jsf" },
         { name: "Pay Summary",     url: "https://pilot.fedex.com/vips-bin/vipscgi?webps" },
         { name: "View Trips",      url: "https://pilot.fedex.com/pilots/pilot/viewTrips.jsf" },
@@ -1710,6 +1743,13 @@ function renderLinks(containerId, items, className) {
         const a = document.createElement("a");
 
         if (className) a.className = className;
+        if (item.popup) {               // opens a popup window of links instead of navigating
+            a.href = "#";
+            a.textContent = item.name + " ›";
+            a.addEventListener("click", e => { e.preventDefault(); if (window.openPopup) window.openPopup(item.popup); });
+            container.appendChild(a);
+            return;
+        }
         a.href = item.url;
         a.textContent = item.name;
 
@@ -1722,6 +1762,20 @@ function renderLinks(containerId, items, className) {
         container.appendChild(a);
     });
 }
+
+/* generic popup windows (overlay + close button, backdrop tap or Escape) */
+window.openPopup = id => {
+    const el = document.getElementById(id); if (!el) return;
+    el.classList.add("open"); el.setAttribute("aria-hidden", "false"); document.body.classList.add("overlay-lock");
+};
+window.closePopup = id => {
+    const el = document.getElementById(id); if (!el) return;
+    el.classList.remove("open"); el.setAttribute("aria-hidden", "true"); document.body.classList.remove("overlay-lock");
+};
+document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => window.closePopup(b.dataset.close)));
+const bidOv = document.getElementById("bidadj");
+if (bidOv) bidOv.addEventListener("click", e => { if (e.target === bidOv) window.closePopup("bidadj"); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") window.closePopup("bidadj"); });
 
 renderLinks("quickLinks",    LINKS.quick);
 renderLinks("flightLinks",   LINKS.flight,   "row");
